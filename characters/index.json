@@ -1,0 +1,15 @@
+{
+  "audrey":      { "name": "오드리",      "scale": 1.10, "android": true },
+  "tony":        { "name": "토니",        "scale": 1.00 },
+  "olivia":      { "name": "올리비아",    "scale": 1.00 },
+  "riam":        { "name": "리암",        "scale": 1.00, "android": true },
+  "seo_ji_an":   { "name": "서지안 박사", "scale": 1.00 },
+  "victor_gang": { "name": "빅터 강",     "scale": 1.00 },
+  "vernon":      { "name": "감독관 버논", "scale": 1.00 },
+  "npc1": { "name": "NPC1", "scale": 1.00 },
+  "npc2": { "name": "NPC2", "scale": 1.00 },
+  "npc3": { "name": "NPC3", "scale": 1.00 },
+  "npc4": { "name": "NPC4", "scale": 1.00 },
+  "npc5": { "name": "NPC5", "scale": 1.00 },
+  "npc6": { "name": "NPC6", "scale": 1.00 }
+}
