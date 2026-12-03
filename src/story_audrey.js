@@ -3,6 +3,7 @@ import { THREE } from './engine.js';
 import { buildFactory, buildRecycleCenter } from './maps.js';
 import * as UI from './ui.js';
 import { playSortLine } from './mg_sortline.js';
+import { playIntro } from './intro.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const COMMON = ['idle', 'walk', 'talk', 'talk2', 'yes', 'no', 'think', 'point', 'look'];
@@ -21,7 +22,10 @@ export async function runAudrey(d) {
   s.chapterStart ??= { ...s.bonds };
   const order = ['opening', 'ch1-start', 'ch1-radio', 'ch1-line', 'ch1-explore', 'ch1-evening', 'ch1-summary', 'done'];
   let at = order.indexOf(s.scene); if (at < 0) at = 0;
-  if (at <= 0) await opening(d);
+  if (at <= 0) {
+    if (!s.flags.introSeen) { await playIntro(); s.flags.introSeen = true; d.save(); }
+    await opening(d);
+  }
   if (at <= 6) await chapter1(d, order[Math.max(1, at)]);
 }
 
@@ -350,7 +354,7 @@ async function bittyCall(d) {
 async function evening(d) {
   const s = d.state, P = d.P;
   d.save('ch1-evening');
-  d.E.map.setEvening(); d.E.scene.fog = new THREE.Fog(0xe39a6d, 30, 60);
+  d.E.map.setEvening(); d.E.scene.fog = new THREE.Fog(0xe39a6d, 45, 150);
   ['clerk', 'worker', 'junior', 'courier', 'librarian', 'vernon'].forEach(k => d.show(k, false));
   d.place('tony', V(0.6, 0, 14.4), Math.PI * 0.85);
   d.place('audrey', V(-0.6, 0, 12.6), 'tony');

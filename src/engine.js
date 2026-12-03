@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { clipFor } from './motion.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export { THREE };
 export const ASSET_BASE = (window.NH_ASSET_BASE || './').replace(/\/?$/, '/');
@@ -26,6 +27,7 @@ export const MOTIONS = {
   sitdown: '15-1_stand_to_sit', standup: '15_sit_to_stand', kneeldown: '16-1_kneeling_down', kneel: '16_kneeling',
   wave: '17_waving', wave2: '17-1_waving_1', yes: '18_head_nod_yes', no: '19_shaking_head_no', think: '20_thinking',
 };
+const PINGPONG = new Set(['idle', 'breathe', 'sad', 'talk', 'talk2', 'argue', 'argue2', 'look', 'look2', 'typing', 'sit', 'sit2', 'kneel', 'think']);
 const LOOPING = new Set(['idle', 'breathe', 'sad', 'walk', 'sadwalk', 'run', 'talk', 'talk2', 'argue', 'argue2', 'look', 'look2', 'carry', 'typing', 'sit', 'sit2', 'kneel', 'think']);
 
 /* ---------------- 불러오기 (진행률 표시용 바이트 집계) ---------------- */
@@ -77,6 +79,8 @@ export class Character {
     this.eyeTarget = new THREE.Object3D();
     vrm.lookAt && (vrm.lookAt.target = this.eyeTarget);
     this.extraUpdate = null;
+    // 머리카락·옷 물리 안정화: 공기 저항을 높이고 조금 더 단단하게
+    vrm.springBoneManager?.joints.forEach(j => { const st = j.settings; st.dragForce = Math.max(st.dragForce, 0.45); st.stiffness = st.stiffness * 1.35 + 0.2; st.gravityPower = Math.min(st.gravityPower, 0.6); });
   }
   get position() { return this.root.position; }
   headPos(out = new THREE.Vector3()) { return this.vrm.humanoid.getNormalizedBoneNode('head').getWorldPosition(out); }
@@ -86,16 +90,17 @@ export class Character {
     const data = await loadMotion(key);
     const a = this.mixer.clipAction(clipFor(data, this.vrm));
     if (!LOOPING.has(key)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
+    else if (PINGPONG.has(key)) a.setLoop(THREE.LoopPingPong);
     this.actions[key] = a; return a;
   }
   // 반복 동작(상태)으로 바꾸기
-  async play(key, fade = 0.35, weight = 1) {
+  async play(key, fade = 0.35, weight = 1, timeScale = 1) {
     if (!key) return;
     const a = await this.action(key);
     if (LOOPING.has(key)) this.state = key;
-    if (a === this.current && a.isRunning()) { a.setEffectiveWeight(weight); return; }
+    if (a === this.current && a.isRunning()) { a.setEffectiveWeight(weight); a.setEffectiveTimeScale(timeScale); return; }
     const prev = this.current;
-    a.reset().setEffectiveTimeScale(1).setEffectiveWeight(weight).fadeIn(fade).play();
+    a.reset().setEffectiveTimeScale(timeScale).setEffectiveWeight(weight).fadeIn(fade).play();
     if (prev && prev !== a) prev.fadeOut(fade);
     this.current = a;
     if (!LOOPING.has(key)) {
@@ -110,6 +115,7 @@ export class Character {
     if (instant) Object.assign(this.expr, this.exprTarget);
   }
   lookAt(target) { this.lookTarget = target; }
+  resetPhysics() { this.root.updateMatrixWorld(true); this.vrm.springBoneManager?.reset(); }
   faceTowards(p, instant = false) {
     const ang = Math.atan2(p.x - this.root.position.x, p.z - this.root.position.z);
     if (instant) this.root.rotation.y = ang; else this.turnGoal = ang;
@@ -153,7 +159,9 @@ export class Character {
     _q.setFromEuler(_e.set(this.headPitch, -this.headYaw, 0, 'YXZ'));
     head.quaternion.multiply(_q);
     this.extraUpdate?.(dt);
-    this.vrm.update(dt);
+    // 화면이 느려도 물리가 튀지 않게 1/60초 단위로 나눠 계산
+    const n = Math.min(4, Math.ceil(dt * 60 - 0.01) || 1);
+    for (let i = 0; i < n; i++) this.vrm.update(dt / n);
   }
 }
 
@@ -254,6 +262,8 @@ export class Engine {
     this.map = map; this.scene.add(map.group);
     this.scene.background = map.background || new THREE.Color(0x202a36);
     this.scene.fog = map.fog || null;
+    if (!this.envTex) { const pm = new THREE.PMREMGenerator(this.renderer); this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
+    this.scene.environment = this.envTex; this.scene.environmentIntensity = map.envIntensity ?? 0.8;
   }
   // 카메라 컷
   cutTo(pos, look, instant = true) {
@@ -297,11 +307,11 @@ export class Engine {
       const fx = -Math.sin(this.camYaw), fz = -Math.cos(this.camYaw);
       const rx = -fz, rz = fx;
       const dx = fx * mz + rx * mx, dz = fz * mz + rz * mx;
-      const speed = (running ? 3.6 : 1.7) * n;
+      const speed = (running ? 5.2 : 2.6) * n;
       const p = pl.root.position; p.x += dx * speed * dt; p.z += dz * speed * dt;
       this.collide(p);
       pl.turnGoal = Math.atan2(dx, dz);
-      pl.play(running ? 'run' : 'walk', 0.2);
+      pl.play(running ? 'run' : 'walk', 0.2, 1, running ? 1.25 : 1.45);
     } else if (pl.state === 'walk' || pl.state === 'run') pl.play('idle', 0.25);
     // 가까운 조사 지점
     let best = null, bd = 1e9;
@@ -323,6 +333,16 @@ export class Engine {
     // 벽 뒤로 넘어가지 않게: 맵 경계 안쪽으로
     const B = this.map?.bounds; if (B) { want.x = THREE.MathUtils.clamp(want.x, B[0] + 0.2, B[1] - 0.2); want.z = THREE.MathUtils.clamp(want.z, B[2] + 0.2, B[3] - 0.2); }
     if (this.map?.ceiling) want.y = Math.min(want.y, this.map.ceiling - 0.3);
+    // 벽·큰 물건에 막히면 인물 쪽으로 당기기
+    if (this.map?.colliders) {
+      const steps = 14, cs = this.map.colliders, pad = 0.18;
+      let ok = 1;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps, x = head.x + (want.x - head.x) * t, z = head.z + (want.z - head.z) * t;
+        if (cs.some(b => x > b[0] - pad && x < b[1] + pad && z > b[2] - pad && z < b[3] + pad && !(head.x > b[0] - pad && head.x < b[1] + pad && head.z > b[2] - pad && head.z < b[3] + pad))) { ok = (i - 1) / steps; break; }
+      }
+      if (ok < 1) { const t = Math.max(0.22, ok); want.set(head.x + (want.x - head.x) * t, head.y + (want.y - head.y) * t + (1 - t) * 0.35, head.z + (want.z - head.z) * t); }
+    }
     const k = instant ? 1 : 1 - Math.pow(0.0005, dt);
     this.camera.position.lerp(want, k); this.lookCur.lerp(head, instant ? 1 : 1 - Math.pow(0.0001, dt));
     this.camera.lookAt(this.lookCur);

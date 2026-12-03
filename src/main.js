@@ -3,6 +3,7 @@ import { Engine, IS_MOBILE, characterInfo, THREE } from './engine.js';
 import * as UI from './ui.js';
 import { Director } from './director.js';
 import { runAudrey } from './story_audrey.js';
+import { playIntro } from './intro.js';
 
 const B = window.NH_BRIDGE || null; // 구글 시트(Apps Script)에서 실행될 때 주어짐
 const LOCAL_KEY = 'nh-save-v1';
@@ -39,8 +40,10 @@ function titleScreen() {
             <label>비밀번호 <input id="lpw" type="password" required></label>
             <button class="btn" type="submit">로그인</button><p class="lerr" id="lerr"></p></form>`
           : `<button class="btn" id="guest">체험 모드로 시작</button><p class="tnote">체험 모드의 기록은 이 기기의 브라우저에만 저장돼요.</p>`}
+        <button class="tlink" id="worldBtn">뉴하람 시는 어떤 곳일까? (세계관 보기)</button>
         <p class="tkeys">${IS_MOBILE ? '왼쪽 조이스틱으로 이동 · 오른쪽 화면을 끌어 시점 돌리기 · [조사] 버튼' : 'WASD·방향키 이동 · Shift 달리기 · 마우스 끌기 시점 · E/스페이스 조사·대사 넘기기'}</p>
       </div>`;
+    t.querySelector('#worldBtn').onclick = () => playIntro();
     if (B) {
       t.querySelector('#login').onsubmit = async e => {
         e.preventDefault(); const err = t.querySelector('#lerr'); err.textContent = '확인 중…';
@@ -76,8 +79,12 @@ function selectScreen() {
       const id = b.dataset.id; const sv = saveData.chars[id];
       let fresh = !sv;
       if (sv && sv.scene !== 'opening') {
-        const r = await UI.choose('', [sv.scene === 'done' ? '1장을 처음부터 다시 하기' : '이어서 하기', '처음부터 다시 하기'].filter((x, i, a) => a.indexOf(x) === i));
-        fresh = sv.scene === 'done' ? true : r.index === 1;
+        fresh = await new Promise(r => {
+          const box = UI.h('div', 'resume');
+          box.innerHTML = `<div class="rcard"><b>${sv.scene === 'done' ? '1장을 마쳤어요' : '저장된 기록이 있어요'}</b><div class="rbtns">${sv.scene === 'done' ? '' : '<button class="btn" data-f="0">이어서 하기</button>'}<button class="btn ${sv.scene === 'done' ? '' : 'ghost'}" data-f="1">처음부터 다시 하기</button></div></div>`;
+          t.appendChild(box);
+          box.querySelectorAll('button').forEach(x => x.onclick = () => { box.remove(); r(x.dataset.f === '1'); });
+        });
       }
       if (fresh) saveData.chars[id] = blankChar();
       t.remove(); res(id);

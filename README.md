@@ -21,3 +21,4 @@
 | `models/bitty.glb` | 구형 로봇 모델 (RobotExpressive, Tomás Laulhé, CC0) |
 
 세계 지도 문항은 Natural Earth 자료(world-atlas, 공개 자료)를 씁니다.
+| `models/props/` | 배경 소품 (KayKit Prototype·Space Base·City Builder·Furniture·Restaurant Bits, Kay Lousberg, CC0) |

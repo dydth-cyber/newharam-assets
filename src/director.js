@@ -18,7 +18,7 @@ export class Director {
   async setMap(builder, cast) {
     UI.loading(true, '장소를 준비하는 중'); progress.loaded = 0; progress.total = 0;
     progress.onChange = () => UI.loadingProgress(progress.loaded, progress.total);
-    const map = builder(); this.E.setMap(map); this.cast = {}; this.markers = [];
+    const map = await builder(); this.E.setMap(map); this.cast = {}; this.markers = [];
     for (const [id, spec] of Object.entries(cast)) {
       const actor = spec.robot ? await loadRobot(spec.robot, spec.name, spec.tint) : await loadCharacter(spec.model || id);
       actor.displayName = spec.name || actor.name;
@@ -34,14 +34,15 @@ export class Director {
   place(actor, at, face) {
     actor = this.a(actor); const p = this.pt(at); actor.root.position.set(p.x, 0, p.z);
     if (face !== undefined) { if (typeof face === 'number') actor.root.rotation.y = face; else actor.faceTowards(this.pt(face) || this.a(face).root.position, true); }
+    actor.resetPhysics?.();
   }
   show(id, on = true) { this.a(id).root.visible = on; }
   face(id, target, instant = false) { const t = this.a(target)?.root?.position || this.pt(target); this.a(id).faceTowards(t, instant); }
   faceEach(a, b) { this.face(a, b); this.face(b, a); this.look(a, b); this.look(b, a); }
   look(id, target) { const A = this.a(id); A.lookAt?.(target ? (this.cast[target] || this.pt(target)) : null); }
   // 걷기
-  async walk(id, to, { speed = 1.5, anim = 'walk', faceAfter } = {}) {
-    const A = this.a(id), T = this.pt(to); A.play(anim, 0.25);
+  async walk(id, to, { speed = 1.9, anim = 'walk', faceAfter } = {}) {
+    const A = this.a(id), T = this.pt(to); A.play(anim, 0.25, 1, anim === 'walk' ? speed / 1.5 : 1);
     const start = A.root.position.clone(), dist = start.distanceTo(T); if (dist < 0.05) return;
     A.faceTowards(T);
     await new Promise(res => {

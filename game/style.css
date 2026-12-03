@@ -159,10 +159,28 @@ svg.wmap{width:100%;height:auto;display:block}
 .char{display:flex;flex-direction:column;gap:6px;text-align:left;padding:18px 16px;background:linear-gradient(180deg,#16263a,#101b28);border:1px solid var(--line);min-height:190px}
 .char:hover{border-color:var(--warm)}.char.locked{opacity:.4;cursor:default}
 .cn{font-size:26px;font-weight:900}.cr{color:var(--cy);font-size:13px}.cq{color:var(--dim);line-height:1.5;flex:1;font-size:14px}.cp{color:var(--warm);font-weight:700;font-size:14px}
+.resume{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,9,14,.6);z-index:2}.rcard{background:#111c28;border:1px solid var(--line);padding:22px 26px;text-align:center;display:grid;gap:16px}.rbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .snote{color:var(--dim);margin-top:16px;font-size:14px;text-align:center}
 .rotate{display:none}
 @media (orientation:portrait) and (pointer:coarse){.rotate{display:grid;position:fixed;inset:0;z-index:50;place-items:center;text-align:center;background:var(--bg);font-size:20px;line-height:1.8}}
 .fatal{padding:40px;text-align:center}
+.tlink{background:none;border:0;color:var(--cy);text-decoration:underline;text-underline-offset:4px;margin-top:16px;font-size:14px;min-height:44px}
+/* 세계관 소개 */
+.intro{position:fixed;inset:0;z-index:40;background:#06090e;overflow:hidden;transition:opacity .7s}
+.intro.out{opacity:0}
+.iart{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform:scale(1.04);transition:opacity 1.2s,transform 7s linear}
+.intro.in .iart{opacity:1;transform:scale(1)}
+.itext{position:absolute;left:0;right:0;bottom:12%;padding:0 6vw;text-align:center;text-shadow:0 2px 14px #000,0 0 3px #000}
+.itext p{opacity:0;transform:translateY(10px);transition:opacity .9s,transform .9s}
+.intro.in .itext p{opacity:1;transform:none}
+.intro.in .itext .l2{transition-delay:1.3s}.intro.in .itext .ix{transition-delay:2.6s}
+.l1{font-size:clamp(22px,3.6vw,38px);font-weight:900;margin-bottom:10px}
+.l2{font-size:clamp(16px,2.2vw,22px);color:#dbe7f3;line-height:1.6}
+.ix{font-size:clamp(12px,1.6vw,15px);color:var(--cy);margin-top:12px;line-height:1.7}
+.idots{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);display:flex;gap:8px}.idots i{width:8px;height:8px;background:rgba(255,255,255,.25)}.idots i.on{background:var(--cy)}
+.iskip{position:absolute;right:max(18px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));background:rgba(10,18,28,.6);border:1px solid var(--line);color:var(--ink);padding:10px 16px;min-height:44px;font-size:14px}
+.itap{position:absolute;left:50%;bottom:calc(5% + 22px);transform:translateX(-50%);font-size:12px;color:var(--dim)}
+@media (max-height:480px){.itext{bottom:16%}.l1{margin-bottom:4px}}
 /* 미니게임 */
 .mg{position:fixed;inset:0;z-index:15;background:#1d2731}
 .mgc{position:absolute;inset:0;width:100%;height:100%}
