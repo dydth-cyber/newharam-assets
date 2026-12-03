@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#0e1621;color:#eef5fc;font-family:"Noto Sans KR",sans-serif}#boot{position:fixed;inset:0;display:grid;place-items:center}</style>
+</head>
+<body>
+<div id="boot">뉴하람 시를 불러오는 중…</div>
+<canvas id="c"></canvas>
+<script>
+  // 게임 파일은 GitHub에서 불러옴 — 이 파일은 고칠 필요가 없어요.
+  window.NH_ASSET_BASE = 'https://dydth-cyber.github.io/newharam-assets/';
+  var cred = null;
+  function call(fn) { var args = [].slice.call(arguments, 1); return new Promise(function (res, rej) { var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
+  window.NH_BRIDGE = {
+    login: function (id, pw) { return call('login', id, pw).then(function (r) { if (r.ok) cred = [id, pw]; return r; }); },
+    save: function (json) { return cred ? call('saveGame', cred[0], cred[1], json) : Promise.resolve(); }
+  };
+  fetch(NH_ASSET_BASE + 'game/version.txt?t=' + Date.now()).then(function (r) { return r.text(); }).catch(function () { return String(Date.now()); }).then(function (v) {
+    v = encodeURIComponent(v.trim());
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = NH_ASSET_BASE + 'game/style.css?v=' + v; document.head.appendChild(l);
+    var s = document.createElement('script'); s.src = NH_ASSET_BASE + 'game/app.js?v=' + v; s.onload = function () { document.getElementById('boot').remove(); };
+    s.onerror = function () { document.getElementById('boot').textContent = '게임 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; };
+    document.body.appendChild(s);
+  });
+</script>
+</body>
+</html>
