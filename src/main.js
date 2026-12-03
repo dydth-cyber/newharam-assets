@@ -1,0 +1,115 @@
+// 시작 화면 → 로그인 → 캐릭터 선택 → 이야기
+import { Engine, IS_MOBILE, characterInfo, THREE } from './engine.js';
+import * as UI from './ui.js';
+import { Director } from './director.js';
+import { runAudrey } from './story_audrey.js';
+
+const B = window.NH_BRIDGE || null; // 구글 시트(Apps Script)에서 실행될 때 주어짐
+const LOCAL_KEY = 'nh-save-v1';
+const blank = () => ({ v: 1, chars: {} });
+const blankChar = () => ({ scene: 'opening', flags: {}, bonds: null, path: {}, quiz: {}, answers: {}, mg: {} });
+
+let profile = { name: '체험 학생', id: null }, saveData = blank();
+
+async function loadSave() {
+  if (B) return;
+  try { saveData = JSON.parse(localStorage.getItem(LOCAL_KEY)) || blank(); } catch { saveData = blank(); }
+}
+let saveTimer = 0;
+function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const json = JSON.stringify(saveData);
+    if (B) B.save(json).catch(() => UI.toast('저장이 잠시 늦어지고 있어요. 인터넷 연결을 확인해 주세요.', 'down', 3500));
+    try { localStorage.setItem(B ? LOCAL_KEY + '-' + profile.id : LOCAL_KEY, json); } catch {}
+  }, 400);
+}
+
+function titleScreen() {
+  return new Promise(res => {
+    const t = UI.h('div', 'title'); document.body.appendChild(t);
+    t.innerHTML = `
+      <div class="tbg"></div>
+      <div class="tcard">
+        <small>6학년 전 과목 복습 · 선택형 스토리 게임</small>
+        <h1>뉴하람 시</h1>
+        <p class="tsub">2070년대, 사람과 휴머노이드가 함께 사는 도시.<br>당신의 선택이 네 사람의 내일을 바꿉니다.</p>
+        ${B ? `<form id="login" autocomplete="off">
+            <label>아이디 <input id="lid" required></label>
+            <label>비밀번호 <input id="lpw" type="password" required></label>
+            <button class="btn" type="submit">로그인</button><p class="lerr" id="lerr"></p></form>`
+          : `<button class="btn" id="guest">체험 모드로 시작</button><p class="tnote">체험 모드의 기록은 이 기기의 브라우저에만 저장돼요.</p>`}
+        <p class="tkeys">${IS_MOBILE ? '왼쪽 조이스틱으로 이동 · 오른쪽 화면을 끌어 시점 돌리기 · [조사] 버튼' : 'WASD·방향키 이동 · Shift 달리기 · 마우스 끌기 시점 · E/스페이스 조사·대사 넘기기'}</p>
+      </div>`;
+    if (B) {
+      t.querySelector('#login').onsubmit = async e => {
+        e.preventDefault(); const err = t.querySelector('#lerr'); err.textContent = '확인 중…';
+        try {
+          const r = await B.login(t.querySelector('#lid').value.trim(), t.querySelector('#lpw').value);
+          if (!r.ok) { err.textContent = r.message || '아이디나 비밀번호가 맞지 않아요.'; return; }
+          profile = { name: r.name, id: r.id }; saveData = r.save ? JSON.parse(r.save) : blank();
+          t.remove(); res();
+        } catch (x) { err.textContent = '연결에 실패했어요. 잠시 뒤 다시 해 주세요.'; }
+      };
+    } else t.querySelector('#guest').onclick = () => { UI.sfx('ok'); t.remove(); res(); };
+  });
+}
+
+const CHARS = [
+  { id: 'audrey', name: '오드리', role: '신형 노동 안드로이드', q: '내가 느끼는 이것은 감정일까, 오류일까?', ready: true },
+  { id: 'tony', name: '토니', role: '올리비아의 삼촌, 수리공', q: '내가 미워한 건 기계였을까?', ready: false },
+  { id: 'olivia', name: '올리비아', role: '14살, 기록하는 아이', q: '사람과 로봇의 우정도 진짜일까?', ready: false },
+  { id: 'riam', name: '리암', role: '정체를 숨긴 안드로이드 학생', q: '시켜서 하는 친절도 진짜 친절일까?', ready: false },
+];
+function selectScreen() {
+  return new Promise(res => {
+    const t = UI.h('div', 'select'); document.body.appendChild(t);
+    t.innerHTML = `<h2>${UI.esc(profile.name)}, 누구의 이야기를 따라갈까요?</h2>
+      <div class="chars">${CHARS.map(c => {
+        const sv = saveData.chars[c.id];
+        const prog = !sv ? '처음부터' : sv.scene === 'done' ? '1장 완료' : '이어서 하기';
+        return `<button class="char ${c.ready ? '' : 'locked'}" data-id="${c.id}" ${c.ready ? '' : 'disabled'}>
+          <span class="cn">${c.name}</span><span class="cr">${c.role}</span><span class="cq">“${c.q}”</span>
+          <span class="cp">${c.ready ? prog : '준비 중'}</span></button>`; }).join('')}</div>
+      <p class="snote">네 사람의 이야기를 모두 보면 숨겨진 결말이 열려요.</p>`;
+    t.querySelectorAll('.char:not(.locked)').forEach(b => b.onclick = async () => {
+      const id = b.dataset.id; const sv = saveData.chars[id];
+      let fresh = !sv;
+      if (sv && sv.scene !== 'opening') {
+        const r = await UI.choose('', [sv.scene === 'done' ? '1장을 처음부터 다시 하기' : '이어서 하기', '처음부터 다시 하기'].filter((x, i, a) => a.indexOf(x) === i));
+        fresh = sv.scene === 'done' ? true : r.index === 1;
+      }
+      if (fresh) saveData.chars[id] = blankChar();
+      t.remove(); res(id);
+    });
+  });
+}
+
+async function boot() {
+  const canvas = document.getElementById('c');
+  let engine;
+  try { engine = new Engine(canvas); } catch (e) { document.body.innerHTML = '<p class="fatal">이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저(크롬)로 열어 주세요.</p>'; return; }
+  UI.mountUI(engine);
+  window.__NH = Object.assign(window.__NH || {}, { engine, UI });
+  await loadSave();
+  // 인물 목록 미리 받기 (작음)
+  characterInfo().catch(() => {});
+  await titleScreen();
+  for (;;) {
+    const id = await selectScreen();
+    const state = saveData.chars[id];
+    const d = new Director(engine, state, () => persist());
+    window.__NH.d = d;
+    try {
+      if (id === 'audrey') await runAudrey(d);
+    } catch (e) {
+      console.error(e); UI.loading(false);
+      UI.openModal(`<h2>문제가 생겼어요</h2><p>${UI.esc(e.message || e)}</p><p>기록은 마지막 장면까지 저장되어 있어요. 다시 시작하면 이어서 할 수 있어요.</p><button class="btn" onclick="location.reload()">다시 시작</button>`, 'small');
+      return;
+    }
+    persist();
+    engine.setMap({ group: new THREE.Group(), colliders: [], bounds: [-1, 1, -1, 1], points: {} });
+    UI.setObjective('');
+  }
+}
+boot();

@@ -1,0 +1,257 @@
+// 화면 위 인터페이스: 대화창, 선택지, 알림, 조이스틱, 결산, 메뉴
+import { input, IS_MOBILE, QUALITY } from './engine.js';
+
+export const $ = (s, r = document) => r.querySelector(s);
+export const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+export const ui = {};
+const settings = (() => { try { return JSON.parse(localStorage.getItem('nh-settings') || '{}'); } catch { return {}; } })();
+settings.textSpeed ??= 32; settings.fontScale ??= 1;
+const saveSettings = () => { try { localStorage.setItem('nh-settings', JSON.stringify(settings)); } catch {} };
+document.documentElement.style.setProperty('--fs', settings.fontScale);
+
+/* ---------- 효과음 (작은 합성음) ---------- */
+let actx = null;
+export function sfx(type) {
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination);
+    const P = { tick: [880, 0.03, 'square', 0.03], ok: [660, 0.18, 'triangle', 0.12], good: [523, 0.35, 'triangle', 0.14], bad: [180, 0.25, 'sawtooth', 0.08], choice: [440, 0.12, 'sine', 0.1], up: [700, 0.25, 'sine', 0.1], down: [300, 0.3, 'sine', 0.1], whoosh: [220, 0.2, 'sine', 0.06] }[type] || [440, 0.1, 'sine', 0.05];
+    o.type = P[2]; o.frequency.setValueAtTime(P[0], t);
+    if (type === 'good') { o.frequency.setValueAtTime(523, t); o.frequency.setValueAtTime(659, t + 0.1); o.frequency.setValueAtTime(784, t + 0.2); }
+    if (type === 'up') o.frequency.linearRampToValueAtTime(1000, t + 0.2);
+    if (type === 'down') o.frequency.linearRampToValueAtTime(200, t + 0.25);
+    g.gain.setValueAtTime(P[3], t); g.gain.exponentialRampToValueAtTime(0.0001, t + P[1]);
+    o.start(t); o.stop(t + P[1] + 0.02);
+  } catch {}
+}
+
+/* ---------- 기본 틀 ---------- */
+export function mountUI(engine) {
+  ui.engine = engine;
+  const root = h('div', 'ui'); root.id = 'ui'; document.body.appendChild(root); ui.root = root;
+  root.innerHTML = `
+    <div class="hud" id="hud">
+      <div class="obj" id="obj"><small>목표</small><span id="objText"></span><em id="objCount"></em></div>
+      <button class="mbtn" id="menuBtn" aria-label="메뉴">☰</button>
+    </div>
+    <div class="toasts" id="toasts"></div>
+    <div class="prompt" id="prompt"><b>${IS_MOBILE ? '' : 'E'}</b><span></span></div>
+    <div class="joy" id="joy"><i></i></div>
+    <button class="actbtn" id="actBtn">조사</button>
+    <div class="dlg" id="dlg">
+      <div class="portrait" id="portrait"></div>
+      <div class="dbody"><b class="dname" id="dname"></b><div class="dtext" id="dtext"></div><span class="dnext" id="dnext">▼</span></div>
+      <div class="dlog-btn" id="logBtn" title="대화 기록">기록</div>
+    </div>
+    <div class="caption" id="caption"></div>
+    <div class="choices" id="choices"><div class="cq" id="cq"></div><div class="copts" id="copts"></div><div class="ctimer" id="ctimer"><i></i></div></div>
+    <div class="card" id="card"></div>
+    <div class="fade" id="fade"></div>
+    <div class="modal" id="modal"></div>
+    <div class="rotate" id="rotate"><div>📱 → ⟲<br>휴대폰을 <b>가로로</b> 돌려 주세요</div></div>`;
+  // 조사 버튼·키
+  const act = $('#actBtn'); act.addEventListener('pointerdown', e => { e.preventDefault(); input.interact = true; });
+  $('#prompt').addEventListener('pointerdown', e => { e.preventDefault(); input.interact = true; });
+  engine.onNearChange = hs => {
+    const p = $('#prompt'); if (hs) { p.querySelector('span').textContent = hs.label; p.classList.add('show'); act.classList.add('ready'); } else { p.classList.remove('show'); act.classList.remove('ready'); }
+  };
+  setupJoystick(); setupCameraDrag();
+  $('#menuBtn').onclick = openMenu; $('#logBtn').onclick = e => { e.stopPropagation(); openLog(); };
+  setExplore(false);
+}
+export function setExplore(on) {
+  ui.root.classList.toggle('exploring', on);
+  ui.engine.frozenPlayer = !on;
+  if (!on) { input.joy.x = input.joy.y = 0; ui.engine.onNearChange?.(null); ui.engine.nearHot = null; }
+}
+export function setObjective(text, count = '') { $('#objText').textContent = text || ''; $('#objCount').textContent = count; $('#obj').classList.toggle('show', !!text); }
+
+function setupJoystick() {
+  const joy = $('#joy'), knob = joy.querySelector('i'); let id = null, cx = 0, cy = 0;
+  const R = 52;
+  const start = e => { if (id !== null) return; id = e.pointerId; const r = joy.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; move(e); joy.setPointerCapture(id); };
+  const move = e => { if (e.pointerId !== id) return; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; input.joy.x = dx / R; input.joy.y = -dy / R; input.joy.run = d > R * 0.95; };
+  const end = e => { if (e.pointerId !== id) return; id = null; knob.style.transform = ''; input.joy.x = input.joy.y = 0; input.joy.run = false; };
+  joy.addEventListener('pointerdown', start); joy.addEventListener('pointermove', move); joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
+}
+function setupCameraDrag() {
+  const cv = ui.engine.canvas; let id = null, lx = 0;
+  cv.addEventListener('pointerdown', e => { if (!ui.root.classList.contains('exploring')) return; if (IS_MOBILE && e.clientX < innerWidth * 0.4) return; id = e.pointerId; lx = e.clientX; });
+  addEventListener('pointermove', e => { if (e.pointerId !== id) return; input.camDrag -= (e.clientX - lx) * 0.006; lx = e.clientX; });
+  addEventListener('pointerup', e => { if (e.pointerId === id) id = null; });
+}
+
+/* ---------- 알림 (유대 변화 등) ---------- */
+export function toast(text, kind = '', ms = 2600) {
+  const t = h('div', 'toast ' + kind, text); $('#toasts').appendChild(t);
+  requestAnimationFrame(() => t.classList.add('show'));
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, ms);
+}
+export function bondToast(name, delta) {
+  if (!delta) return;
+  sfx(delta > 0 ? 'up' : 'down');
+  toast(`<span class="arrow">${delta > 0 ? '▲' : '▼'}</span> ${esc(name)}${/[가-힣]$/.test(name) && (name.charCodeAt(name.length - 1) - 0xac00) % 28 ? '이' : '가'} 이 선택을 기억할 거예요`, delta > 0 ? 'up' : 'down');
+}
+
+/* ---------- 대화 ---------- */
+const log = [];
+let advanceFn = null;
+function onAdvance(e) {
+  if (e.type === 'keydown' && !['Space', 'Enter', 'KeyE'].includes(e.code)) return;
+  if (e.type === 'pointerdown' && (e.target.closest('.modal,.choices,.mbtn,.menu,.dlog-btn,.hud') )) return;
+  if (advanceFn) { e.preventDefault?.(); advanceFn(); }
+}
+addEventListener('pointerdown', onAdvance); addEventListener('keydown', onAdvance);
+export function waitTap() { return new Promise(r => { advanceFn = () => { advanceFn = null; r(); }; }); }
+
+export async function say(speaker, text, { actor = null } = {}) {
+  const dlg = $('#dlg'), tx = $('#dtext'), nm = $('#dname'), nx = $('#dnext');
+  ui.root.classList.add('talking');
+  dlg.classList.add('show'); dlg.classList.toggle('noname', !speaker); dlg.classList.toggle('noface', !actor);
+  nm.textContent = speaker || ''; tx.textContent = ''; nx.classList.remove('show');
+  log.push({ speaker, text });
+  // 얼굴 초상 위치
+  const E = ui.engine;
+  if (actor && actor.vrm) {
+    await new Promise(r => requestAnimationFrame(r));
+    const r = $('#portrait').getBoundingClientRect();
+    E.portrait = { actor, rect: [r.left, innerHeight - r.bottom, r.width, r.height], bg: E.map?.portraitBg };
+  } else E.portrait = null;
+  // 한 글자씩
+  let skip = false; advanceFn = () => { skip = true; };
+  for (let i = 1; i <= text.length && !skip; i++) { tx.textContent = text.slice(0, i); if (i % 3 === 0) sfx('tick'); await wait(1000 / settings.textSpeed); }
+  tx.textContent = text; nx.classList.add('show');
+  await waitTap(); sfx('whoosh');
+}
+export function hideDialog() { $('#dlg').classList.remove('show'); ui.root.classList.remove('talking'); ui.engine.portrait = null; }
+export async function caption(text, ms = 0) {
+  hideDialog(); const c = $('#caption'); c.textContent = text; c.classList.add('show');
+  if (ms) await wait(ms); else { await wait(400); await waitTap(); }
+  c.classList.remove('show'); await wait(300);
+}
+export async function titleCard(big, small = '', ms = 2600) {
+  hideDialog(); const c = $('#card'); c.innerHTML = `<small>${esc(small)}</small><h1>${esc(big)}</h1>`; c.classList.add('show'); sfx('good');
+  await wait(ms); c.classList.remove('show'); await wait(500);
+}
+export async function fade(on, ms = 600) { const f = $('#fade'); f.style.transition = `opacity ${ms}ms`; f.classList.toggle('show', on); await wait(ms); }
+export async function glitch(ms = 300) { document.body.classList.add('glitch'); await wait(ms); document.body.classList.remove('glitch'); }
+
+/* ---------- 선택지 ---------- */
+export function choose(q, options, { timer = 0, timeoutIndex = -1 } = {}) {
+  hideDialog();
+  return new Promise(res => {
+    const box = $('#choices'), opts = $('#copts'), tm = $('#ctimer'); let done = false, raf = 0;
+    $('#cq').textContent = q || ''; opts.innerHTML = '';
+    const pick = (i, timedOut = false) => {
+      if (done) return; done = true; cancelAnimationFrame(raf); sfx('choice');
+      [...opts.children].forEach((b, j) => b.classList.toggle('picked', j === i));
+      if (timedOut) $('#cq').textContent = '시간이 지났다…';
+      setTimeout(() => { box.classList.remove('show'); tm.classList.remove('show'); removeEventListener('keydown', key); res({ index: i, timedOut }); }, timedOut ? 900 : 450);
+    };
+    options.forEach((o, i) => {
+      const b = h('button', 'copt', `<span class="k">${i + 1}</span><span>${esc(o)}</span>`);
+      b.onclick = e => { e.stopPropagation(); pick(i); }; opts.appendChild(b);
+    });
+    const key = e => { const i = '123456'.indexOf(e.key); if (i >= 0 && i < options.length) pick(i); };
+    addEventListener('keydown', key);
+    box.classList.add('show');
+    if (timer) {
+      tm.classList.add('show'); const bar = tm.querySelector('i'); const t0 = performance.now();
+      const tick = now => { const r = 1 - (now - t0) / (timer * 1000); bar.style.transform = `scaleX(${Math.max(0, r)})`; if (r <= 0) return pick(timeoutIndex, true); raf = requestAnimationFrame(tick); };
+      raf = requestAnimationFrame(tick);
+    } else tm.classList.remove('show');
+  });
+}
+
+/* ---------- 모달(문항·결산 등) ---------- */
+export function openModal(html, cls = '') {
+  const m = $('#modal'); m.className = 'modal show ' + cls; m.innerHTML = `<div class="sheet">${html}</div>`; return m.firstChild;
+}
+export function closeModal() { const m = $('#modal'); m.className = 'modal'; m.innerHTML = ''; }
+
+/* ---------- 결산 화면 ---------- */
+export function chapterSummary({ title, bonds, quests, flow, path, next }) {
+  return new Promise(res => {
+    const bondRows = bonds.map(b => `
+      <div class="brow ${b.locked ? 'locked' : ''}">
+        <span class="bn">${esc(b.name)}</span>
+        <div class="bbar"><i style="width:${b.locked ? 0 : b.value}%"></i></div>
+        <span class="bd ${b.delta > 0 ? 'up' : b.delta < 0 ? 'down' : ''}">${b.locked ? '아직 만나지 않음' : (b.delta > 0 ? '▲ ' : b.delta < 0 ? '▼ ' : '') + (b.delta ? Math.abs(b.delta) : '변화 없음')}</span>
+      </div>`).join('');
+    const qRows = quests.map(q => `<div class="qrow"><span>${esc(q.label)}</span><b>${esc(q.value)}</b></div>`).join('');
+    const sheet = openModal(`
+      <small class="eyebrow">챕터 결산</small><h2>${esc(title)}</h2>
+      <div class="sumgrid">
+        <section><h3>유대</h3>${bondRows}</section>
+        <section><h3>퀘스트 진척도</h3>${qRows}</section>
+      </div>
+      <section class="flowsec"><h3>나의 선택 흐름</h3><div class="flow" id="flowWrap"></div><p class="fhint">밝은 길은 내가 간 길, <b>???</b>는 아직 가 보지 않은 길이에요.</p></section>
+      <div class="sumfoot"><button class="btn" id="sumNext">${esc(next || '계속')}</button></div>`, 'summary');
+    drawFlow($('#flowWrap', sheet), flow, path);
+    sfx('good');
+    $('#sumNext', sheet).onclick = () => { closeModal(); res(); };
+  });
+}
+function drawFlow(el, flow, path) {
+  // flow: [{id, label, options:[{label}]}] 순서대로, path: {id: index}
+  const W = 1000, colW = W / flow.length, H = 250;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
+  let prev = null;
+  flow.forEach((node, ci) => {
+    const x = colW * ci + colW / 2, n = node.options.length;
+    const picked = path[node.id];
+    const ys = node.options.map((_, i) => 40 + (H - 80) * (n === 1 ? 0.5 : i / (n - 1)));
+    if (prev) {
+      for (let i = 0; i < n; i++) {
+        const on = prev.picked !== undefined && picked === i;
+        const py = prev.ys[prev.picked ?? 0] ?? H / 2;
+        svg += `<path class="e ${on ? 'on' : ''}" d="M${prev.x + 70} ${py} C${(prev.x + x) / 2} ${py},${(prev.x + x) / 2} ${ys[i]},${x - 70} ${ys[i]}"/>`;
+      }
+    }
+    node.options.forEach((o, i) => {
+      const on = picked === i, seen = picked !== undefined;
+      svg += `<g class="n ${on ? 'on' : ''}"><rect x="${x - 70}" y="${ys[i] - 18}" width="140" height="36" rx="18"/><text x="${x}" y="${ys[i] + 5}" text-anchor="middle">${esc(on ? o.label : '???')}</text></g>`;
+    });
+    svg += `<text class="col" x="${x}" y="16" text-anchor="middle">${esc(node.label)}</text>`;
+    prev = { x, ys, picked };
+  });
+  el.innerHTML = svg + '</svg>';
+}
+
+/* ---------- 메뉴 ---------- */
+function openMenu() {
+  const s = openModal(`
+    <h2>메뉴</h2>
+    <div class="menu">
+      <label>글자 속도 <input type="range" id="spd" min="12" max="80" value="${settings.textSpeed}"></label>
+      <label>글자 크기 <input type="range" id="fsz" min="0.9" max="1.3" step="0.05" value="${settings.fontScale}"></label>
+      <label>그래픽 품질
+        <select id="qual"><option value="low">가벼움</option><option value="mid">보통</option><option value="high">좋음</option></select></label>
+      <p class="mhint">그래픽 품질은 다시 접속하면 적용돼요.</p>
+      <button class="btn ghost" id="logOpen">대화 기록 보기</button>
+      <button class="btn" id="mClose">닫기</button>
+    </div>`, 'small');
+  $('#qual', s).value = QUALITY.level;
+  $('#spd', s).oninput = e => { settings.textSpeed = +e.target.value; saveSettings(); };
+  $('#fsz', s).oninput = e => { settings.fontScale = +e.target.value; document.documentElement.style.setProperty('--fs', settings.fontScale); saveSettings(); };
+  $('#qual', s).onchange = e => { try { localStorage.setItem('nh-quality', e.target.value); } catch {} };
+  $('#logOpen', s).onclick = openLog; $('#mClose', s).onclick = closeModal;
+}
+function openLog() {
+  const s = openModal(`<h2>대화 기록</h2><div class="log">${log.slice(-80).map(l => `<p>${l.speaker ? `<b>${esc(l.speaker)}</b> ` : ''}${esc(l.text)}</p>`).join('') || '<p>아직 대화가 없어요.</p>'}</div><button class="btn" id="lClose">닫기</button>`, 'small');
+  const lg = $('.log', s); lg.scrollTop = lg.scrollHeight; $('#lClose', s).onclick = closeModal;
+}
+
+/* ---------- 불러오기 화면 ---------- */
+export function loading(on, text = '불러오는 중') {
+  let l = $('#loading');
+  if (!l) { l = h('div', 'loading'); l.id = 'loading'; l.innerHTML = `<div><b id="lText"></b><div class="lbar"><i id="lBar"></i></div><small id="lSub"></small></div>`; document.body.appendChild(l); }
+  $('#lText').textContent = text; l.classList.toggle('show', on);
+}
+export function loadingProgress(loaded, total) {
+  const b = $('#lBar'); if (!b) return;
+  b.style.width = total ? Math.min(100, loaded / total * 100) + '%' : '30%';
+  $('#lSub').textContent = total ? `${(loaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB` : '';
+}
