@@ -54,7 +54,7 @@ function login(id, pw) {
 }
 
 const CHAR_NAMES = { audrey: '오드리', tony: '토니', olivia: '올리비아', riam: '리암' };
-const MG_NAMES = { sortline: '분류 라인', graph: '그래프 조립' };
+const MG_NAMES = { sortline: '분류 라인', graph: '그래프 조립', ratio: '부품 추적' };
 function sceneLabel_(sc) {
   if (!sc || sc === 'opening') return '오프닝';
   if (sc === 'done') return '1장 완료';

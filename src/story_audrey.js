@@ -5,6 +5,7 @@ import * as UI from './ui.js';
 import { playSortLine } from './mg_sortline.js';
 import { playIntro } from './intro.js';
 import { playGraph } from './mg_graph.js';
+import { chapter3, CH3_SCENES } from './story_audrey3.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const COMMON = ['idle', 'walk', 'talk', 'talk2', 'yes', 'no', 'think', 'point', 'look'];
@@ -22,14 +23,15 @@ export async function runAudrey(d) {
   s.bonds ??= { tony: 20, bitty: 40, olivia: 0 };
   s.chapterStart ??= { ...s.bonds };
   if (s.scene === 'done') s.scene = 'ch2-start'; // 1장을 마친 기록
-  const order = ['opening', 'ch1-start', 'ch1-radio', 'ch1-line', 'ch1-explore', 'ch1-evening', 'ch1-summary', 'ch2-start', 'ch2-center', 'ch2-town', 'ch2-bitty', 'ch2-night', 'ch2-summary', 'ch2-done'];
+  const order = ['opening', 'ch1-start', 'ch1-radio', 'ch1-line', 'ch1-explore', 'ch1-evening', 'ch1-summary', 'ch2-start', 'ch2-center', 'ch2-town', 'ch2-bitty', 'ch2-night', 'ch2-summary', 'ch2-done', ...CH3_SCENES];
   let at = order.indexOf(s.scene); if (at < 0) at = 0;
   if (at <= 0) {
     if (!s.flags.introSeen) { await playIntro(); s.flags.introSeen = true; d.save(); }
     await opening(d);
   }
   if (at <= 6) { await chapter1(d, order[Math.max(1, at)]); at = 7; }
-  if (at <= 12) await chapter2(d, order[Math.max(7, at)]);
+  if (at <= 12) { await chapter2(d, order[Math.max(7, at)]); at = 13; }
+  if (at <= order.indexOf('ch3-summary')) await chapter3(d);
 }
 
 /* ================= 오프닝 ================= */
@@ -767,6 +769,5 @@ async function ch2Summary(d) {
     ],
     flow: AUDREY_FLOW_2, path: s.path, next: '3장 예고 보기',
   });
-  await UI.titleCard('들켜버린 마음', '3장 · 준비 중', 2600);
   s.chapterStart = { ...s.bonds }; d.save('ch2-done');
 }

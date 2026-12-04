@@ -218,7 +218,7 @@ function drawFlow(el, flow, path) {
       const on = picked === i, seen = picked !== undefined;
       svg += `<g class="n ${on ? 'on' : ''}"><rect x="${x - 70}" y="${ys[i] - 18}" width="140" height="36" rx="18"/><text x="${x}" y="${ys[i] + 5}" text-anchor="middle">${esc(on ? o.label : '???')}</text></g>`;
     });
-    svg += `<text class="col" x="${x}" y="16" text-anchor="middle">${esc(node.label)}</text>`;
+    svg += `<text class="col" x="${x}" y="16" text-anchor="middle">${node.map ? "🗺 " : ""}${esc(node.label)}</text>`;
     prev = { x, ys, picked };
   });
   el.innerHTML = svg + '</svg>';
@@ -270,6 +270,7 @@ export function memoryFlash(frags, { ms = 2300 } = {}) {
       heat: `<rect width="1100" height="600" fill="#1a0c08"/><ellipse cx="550" cy="420" rx="520" ry="260" fill="#ff7a2f" opacity=".22"/><ellipse cx="550" cy="470" rx="300" ry="120" fill="#ffb36b" opacity=".2"/>${Array.from({ length: 9 }, (_, i) => `<circle cx="${300 + i * 70}" cy="${260 - (i % 3) * 40}" r="${80 + i * 6}" fill="#2a1d1a" opacity=".45"/>`).join('')}`,
       door: `<rect width="1100" height="600" fill="#0d0b0b"/><rect x="430" y="110" width="240" height="420" fill="#2a1712"/><rect x="450" y="130" width="200" height="400" fill="#ff8a3d" opacity=".35"/><rect x="440" y="120" width="220" height="410" fill="none" stroke="#6b3a24" stroke-width="10"/>${Array.from({ length: 6 }, (_, i) => `<circle cx="${480 + i * 30}" cy="${200 - i * 18}" r="${50 + i * 10}" fill="#1c1514" opacity=".5"/>`).join('')}`,
       hand: `<rect width="1100" height="600" fill="#120d0c"/><ellipse cx="550" cy="300" rx="420" ry="230" fill="#ff8a3d" opacity=".12"/><path d="M380 520 Q470 360 560 330 Q600 320 610 340 Q620 360 590 380 Q640 360 660 372 Q672 386 640 404 Q690 392 700 410 Q706 428 660 440 Q700 440 700 458 Q696 476 640 476 L520 520 Z" fill="#d9c2b0" opacity=".85"/><path d="M700 120 Q760 160 740 230 Q720 280 690 300 Q676 310 668 296 Q660 280 690 250 Q710 220 690 170 Z" fill="#f2dccb" opacity=".7"/>`,
+      stairs: `<rect width="1100" height="600" fill="#0e0a09"/>${Array.from({ length: 8 }, (_, i) => `<rect x="${260 + i * 70}" y="${470 - i * 48}" width="${560 - i * 40}" height="22" fill="#3a2a22" opacity="${0.9 - i * 0.08}"/>`).join('')}<ellipse cx="760" cy="150" rx="320" ry="160" fill="#ff8a3d" opacity=".18"/>${Array.from({ length: 7 }, (_, i) => `<circle cx="${620 + i * 50}" cy="${120 + (i % 2) * 40}" r="${70 + i * 8}" fill="#1d1614" opacity=".55"/>`).join('')}<path d="M420 360 q30 -60 70 -40 q40 20 20 70 q-20 50 -70 40 z" fill="#f0d9c6" opacity=".55"/>`,
       noise: `<rect width="1100" height="600" fill="#05080c"/>${Array.from({ length: 60 }, () => `<rect x="${Math.random() * 1100}" y="${Math.random() * 600}" width="${40 + Math.random() * 300}" height="${2 + Math.random() * 6}" fill="#6fd3ff" opacity="${Math.random() * 0.35}"/>`).join('')}`,
     };
     let i = 0;

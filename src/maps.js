@@ -462,3 +462,5 @@ export async function buildColdRoom() {
   Object.assign(B.points, { door: V(0, 0, 2.6), bittyLay: V(0.2, 0, -1.4), audreyStand: V(0.9, 0, 0.2), center: V(0, 0, 0) });
   return B.finish({ bounds: [-3.6, 3.6, -3.1, 3.1], ceiling: 3.1, background: new THREE.Color(0x0e1a24), portraitBg: new THREE.Color(0x1a2a38), envIntensity: 0.6, exposure: 0.82 });
 }
+
+export { Builder, M, TEX, canvasTex };

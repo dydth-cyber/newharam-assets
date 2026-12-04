@@ -35,6 +35,20 @@ function worldMap(el, { markers = [], meridian = false, onPick }) {
   el.querySelectorAll('.ctry,.mk').forEach(p => p.addEventListener('click', ev => { ev.stopPropagation(); el.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); p.classList.add('sel'); onPick(p.dataset.id); }));
 }
 
+/* ---------- 식물 세포 그림 ---------- */
+function svgCell() {
+  let ch = ''; const cps = [[95, 70], [250, 60], [300, 150], [120, 190], [215, 205], [70, 130]];
+  cps.forEach(([x, y], i) => ch += `<ellipse cx="${x}" cy="${y}" rx="16" ry="9" transform="rotate(${i * 37} ${x} ${y})" class="cp" data-part="chloro"/>`);
+  return `<svg viewBox="0 0 380 260" class="cell">
+    <rect x="6" y="6" width="368" height="248" rx="26" class="cw" data-part="wall"/>
+    <rect x="22" y="22" width="336" height="216" rx="18" class="cm" data-part="membrane"/>
+    <rect x="34" y="34" width="312" height="192" rx="14" class="cy" data-part="cyto"/>
+    <ellipse cx="200" cy="128" rx="70" ry="46" class="vac" data-part="vacuole"/>
+    ${ch}
+    <circle cx="290" cy="96" r="30" class="nu" data-part="nucleus"/><circle cx="296" cy="90" r="9" class="nl" data-part="nucleus"/>
+  </svg>`;
+}
+
 /* ---------- 그래프 그림 ---------- */
 const PIE_COL = ['#ff8a65', '#4fc3f7', '#ffd54f', '#81c784', '#ba68c8', '#90a4ae'];
 export function svgPie(data, { r = 90, labels = true } = {}) {
@@ -94,6 +108,21 @@ Object.assign(QUESTIONS, {
   c2q14: { unit: '과학 6-2-3 전기의 이용', type: 'mc2', npc: '전자석 크레인', parts: [
     { ask: '전자석을 더 세게 만드는 방법은?', options: ['전지 두 개를 직렬로 연결한다', '전지 두 개를 병렬로 연결한다', '못을 더 짧은 것으로 바꾼다', '에나멜선을 적게 감는다'], answer: 0 },
     { ask: '전자석이 영구 자석과 다른 점은?', options: ['전류가 흐를 때만 자석이 되고 극을 바꿀 수 있다', '언제나 자석의 성질을 띤다', 'N극과 S극이 없다', '철을 끌어당기지 못한다'], answer: 0 }], hint: '전류가 세질수록 전자석이 세져. 그리고 전기를 끄면 어떻게 될까?', explain: '전지를 직렬로 연결하거나 코일을 많이 감으면 세지고, 전류가 흐를 때만 자석이 되며 전류 방향을 바꾸면 극이 바뀌어요.' },
+  /* ----- 3장 ----- */
+  c3q1: { unit: '국어 6-1-6 내용을 추론해요(타당성 판단)', type: 'mc', npc: '정류장 광고판', ask: '이 광고의 내용이 타당하지 않은 까닭으로 알맞은 것은?', passage: '"이 영양제만 먹으면 100% 키가 큰다!"', options: ['근거 없이 모든 사람에게 효과가 있다고 단정했다', '영양제 이름이 너무 어렵다', '광고 글씨가 너무 크다', '가격을 알려 주지 않았다'], answer: 0, hint: '"100%", "누구나", "절대"처럼 단정하는 말에 근거가 있는지 살펴봐.', explain: '광고나 주장은 근거가 믿을 만한지, 지나치게 단정하지 않는지 따져 보아야 해요.' },
+  c3q2: { unit: '국어 6-1-6 내용을 추론해요(표현의 적절성)', type: 'tapword', npc: '휴먼 퍼스트 홍보 문구', ask: '편견이나 과장이 담겨 적절하지 않은 문장을 모두 눌러 고르세요.', segs: [], hint: '"모두", "다", "절대"로 한 무리를 싸잡아 말하거나 부풀린 문장을 찾아봐.', explain: '한 무리 전체를 나쁘게 단정하거나 사실보다 부풀린 표현은 편견과 과장이에요. 사실과 제안은 그대로 둬도 돼요.' },
+  c3q3: { unit: '국어 6-1 매체', type: 'mc', npc: '방송반 친구', ask: '카드 뉴스의 특성으로 알맞은 것은?', options: ['짧은 글과 그림·사진을 여러 장의 카드에 나누어 핵심을 전한다', '긴 글로만 내용을 자세히 설명한다', '소리와 움직임으로만 내용을 전한다', '한 장에 모든 내용을 빽빽하게 담는다'], answer: 0, hint: '휴대 전화로 넘겨 보는 여러 장의 카드를 떠올려 봐.', explain: '카드 뉴스는 짧은 글과 그림·사진으로 핵심 내용을 여러 장에 나누어 전해서 빠르고 쉽게 읽혀요.' },
+  c3q4: { unit: '국어 6-1 매체', type: 'order', npc: '영상 동아리 선배', ask: '동영상을 만드는 과정을 순서대로 놓으세요. (두 칸을 차례로 누르면 자리가 바뀌어요.)', items: ['주제와 목적 정하기', '이야기판(장면 계획) 만들기', '촬영하기', '편집하기', '발표하고 함께 보기'], start: [0, 1, 2, 3, 4], hint: '찍기 전에 무엇을 어떤 장면으로 찍을지 먼저 계획해야 해.', explain: '주제 정하기 → 이야기판 만들기 → 촬영 → 편집 → 발표·공유' },
+  c3q5: { unit: '수학 6-1-1 분수의 나눗셈', type: 'short', npc: '양액 관리 로봇', ask: '', fields: [], unitLabel: '', hint: '', explain: '' },
+  c3q6: { unit: '수학 6-1-1 분수의 나눗셈', type: 'short', npc: '간식 나누는 사람', ask: '', fields: [], unitLabel: '', hint: '', explain: '' },
+  c3q7: { unit: '수학 6-1-4 비와 비율', type: 'short', npc: '골대 앞 직원', ask: '', fields: [], unitLabel: '', hint: '', explain: '' },
+  c3q8: { unit: '수학 6-1-4 비와 비율', type: 'mc', npc: '선거 기사', ask: '', options: [], answer: 0, hint: '', explain: '' },
+  c3q9: { unit: '사회 6-1 2-(3) 민주주의와 미디어', type: 'mc', npc: '추천 영상만 보는 사람', ask: '나에게 맞춘 추천 정보만 계속 보면 생길 수 있는 문제는?', options: ['비슷한 정보만 보게 되어 생각이 한쪽으로 치우칠 수 있다', '모든 정보가 사실이 된다', '정보를 찾는 데 시간이 더 오래 걸린다', '다른 사람의 의견을 더 많이 알게 된다'], answer: 0, hint: '추천은 내가 좋아할 만한 것, 비슷한 것만 골라 보여 줘.', explain: '이용자 맞춤형 정보만 보면 다양한 관점을 접하기 어려워 생각이 한쪽으로 치우칠 수 있어요.' },
+  c3q10: { unit: '사회 6-1 2-(3) 민주주의와 미디어', type: 'mc', npc: '신문 기자', ask: '', options: [], answer: 0, hint: '미디어는 시민이 올바르게 판단하도록 돕는 일을 해.', explain: '미디어는 사회 문제를 알리고, 다양한 의견을 전하며, 권력을 감시해 민주주의를 돕습니다.' },
+  c3q11: { unit: '사회 6-2 1-(1) 세계의 지형 경관', type: 'mc', npc: '지형관 안내 로봇', ask: '하천 주변에서 볼 수 있는 생활 모습으로 알맞은 것은?', options: [], answer: 0, hint: '물을 얻기 쉽고 땅이 기름진 곳에서는 무엇을 할까?', explain: '하천 주변은 물을 얻기 쉽고 땅이 기름져 농사를 짓고 마을과 도시가 발달했어요.' },
+  c3q12: { unit: '사회 6-2 1-(1) 세계의 지형 경관', type: 'classify', npc: '해안 전시', ask: '해안 지형과 그곳의 생활 모습을 짝지어 주세요.', cats: ['갯벌', '모래 해안'], items: [], hint: '진흙이 넓게 드러나는 곳과 모래가 깔린 곳을 떠올려 봐.', explain: '갯벌에서는 양식업과 갯벌 체험을, 모래 해안에서는 해수욕장 같은 관광을 해요.' },
+  c3q13: { unit: '과학 6-1-3 식물의 구조와 기능', type: 'figtap', npc: '현미경 체험 부스', ask: '현미경으로 본 식물 세포예요.', parts: [], hint: '세포벽은 가장 바깥의 두꺼운 테두리, 핵은 둥글고 진하게 보이는 부분이야.', explain: '식물 세포는 핵, 세포막, 세포벽 등으로 이루어져 있고, 세포벽은 세포막 바깥에서 세포의 모양을 유지해요.' },
+  c3q14: { unit: '과학 6-1-3 식물의 구조와 기능', type: 'classify', npc: '꽃 가게 로봇', ask: '꽃의 각 부분이 하는 일을 짝지어 주세요.', cats: ['암술', '수술', '꽃잎', '꽃받침'], items: [['꽃가루받이가 일어나 씨를 만든다', 0], ['꽃가루를 만든다', 1], ['곤충을 끌어들이고 암술과 수술을 보호한다', 2], ['꽃잎을 받치고 보호한다', 3]], hint: '씨는 암술 아래쪽에서, 꽃가루는 수술 끝에서 만들어져.', explain: '암술(씨 만들기) · 수술(꽃가루 만들기) · 꽃잎(보호·곤충 끌기) · 꽃받침(꽃잎 받치기)' },
 });
 window.__NH = Object.assign(window.__NH || {}, { QUESTIONS, prep: (id) => prepareQuestion(QUESTIONS[id], id) });
 /* ---------- 실행기 ---------- */
@@ -142,7 +171,12 @@ export function runQuiz(id, { npcName } = {}) {
       ok.onclick = () => check(q.parts.every((p, k) => state.picks[k] === p.answer));
     }
     else if (q.type === 'short') {
-      body.innerHTML = `${q.solid ? '<div class="fold show" id="fold"></div>' : ''}<div class="fields">${q.fields.map(([l], i) => `<label>${esc(l)} <input inputmode="numeric" pattern="[0-9]*" data-i="${i}" autocomplete="off"> ${esc(q.unitLabel || '')}</label>`).join('')}</div>`;
+      const fi = (i) => `<input inputmode="numeric" pattern="[0-9]*" data-i="${i}" autocomplete="off">`;
+      const fracIdx = q.fields.findIndex(([l]) => l === '분자');
+      body.innerHTML = `${q.solid ? '<div class="fold show" id="fold"></div>' : ''}<div class="fields">${q.fields.map(([l], i) => {
+        if (fracIdx >= 0 && i === fracIdx) return `<span class="frac"><span class="fnum">${fi(i)}</span><span class="fbar"></span><span class="fden">${fi(i + 1)}</span></span>${q.fracUnit ? `<span class="funit">${esc(q.fracUnit)}</span>` : ''}`;
+        if (fracIdx >= 0 && i === fracIdx + 1) return '';
+        return `<label>${esc(l)} ${fi(i)} ${esc(q.unitLabel || '')}</label>`; }).join('')}</div>`;
       if (q.solid) { viewer = foldViewer($('#fold', body), q.solid[0] === 'pyramid' ? makePyramid(q.solid[1]) : makePrism(q.solid[1])); }
       const ins = [...body.querySelectorAll('input')]; ins.forEach(x => x.oninput = () => ready(ins.every(i => i.value.trim() !== '')));
       ok.onclick = () => check(q.fields.every(([, a], i) => Number(ins[i].value.replace(/[^\d.]/g, '')) === a));
@@ -182,6 +216,27 @@ export function runQuiz(id, { npcName } = {}) {
       body.innerHTML = `<div class="cls">${q.items.map(([t], i) => `<div class="crow"><span class="ct">${esc(t)}</span><span class="cb">${q.cats.map((c, k) => `<button class="cbtn" data-i="${i}" data-k="${k}">${esc(c)}</button>`).join('')}</span></div>`).join('')}</div>`;
       body.querySelectorAll('.cbtn').forEach(b => b.onclick = () => { const i = +b.dataset.i; state.pick[i] = +b.dataset.k; body.querySelectorAll(`.cbtn[data-i="${i}"]`).forEach(x => x.classList.toggle('sel', x === b)); sfx('tick'); ready(Object.keys(state.pick).length === q.items.length); });
       ok.onclick = () => { const good = q.items.every(([, c], i) => state.pick[i] === c); if (!good) body.querySelectorAll('.crow').forEach((r, i) => r.classList.toggle('wrong', state.pick[i] !== q.items[i][1])); check(good); };
+    }
+    else if (q.type === 'tapword') {
+      state.sel = new Set();
+      body.innerHTML = `<div class="tapw">${q.segs.map(([t], i) => `<button class="tseg" data-i="${i}">${esc(t)}</button>`).join(' ')}</div><p class="tnote2">고른 문장: <b id="tcnt">0</b>개</p>`;
+      body.querySelectorAll('.tseg').forEach(b => b.onclick = () => { const i = +b.dataset.i; state.sel.has(i) ? state.sel.delete(i) : state.sel.add(i); b.classList.toggle('sel'); sfx('tick'); $('#tcnt', body).textContent = state.sel.size; ready(state.sel.size > 0); });
+      ok.onclick = () => { const good = q.segs.every(([, bad], i) => bad === state.sel.has(i)); if (!good) body.querySelectorAll('.tseg').forEach((b, i) => b.classList.toggle('wrong', q.segs[i][1] !== state.sel.has(i))); check(good); };
+    }
+    else if (q.type === 'figtap') {
+      let k = 0; state.picks = [];
+      const draw = () => {
+        const p = q.parts[k];
+        body.innerHTML = `<p class="subask">${k + 1}) <b>${esc(p.name)}</b>${(p.name.charCodeAt(p.name.length - 1) - 0xac00) % 28 ? '을' : '를'} 눌러 보세요.</p><div class="figwrap figtap">${svgCell()}</div><p class="mpick" id="fpick">그림을 눌러 고르세요.</p>`;
+        body.querySelectorAll('[data-part]').forEach(el => el.addEventListener('click', ev => { ev.stopPropagation(); body.querySelectorAll('.psel').forEach(x => x.classList.remove('psel')); el.classList.add('psel'); state.picks[k] = el.dataset.part; $('#fpick', body).textContent = '골랐어요.'; sfx('tick'); ready(true); }));
+        ready(false);
+      };
+      draw();
+      ok.onclick = () => {
+        if (state.picks[k] !== q.parts[k].id) { check(false); return; }
+        if (k < q.parts.length - 1) { k++; sfx('ok'); draw(); return; }
+        check(true);
+      };
     }
     else if (q.type === 'ox') {
       state.pick = {};
@@ -238,12 +293,82 @@ function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { co
 function sample(a, n) { return shuffle(a).slice(0, n); }
 const NUM = ['', '', '', '삼각', '사각', '오각', '육각', '칠각', '팔각'];
 const won = n => n.toLocaleString('ko-KR');
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
 // 보기 섞기 (정답 번호도 함께 옮김)
 function mixOptions(p) { const idx = shuffle(p.options.map((_, i) => i)); p.options = idx.map(i => p.options[i]); p.answer = idx.indexOf(p.answer); }
 // 정답 하나 + 오답 여럿으로 보기 만들기
 function makeOptions(right, wrongs) { const o = shuffle([right, ...wrongs]); return { options: o, answer: o.indexOf(right) }; }
 
 const GEN = {
+
+  c3q1(q) {
+    const ADS = ['"이 영양제만 먹으면 100% 키가 큰다!"', '"이 운동화만 신으면 누구나 달리기 1등!"', '"이 학습 앱 하나면 성적이 무조건 오른다!"', '"이 물만 마시면 감기에 절대 걸리지 않는다!"'];
+    q.passage = pick(ADS);
+    Object.assign(q, makeOptions('근거 없이 모든 사람에게 효과가 있다고 단정했다', sample(['광고하는 물건 이름이 너무 어렵다', '광고 글씨가 너무 크다', '가격을 알려 주지 않았다', '광고에 사진이 들어 있다', '광고 문장이 짧다'], 3)));
+  },
+  c3q2(q) {
+    const BAD = ['로봇은 모두 위험한 기계입니다.', '로봇과 일하는 사람은 다 바보입니다!', '로봇 때문에 우리 도시는 곧 망할 것입니다!', '휴머노이드는 절대 믿으면 안 되는 거짓말쟁이입니다.'];
+    const OK = ['지난달 시내 공장에서 로봇 오작동 사고가 2건 있었습니다.', '우리 모임은 매주 토요일 시민회관에서 열립니다.', '일자리 문제에 대한 시민 의견을 듣고 싶습니다.', '로봇 안전 기준을 더 꼼꼼히 정하자고 제안합니다.'];
+    const nb = ri(1, 2); q.segs = shuffle([...sample(BAD, nb).map(t => [t, true]), ...sample(OK, 4 - nb).map(t => [t, false])]);
+  },
+  c3q3(q) {
+    if (Math.random() < 0.5) return mixOptions(q);
+    q.ask = '카드 뉴스를 만들 때 지켜야 할 점으로 알맞은 것은?';
+    Object.assign(q, makeOptions('사실을 확인하고 자료의 출처를 밝힌다', ['눈길을 끌도록 내용을 부풀려 쓴다', '한 장에 글을 최대한 많이 넣는다', '다른 사람의 사진을 허락 없이 쓴다']));
+    q.hint = '보는 사람이 믿고 볼 수 있으려면 무엇이 필요할까?'; q.explain = '카드 뉴스는 짧은 만큼 사실을 확인하고 출처를 밝히며, 저작권을 지켜야 해요.';
+  },
+  c3q5(q) {
+    const n = pick([2, 3, 4]), b = pick([4, 5, 6, 7, 8, 9]); let a; do a = ri(1, b - 1); while (gcd(a, b) > 1);
+    const num = a, den = b * n, g = gcd(num, den);
+    q.ask = `양액 ${a}/${b} L를 화분 ${n}개에 똑같이 나누어 주려고 해요. 화분 하나에 몇 L씩 줄까? (기약분수로)`;
+    q.fields = [['분자', num / g], ['분모', den / g]]; q.unitLabel = ''; q.fracUnit = 'L';
+    q.hint = `${a}/${b} ÷ ${n} = ${a}/${b} × 1/${n} 이야.`;
+    q.explain = `${a}/${b} ÷ ${n} = ${a}/${b * n}${g > 1 ? ` = ${num / g}/${den / g}` : ''} L`;
+  },
+  c3q6(q) {
+    let a, n; do { n = pick([2, 3, 4, 5]); a = ri(n + 1, n * 3); } while (a % n === 0);
+    const g = gcd(a, n);
+    q.ask = `빵 ${a}개를 ${n}명이 똑같이 나누어 먹으려고 해요. 한 명의 몫을 가분수로 나타내면 몇 개일까? (기약분수로)`;
+    q.fields = [['분자', a / g], ['분모', n / g]]; q.unitLabel = ''; q.fracUnit = '개';
+    q.hint = `(자연수) ÷ (자연수)의 몫은 나누어지는 수를 분자, 나누는 수를 분모로 쓰면 돼. ${a} ÷ ${n} = ?/?`;
+    q.explain = `${a} ÷ ${n} = ${a}/${n}${g > 1 ? ` = ${a / g}/${n / g}` : ''}개`;
+  },
+  c3q7(q) {
+    const opts = [[20, 15], [20, 12], [25, 20], [40, 30], [50, 35], [10, 7], [25, 15], [40, 26], [20, 9]];
+    const [T, M] = pick(opts), g = gcd(M, T);
+    q.ask = `공을 ${T}번 던져 ${M}번 넣었어요. 던진 횟수에 대한 넣은 횟수의 비율(성공률)을 기약분수와 백분율로 나타내 보세요.`;
+    q.fields = [['분자', M / g], ['분모', T / g], ['백분율(%)', M * 100 / T]]; q.unitLabel = '';
+    q.hint = `비율 = (넣은 횟수) ÷ (던진 횟수) = ${M}/${T}. 백분율은 비율에 100을 곱해.`;
+    q.explain = `${M}/${T} = ${M / g}/${T / g}, ${M / g}/${T / g} × 100 = ${M * 100 / T}%`;
+  },
+  c3q8(q) {
+    let A, B; do { A = [pick([20, 25, 30]), 0]; A[1] = ri(Math.ceil(A[0] * 0.4), A[0] - 2); B = [pick([24, 25, 28, 32]), 0]; B[1] = ri(Math.ceil(B[0] * 0.4), B[0] - 2); } while (Math.abs(A[1] / A[0] - B[1] / B[0]) < 0.04 || A[0] === B[0]);
+    const ra = A[1] / A[0], rb = B[1] / B[0], pct = r => Math.round(r * 1000) / 10;
+    q.ask = `학급 대표 선거에서 "학급 규칙 바꾸기"에 1반은 ${A[0]}명 중 ${A[1]}명, 2반은 ${B[0]}명 중 ${B[1]}명이 찬성했어요. 찬성률이 더 높은 반은?`;
+    const right = ra > rb ? '1반' : '2반';
+    Object.assign(q, makeOptions(right, [right === '1반' ? '2반' : '1반', '찬성한 사람 수가 더 많은 반', '두 반의 찬성률이 같다']));
+    q.hint = '반마다 사람 수가 다르니까, 찬성한 사람 수만 보면 안 돼. (찬성한 사람) ÷ (반 전체) 를 비교해.';
+    q.explain = `1반 ${A[1]}/${A[0]} ≈ ${pct(ra)}%, 2반 ${B[1]}/${B[0]} ≈ ${pct(rb)}% → ${right}의 찬성률이 더 높아요.`;
+  },
+  c3q10(q) {
+    const ROLE = ['사회 문제를 알려 사람들이 관심을 갖게 한다', '권력을 가진 사람이나 기관을 감시하고 비판한다', '여러 사람의 다양한 의견을 전한다', '정책이나 사건에 대한 정보를 제공한다'];
+    const NOT = ['특정 집단의 의견만 골라 사실처럼 전한다', '확인하지 않은 소문을 먼저 퍼뜨린다', '광고주에게 불리한 사실을 숨긴다'];
+    q.ask = '민주주의 사회에서 미디어가 하는 역할이 아닌 것은?';
+    Object.assign(q, makeOptions(pick(NOT), sample(ROLE, 3)));
+  },
+  c3q11(q) {
+    const R = ['강물을 끌어 와 농사를 짓고, 강가에 마을과 도시가 발달했다', '강을 따라 배로 물건을 실어 나른다'];
+    const W = ['눈 덮인 높은 산에서 스키장을 운영한다', '갯벌에서 조개를 캐고 굴을 기른다', '모래 언덕 사이 오아시스에서 대추야자를 기른다', '바닷가 절벽 위에 등대를 세운다'];
+    Object.assign(q, makeOptions(pick(R), sample(W, 3)));
+  },
+  c3q12(q) {
+    const G = ['조개와 굴을 기르는 양식장', '갯벌 체험 학습장', '갯벌에서 낙지와 조개를 잡는 일'], S = ['해수욕장과 바닷가 관광지', '모래 해변의 축제와 캠핑장', '해변 산책로와 숙박 시설'];
+    q.items = [...sample(G, 2).map(t => [t, 0]), ...sample(S, 2).map(t => [t, 1])];
+  },
+  c3q13(q) {
+    const P = [{ id: 'nucleus', name: '핵' }, { id: 'wall', name: '세포벽' }];
+    q.parts = shuffle(P);
+  },
   q5(q) {
     const kind = pick(['prism', 'pyramid']), n = ri(3, 8), nm = NUM[n] + (kind === 'prism' ? '기둥' : '뿔');
     q.ask = `이 ${nm} 부품의 꼭짓점, 모서리, 면은 각각 몇 개일까?`;
