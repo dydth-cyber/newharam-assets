@@ -64,6 +64,7 @@ const CHARS = [
   { id: 'olivia', name: '올리비아', role: '14살, 기록하는 아이', q: '사람과 로봇의 우정도 진짜일까?', ready: false },
   { id: 'riam', name: '리암', role: '정체를 숨긴 안드로이드 학생', q: '시켜서 하는 친절도 진짜 친절일까?', ready: false },
 ];
+const CHAPTERS = [{ scene: 'opening', label: '오프닝' }, { scene: 'ch1-start', label: '1장' }, { scene: 'ch2-start', label: '2장' }];
 function selectScreen() {
   return new Promise(res => {
     const t = UI.h('div', 'select'); document.body.appendChild(t);
@@ -79,6 +80,19 @@ function selectScreen() {
     t.querySelectorAll('.char:not(.locked)').forEach(b => b.onclick = async () => {
       const id = b.dataset.id; const sv = saveData.chars[id];
       let fresh = !sv;
+      if (!profile.id && id === 'audrey') {
+        // 체험 모드: 장을 골라서 들어가기
+        const pick = await new Promise(r => {
+          const box = UI.h('div', 'resume');
+          const cont = sv && sv.scene !== 'opening' && sv.scene !== 'ch2-done';
+          box.innerHTML = `<div class="rcard"><b>체험 모드 · 어디서부터 볼까요?</b><div class="rbtns">${cont ? '<button class="btn" data-s="">이어서 하기</button>' : ''}${CHAPTERS.map(c => `<button class="btn ghost" data-s="${c.scene}">${c.label}</button>`).join('')}</div><button class="btn ghost rclose" data-x="1">돌아가기</button></div>`;
+          t.appendChild(box);
+          box.querySelectorAll('button').forEach(x => x.onclick = () => { UI.sfx('ok'); box.remove(); r(x.dataset.x ? null : x.dataset.s); });
+        });
+        if (pick === null) return;
+        if (pick) { const c = blankChar(); c.scene = pick; if (pick !== 'opening') c.flags.introSeen = true; c.chapterStart = {}; saveData.chars[id] = c; }
+        t.remove(); res(id); return;
+      }
       if (sv && sv.scene !== 'opening') {
         fresh = await new Promise(r => {
           const box = UI.h('div', 'resume');
