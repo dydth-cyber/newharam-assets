@@ -191,18 +191,21 @@ export class Robot {
     this.root.add(s); this.model = s;
     this.mixer = new THREE.AnimationMixer(s); this.actions = {};
     for (const c of gltf.animations) { const a = this.mixer.clipAction(c); this.actions[c.name] = a; if (!['Idle', 'Walking', 'Running', 'Dance'].includes(c.name)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; } }
+    this.mats = []; s.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); this.mats.push(o.material); } });
     this.face = s.getObjectByName('Head_4'); this.exprTarget = {};
     this.current = null; this.play('idle', 0);
   }
   get position() { return this.root.position; }
   headPos(out = new THREE.Vector3()) { return this.root.localToWorld(out.set(0, 1.0, 0)); }
   play(key, fade = 0.3) {
-    const map = { idle: 'Idle', walk: 'Walking', run: 'Running', wave: 'Wave', wave2: 'Wave', yes: 'Yes', no: 'No', talk: 'Idle', talk2: 'Idle', think: 'Idle', sad: 'Idle', point: 'ThumbsUp', thumbs: 'ThumbsUp', jump: 'Jump', sit: 'Sitting', dance: 'Dance', pickup: 'Idle' };
+    const map = { idle: 'Idle', walk: 'Walking', run: 'Running', wave: 'Wave', wave2: 'Wave', yes: 'Yes', no: 'No', talk: 'Idle', talk2: 'Idle', think: 'Idle', sad: 'Idle', point: 'ThumbsUp', thumbs: 'ThumbsUp', jump: 'Jump', sit: 'Sitting', dance: 'Dance', pickup: 'Idle', death: 'Death', sitdown: 'Sitting', standup: 'Standing' };
     const a = this.actions[map[key] || 'Idle']; if (!a || a === this.current) return;
     a.reset().fadeIn(fade).play(); this.current?.fadeOut(fade); this.current = a;
-    if (a.loop === THREE.LoopOnce) { clearTimeout(this._b); this._b = setTimeout(() => this.current === a && this.play('idle'), a.getClip().duration * 1000 - 200); }
+    if (a.loop === THREE.LoopOnce && !['death', 'sitdown'].includes(key)) { clearTimeout(this._b); this._b = setTimeout(() => this.current === a && this.play('idle'), a.getClip().duration * 1000 - 200); }
   }
   setFace(m = {}) { this.exprTarget = { Sad: m.sad || 0, Surprised: m.surprised || 0, Angry: m.angry || 0 }; }
+  heat(v) { this.mats.forEach(m => { if (m.emissive) { m.emissive.setRGB(v, v * 0.15, 0); m.emissiveIntensity = 1; } }); }
+  hold(key) { const map = { death: 'Death', sitdown: 'Sitting' }; const a = this.actions[map[key]]; if (!a) return; this.current?.stop(); a.reset().play(); a.time = a.getClip().duration; this.mixer.update(0); this.current = a; clearTimeout(this._b); }
   lookAt() {} faceTowards(p, instant) { const ang = Math.atan2(p.x - this.root.position.x, p.z - this.root.position.z); if (instant) this.root.rotation.y = ang; else this.turnGoal = ang; }
   update(dt) {
     if (this.turnGoal !== undefined) { let d = this.turnGoal - this.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.root.rotation.y += d * Math.min(1, dt * 8); }
@@ -230,7 +233,7 @@ export class Engine {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_MOBILE, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.0;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 0.84;
     this.renderer.shadowMap.enabled = QUALITY.shadows; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
@@ -263,7 +266,8 @@ export class Engine {
     this.scene.background = map.background || new THREE.Color(0x202a36);
     this.scene.fog = map.fog || null;
     if (!this.envTex) { const pm = new THREE.PMREMGenerator(this.renderer); this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
-    this.scene.environment = this.envTex; this.scene.environmentIntensity = map.envIntensity ?? 0.8;
+    this.scene.environment = this.envTex; this.scene.environmentIntensity = map.envIntensity ?? 0.55;
+    this.renderer.toneMappingExposure = map.exposure ?? 0.84;
   }
   // 카메라 컷
   cutTo(pos, look, instant = true) {

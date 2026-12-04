@@ -1,6 +1,7 @@
 // 장소: 넥서스 공장 교육실 / 뉴하람 순환센터 — KayKit 소품(CC0) + 직접 만든 건물·재질
 import { THREE, QUALITY } from './engine.js';
 import { loadProps, prop } from './props.js';
+import { skyDome, roadMaterials, pavingMaterial, streetDetails, car, nexusTruck } from './street.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const FONT = '"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
@@ -75,10 +76,10 @@ class Builder {
 export async function buildFactory() {
   await loadProps();
   const B = new Builder();
-  const white = M(0xffffff, { map: TEX.panel(), roughness: 0.45 });
+  const white = M(0xe2e6ea, { map: TEX.panel(), roughness: 0.5 });
   const steel = M(0xa7b1bb, { roughness: 0.35, metalness: 0.6 }), dark = M(0x1f2833, { roughness: 0.4, metalness: 0.3 }), accent = M(0x6fc3ff, { emissive: 0x2a7fb8, emissiveIntensity: 0.8 });
   const floor = M(0xffffff, { map: TEX.tiles(), roughness: 0.22, metalness: 0.05 }); floor.map.repeat.set(10, 7);
-  B.light(0xf2f7ff, 0x8a96a3, 1.3, 0xffffff, 1.4, V(3, 9, 6), V(3, 0, 0), 14);
+  B.light(0xe6eef8, 0x6f7a86, 1.0, 0xfff6ea, 1.15, V(3, 9, 6), V(3, 0, 0), 14);
   B.plane(24, 14, floor, 3, 0, 0, 0, -Math.PI / 2);
   const H = 4.2;
   const wallTex = (w) => { const m = white.clone(); m.map = white.map.clone(); m.map.repeat.set(w / 2.1, 2); m.map.needsUpdate = true; return m; };
@@ -118,23 +119,25 @@ export async function buildFactory() {
   B.box(2.1, 0.1, 0.12, accent, -4.5, 2.62, 4.88, { cast: false });
   B.sign(['출구 → 배치 차량'], 1.6, 0.4, -4.5, 3.0, 4.84, Math.PI, { w: 512, h: 128, size: 48, bg: '#103a66' });
   Object.assign(B.points, { wake: V(-4.5, 0.12, 0), panelStand: V(0, 0, -2.4), bitty: V(10.6, 0, 0), bittyTalk: V(9.2, 0, 0), door: V(-4.5, 0, 4.2), doorIn: V(-4.5, 0, 6.5), vernonIn: V(-3.4, 0, 3.4), center: V(0, 0, 0) });
-  return B.finish({ bounds: [-6.8, 12.8, -4.8, 4.8], ceiling: 4.1, background: new THREE.Color(0xe4e9ee), panel, door, portraitBg: new THREE.Color(0xdfe6ee), envIntensity: 0.9 });
+  return B.finish({ bounds: [-6.8, 12.8, -4.8, 4.8], ceiling: 4.1, background: new THREE.Color(0xc4ccd4), panel, door, portraitBg: new THREE.Color(0xc9d1d9), envIntensity: 0.55, exposure: 0.8 });
 }
 
 /* ================= 뉴하람 순환센터 ================= */
-export async function buildRecycleCenter() {
+export async function buildRecycleCenter(opts = {}) {
   await loadProps();
   const B = new Builder();
+  const mode = opts.mode || 'day';
   const floorLines = [{ r: [470, 600, 10, 424] }, { r: [544, 600, 10, 424] }, { r: [150, 120, 724, 10] }, { r: [150, 310, 724, 10] }];
-  const concrete = M(0xffffff, { map: TEX.concrete('#b7b8b5', floorLines), roughness: 0.85 });
-  const asphalt = M(0xffffff, { map: TEX.asphalt(), roughness: 0.95 }); asphalt.map.repeat.set(30, 22);
+  const concrete = M(0xd6d6d2, { map: TEX.concrete('#b7b8b5', floorLines), roughness: 0.85 });
+  const RD = roadMaterials({ lanes: false, lengthM: 16, widthM: 16, ppm: 48 }); RD.map.repeat.set(120 / 16, 90 / 16); RD.bump.repeat.copy(RD.map.repeat);
+  const asphalt = M(0xe4e0da, { map: RD.map, bumpMap: RD.bump, bumpScale: 1.2, roughness: 0.92 });
   const wallM = M(0xffffff, { map: TEX.corrugated('#a8b9b1'), roughness: 0.7, metalness: 0.15 });
   const wainscot = M(0x46574f, { roughness: 0.8 });
   const steel = M(0x5a6a75, { roughness: 0.4, metalness: 0.6 });
   const wood = M(0xffffff, { map: TEX.wood() }), metal = M(0x8e979f, { roughness: 0.4, metalness: 0.6 }), rust = M(0x8a5a3c, { roughness: 0.95 });
   const hazard = M(0xffffff, { map: TEX.hazard() }); hazard.map.repeat.set(1, 6);
-  const L = B.light(0xdcecff, 0x8a7a68, 1.5, 0xfff0d8, 2.4, V(-8, 24, 12), V(0, 0, 2), 26);
-  const fill = new THREE.DirectionalLight(0xcfe0ff, 0.7); fill.position.set(10, 12, -8); B.group.add(fill);
+  const L = B.light(0xcfdfee, 0x6e6254, 1.1, 0xffeccf, 1.9, V(-8, 24, 12), V(0, 0, 2), 26);
+  const fill = new THREE.DirectionalLight(0xcfe0ff, 0.45); fill.position.set(10, 12, -8); B.group.add(fill);
 
   // 바닥
   B.plane(120, 90, asphalt, 0, -0.01, 20, 0, -Math.PI / 2);
@@ -172,15 +175,15 @@ export async function buildRecycleCenter() {
   fenceSeg(40, 0, 22, 0); fenceSeg(12, -20, 16, Math.PI / 2); fenceSeg(12, 20, 16, Math.PI / 2);
   for (let x = -20; x <= 20; x += 2.5) B.cyl(0.04, 0.04, 1.9, steel, x, 0, 22, 6);
   B.colliders.push([-21, 21, 21.9, 22.1], [-20.1, -19.9, 10, 22], [19.9, 20.1, 10, 22]);
-  B.prop('spacetruck', -9, 15.5, { s: 5, ry: Math.PI / 2, collide: true, pad: 0.2 });
-  const truckScreen = B.sign([{ t: '수거 경로 안내', size: 40 }, { t: '▶ 3구역 → 순환센터', size: 34, weight: 500 }], 1.0, 0.45, -5.95, 1.65, 15.5, Math.PI / 2, { w: 512, h: 220, bg: '#0d2236', accent: '#4fc3f7' });
+  nexusTruck(B, -9, 15.5, { ry: -Math.PI / 2 });
+  const truckScreen = B.sign([{ t: '수거 경로 안내', size: 40 }, { t: '▶ 3구역 → 순환센터', size: 34, weight: 500 }], 1.0, 0.45, -5.77, 1.65, 15.5, Math.PI / 2, { w: 512, h: 220, bg: '#0d2236', accent: '#4fc3f7' });
   B.box(0.06, 0.6, 1.15, M(0x1b2530), -6.02, 1.35, 15.5);
   for (const x of [-14, 14]) B.prop('dumpster', x, 12.2, { s: 3.4, collide: true });
   B.prop('trash_A', -12, 12.4, { s: 4 }); B.prop('trash_B', 12.2, 12.5, { s: 4 });
   for (const x of [-7, 7]) B.prop('streetlight', x, 20.8, { s: 5.5, ry: Math.PI });
   B.prop('bench', 4, 20.6, { s: 4, ry: Math.PI }); B.prop('firehydrant', 9.5, 20.6, { s: 4 });
   for (const x of [-17, -12, 12, 17]) B.prop('bush', x, 21, { s: 3 });
-  B.prop('car_hatchback', 7.5, 17.5, { s: 4.6, collide: true }); B.prop('car_sedan', 13.5, 17.5, { s: 4.6, ry: Math.PI, collide: true });
+  car(B, 'NormalCar1', 7.5, 17.5, { color: 0x3f6f9a }); car(B, 'SUV', 13.5, 17.5, { ry: Math.PI, color: 0xe2e2dc });
   for (let i = 0; i < 4; i++) B.prop('solarpanel', -17.5 + i * 2.1, 19.6, { s: 2.3, ry: Math.PI });
   const blds = ['building_A', 'building_B', 'building_E', 'building_F', 'building_C', 'building_D', 'building_G', 'building_H'];
   for (let i = 0; i < 12; i++) B.prop(blds[i % blds.length], -44 + i * 8, 36 + (i % 3) * 3, { s: 4.2, ry: Math.PI + (i % 2) * Math.PI / 2 });
@@ -318,13 +321,144 @@ export async function buildRecycleCenter() {
   B.colliders.push([5.4, 7.8, -13.8, -11.4]);
   B.points.poster = V(4.2, 0, -12.6);
 
+  // 전자석 크레인 (분류장 바깥 쪽, 정문 서쪽 마당)
+  const crane = new THREE.Group(); B.group.add(crane);
+  const yel = M(0xe3b23c, { metalness: 0.3, roughness: 0.5 });
+  B.box(0.5, 5.2, 0.5, yel, 0, 0, 0, { parent: crane }); B.box(4.2, 0.4, 0.4, yel, 1.9, 5.0, 0, { parent: crane }); B.box(1.2, 1.0, 1.2, M(0x37474f), 0, 0, 0, { parent: crane });
+  B.cyl(0.02, 0.02, 2.2, M(0x222222), 3.6, 2.8, 0, 4, { parent: crane, cast: false });
+  const magnet = B.cyl(0.7, 0.7, 0.3, M(0x4a4f55, { metalness: 0.7, roughness: 0.35 }), 3.6, 2.5, 0, 24, { parent: crane });
+  crane.position.set(-15.2, 0, 15); crane.rotation.y = -0.6; B.colliders.push([-15.8, -14.6, 14.4, 15.6]);
+  for (let i = 0; i < 5; i++) B.prop(i % 2 ? 'Can_B' : 'cargo_B', -13.4 + Math.random() * 1.2, 16.6 + Math.random(), { hgt: 0.4, ry: i, tint: 0x9a7a5a });
+  B.points.crane = V(-13.6, 0, 13.4);
+  // 전력 회사 홍보판 (원그래프) — 동쪽 바깥 벽
+  const pie = canvasTex(512, 320, (g, w, h) => { g.fillStyle = '#0d2236'; g.fillRect(0, 0, w, h); g.fillStyle = '#4fc3f7'; g.fillRect(0, 0, w, 8); g.font = `700 30px ${FONT}`; g.fillStyle = '#e8f2ff'; g.fillText('여름철 가정 전력 사용', 24, 50);
+    const d = [[35, '#ff8a65', '냉방'], [30, '#4fc3f7', '가전'], [20, '#ffd54f', '기타'], [15, '#81c784', '조명']]; let a = -Math.PI / 2;
+    d.forEach(([v, c, n], i) => { const b = a + v / 100 * Math.PI * 2; g.fillStyle = c; g.beginPath(); g.moveTo(140, 190); g.arc(140, 190, 105, a, b); g.closePath(); g.fill(); a = b; g.fillRect(300, 110 + i * 42, 22, 22); g.fillStyle = '#e8f2ff'; g.font = `500 26px ${FONT}`; g.fillText(n, 334, 130 + i * 42); }); g.font = `400 18px ${FONT}`; g.fillStyle = '#9fb3c8'; g.fillText('헬리오스 에너지 공사', 300, 300); }, [1, 1]);
+  B.plane(2.4, 1.5, new THREE.MeshBasicMaterial({ map: pie, toneMapped: false }), 17.2, 2.2, 13.2, -Math.PI / 2);
+  B.box(0.08, 1.6, 2.5, M(0x1b2530), 17.18, 1.42, 13.2); B.points.powerBoard = V(16.0, 0, 13.2);
+  // 에너지 절약 캠페인 띠그래프 현수막 — 정문 오른쪽 벽
+  B.sign([{ t: '전기 아끼기, 우리 반은 몇 %?', size: 40 }, { t: '■ 불 끄기 40%  ■ 플러그 뽑기 25%  ■ 냉방 26도 20%  ■ 기타 15%', size: 26, weight: 500 }], 3.4, 1.0, 6.6, 3.2, 10.18, 0, { w: 1024, h: 300, bg: '#f4f1e8', fg: '#1f3b2e', accent: '#81c784' });
+  B.points.banner = V(6.6, 0, 11.6);
+  // 냉각실 문 (창고 뒤 벽)
+  B.box(1.4, 2.4, 0.1, M(0x90caf9, { metalness: 0.4, roughness: 0.3 }), 15.0, 0, -13.84);
+  B.sign(['냉각실'], 1.0, 0.3, 15.0, 2.6, -13.82, 0, { w: 256, h: 80, size: 48, bg: '#1565c0' });
+  B.points.coldDoor = V(15.0, 0, -12.8);
+
+  // 하늘 (모드별)
+  const sky = skyDome(mode === 'heat' ? 'heat' : mode === 'night' ? 'night' : 'day', { sunDir: V(-0.35, 0.55, 0.45) }); B.group.add(sky); B.updaters.push(sky.userData.update);
+  const fogObj = new THREE.Fog(0xa9c1d3, 45, 150);
   // 저녁 노을
-  B.bgColor = new THREE.Color(0xa9d1ee);
+  B.bgColor = new THREE.Color(0xa9c1d3);
   const setEvening = () => {
     L.sun.color.set(0xffa25a); L.sun.intensity = 1.7; L.sun.position.set(-20, 7, 12);
     L.hemi.color.set(0xffc9a3); L.hemi.groundColor.set(0x5a4250); L.hemi.intensity = 1.1; fill.color.set(0x8f8cc9); fill.intensity = 0.5;
-    B.bgColor.set(0xe39a6d); bulbs.forEach(b => b.material.color.set(0xffe0a0)); towers.forEach(m => m.emissiveIntensity = 1.0);
+    B.bgColor.set(0xd89a74); fogObj.color.set(0xd89a74); sky.userData.set('evening'); sky.material.uniforms.sunDir.value.set(-0.8, 0.12, 0.45).normalize(); bulbs.forEach(b => b.material.color.set(0xffe0a0)); towers.forEach(m => m.emissiveIntensity = 1.0);
   };
+  // 모드: 폭염 낮 / 정전의 밤
+  const extra = {};
+  if (mode === 'heat') {
+    L.sun.color.set(0xffe0b0); L.sun.intensity = 2.2; L.sun.position.set(-4, 30, 8); L.hemi.color.set(0xf0dcc0); L.hemi.groundColor.set(0x7a5e44); L.hemi.intensity = 1.0;
+    B.bgColor.set(0xd9c7a8); fogObj.color.set(0xd9c7a8); fogObj.near = 30; fogObj.far = 120; extra.exposure = 0.8;
+  }
+  if (mode === 'night') {
+    L.sun.color.set(0x8fa8d8); L.sun.intensity = 0.35; L.sun.position.set(10, 20, -10); L.hemi.color.set(0x3a4a6a); L.hemi.groundColor.set(0x111418); L.hemi.intensity = 0.45; fill.intensity = 0.1;
+    B.bgColor.set(0x141f33); fogObj.color.set(0x141f33); fogObj.near = 40; fogObj.far = 160; extra.exposure = 0.95;
+    towers.forEach(m => { m.emissiveIntensity = 1.6; m.color.set(0x445566); });
+    bulbs.forEach(b => b.material.color.set(0xffe6a8));
+    for (const [x, z] of [[0, 3], [-8, -4], [8, -4]]) { const pl = new THREE.PointLight(0xffd9a0, 18, 16, 1.6); pl.position.set(x, 5.4, z); B.group.add(pl); }
+    for (const x of [-7, 7]) { const pl = new THREE.PointLight(0xfff0c8, 10, 12, 1.6); pl.position.set(x, 5.2, 20.6); B.group.add(pl); const glow = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff0c8 })); glow.position.set(x + 0.9, 5.3, 20.8); B.group.add(glow); }
+  }
   Object.assign(B.points, { spawn: V(0, 0, 18), gate: V(0, 0, 12.4), tonyStart: V(-1.4, 0, 8.4), junior: V(1.2, 0, 8.6), scrap: V(-8.2, 0, 6.6), radioStand: V(-11.4, 0, -9.4), exitGate: V(0, 0, 13.8), sunsetSpot: V(0, 0, 13.2) });
-  return B.finish({ bounds: [-19.8, 19.8, -13.8, 21.8], background: B.bgColor, fog: new THREE.Fog(0xa9d1ee, 45, 150), setEvening, radio, tv, truckScreen, bittyPanel, portraitBg: new THREE.Color(0x2a3a33), envIntensity: 0.7 });
+  return B.finish({ bounds: [-19.8, 19.8, -13.8, 21.8], background: B.bgColor, fog: fogObj, setEvening, radio, tv, truckScreen, bittyPanel, magnet, portraitBg: new THREE.Color(0x2a3a33), envIntensity: mode === 'night' ? 0.25 : 0.45, exposure: extra.exposure || 0.8 });
+}
+
+/* ================= 옛 주거구역 거리 (폭염 · 정전) ================= */
+export async function buildOldTown(opts = {}) {
+  await loadProps();
+  const B = new Builder();
+  const RD = roadMaterials(); RD.map.repeat.set(90 / 16, 1); RD.bump.repeat.copy(RD.map.repeat);
+  const asphalt = M(0xd8d2c8, { map: RD.map, bumpMap: RD.bump, bumpScale: 1.2, roughness: 0.92 });
+  const PV = pavingMaterial(); const walkN = M(0xffffff, { map: PV.map, bumpMap: PV.bump, bumpScale: 1.5, roughness: 0.88 }); walkN.map.repeat.set(90 / 4, 1); walkN.bumpMap.repeat.copy(walkN.map.repeat);
+  const walkS = walkN.clone(); walkS.map = PV.map.clone(); walkS.map.repeat.set(90 / 4, -1); walkS.bumpMap = PV.bump.clone(); walkS.bumpMap.repeat.set(90 / 4, -1); walkS.map.needsUpdate = walkS.bumpMap.needsUpdate = true;
+  const curb = M(0xc2bdb4, { roughness: 0.7 }), steel = M(0x5a6a75, { roughness: 0.4, metalness: 0.6 }), wood = M(0xffffff, { map: TEX.wood() });
+  const L = B.light(0xf3dcc0, 0x7a5e44, 1.0, 0xffe2b8, 2.1, V(-6, 28, 10), V(0, 0, 0), 30);
+  // 길·인도
+  B.plane(90, 8, asphalt, 0, 0, 0, 0, -Math.PI / 2);
+  for (const s of [-1, 1]) { B.box(90, 0.15, 0.25, curb, 0, 0, s * 4.05, { cast: false }); B.box(90, 0.12, 3.4, s > 0 ? walkN : walkS, 0, 0, s * 5.85, { cast: false }); }
+  streetDetails(B.group, { manholes: [[-22, 1.6], [-6, -1.8], [19, 2.0], [30, -1.5]], drains: [[-34, 3.6], [-14, -3.6], [6, 3.6], [24, -3.6], [36, 3.6]], crosswalks: [{ x: 14, z0: -3.8, z1: 3.8, w: 3 }] });
+  const sky = skyDome('heat', { sunDir: V(-0.3, 0.6, 0.5) }); B.group.add(sky); B.updaters.push(sky.userData.update);
+  // 건물 (양쪽)
+  const blds = ['building_A', 'building_B', 'building_E', 'building_F', 'building_C', 'building_D', 'building_G', 'building_H'];
+  const slots = [];
+  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) slots.push([-36 + i * 9, s]);
+  slots.forEach(([x, s], k) => { const name = blds[(k * 3 + (s > 0 ? 1 : 0)) % blds.length]; B.prop(name, x, s * 11.9, { s: 4.2, ry: s > 0 ? Math.PI : 0 }); B.colliders.push([x - 4.3, x + 4.3, s > 0 ? 7.7 : -16, s > 0 ? 16 : -7.7]); });
+  // 토니의 공방 간판 (북쪽 x=-9 건물)
+  B.sign([{ t: '고쳐서 다시 씁니다', size: 46 }, { t: '토니 수리점', size: 34, weight: 500, color: '#ffe0b2' }], 3.0, 0.8, -9, 3.6, 7.62, Math.PI, { w: 768, h: 210, bg: '#3e2a1e' });
+  B.box(1.2, 0.7, 0.8, wood, -10.4, 0.12, 6.6, { collide: true }); B.prop('Box_B', -10.6, 6.6, { hgt: 0.35, y: 0.82 });
+  // 전봇대와 전선
+  const poles = [];
+  for (let x = -36; x <= 36; x += 12) { B.cyl(0.13, 0.16, 8.5, M(0x6b5b4b), x, 0.12, -4.5, 8, { collide: true }); B.box(1.6, 0.12, 0.12, M(0x3e3e3e), x, 8.0, -4.5); poles.push(x); }
+  const wireMat = new THREE.LineBasicMaterial({ color: 0x1b1b1b });
+  for (let i = 0; i < poles.length - 1; i++) for (const dz of [-0.7, 0, 0.7]) { const pts = []; for (let t = 0; t <= 12; t++) { const x = poles[i] + (poles[i + 1] - poles[i]) * t / 12; pts.push(new THREE.Vector3(x, 8.05 - Math.sin(t / 12 * Math.PI) * 0.7, -4.5 + dz)); } B.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat)); }
+  B.box(0.8, 1.2, 0.6, M(0x7d8790, { metalness: 0.4 }), -26, 0.12, -4.9, { collide: true }); B.sign(['⚡ 변압기'], 0.6, 0.2, -26, 1.0, -4.58, 0, { w: 256, h: 80, size: 40, bg: '#e3b23c', fg: '#222' });
+  // 가로수·벤치·차·쓰레기통
+  const leaf = M(0x5d8b49, { roughness: 1 }), trunk = M(0x6b4f35);
+  const tree = (x, z, s = 1) => { B.cyl(0.15 * s, 0.2 * s, 2.4 * s, trunk, x, 0.12, z, 8, { collide: true }); for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.IcosahedronGeometry((1.1 + k * 0.15) * s, 1), leaf); f.position.set(x + Math.sin(k * 2) * 0.6 * s, (2.6 + k * 0.45) * s, z + Math.cos(k * 2) * 0.6 * s); f.castShadow = QUALITY.shadows; B.group.add(f); } };
+  for (const x of [-31, -17, 4, 16, 28]) tree(x, 6.4, 0.9);
+  tree(33, -5.6, 1.4); // 공원의 큰 그늘 나무
+  for (const [x, z, ry] of [[2, -6.6, 0], [31.4, -6.4, 0], [-22, 6.7, Math.PI]]) B.prop('bench', x, z, { s: 4.2, ry, collide: true });
+  car(B, 'NormalCar2', 10, 2.3, { ry: Math.PI / 2, color: 0x8da4b8 }); car(B, 'NormalCar1', -18, -2.3, { ry: -Math.PI / 2, color: 0x9c3b32 }); car(B, 'SUV', 24.5, 2.4, { ry: Math.PI / 2, color: 0xd8d8d2 });
+  for (const [x, z] of [[-12, -6.8], [21, 6.8], [-33, 6.8]]) B.prop('trash_A', x, z, { s: 4 });
+  B.prop('firehydrant', 12, -6.6, { s: 4 }); B.prop('dumpster', -4, -6.7, { s: 3.2, collide: true });
+  // 수거 차량
+  nexusTruck(B, -31.5, -1.8, { ry: Math.PI / 2 });
+  // 정전 안내문 게시판
+  B.box(1.3, 1.6, 0.08, M(0x5d4037), -20, 0.9, -7.6); B.sign([{ t: '정전 안내', size: 44, color: '#c62828' }, { t: '오늘 14시~22시 순환 정전', size: 28, weight: 500 }, { t: '- 헬리오스 에너지 공사', size: 22, weight: 400 }], 1.2, 0.9, -20, 1.9, -7.54, 0, { w: 512, h: 384, bg: '#fffdf4', fg: '#2a2a2a' });
+  // 학교 담장 + 신문 게시판
+  B.sign([{ t: '뉴하람 초등학교 신문', size: 38 }, { t: '「폭염 속 우리 동네」', size: 30, weight: 500 }], 1.6, 0.8, 14, 1.8, 7.62, Math.PI, { w: 512, h: 256, bg: '#e8f0fe', fg: '#1a237e' });
+  // 세계 기후 여행 포스터
+  B.sign([{ t: '세계 기후 여행', size: 52 }, { t: '사막 · 초원 · 고산 · 툰드라', size: 32, weight: 500 }], 2.4, 1.3, 8, 2.2, 7.62, Math.PI, { w: 1024, h: 560, bg: '#00695c', fg: '#fff' });
+  // 무더위 쉼터 (자원봉사 탁자 + 물)
+  B.box(1.8, 0.75, 0.7, M(0xeeeeee), 29, 0.12, -6.4, { collide: true }); B.prop('jar_B_medium', 28.5, -6.4, { hgt: 0.35, y: 0.87 }); B.prop('jar_A_large', 29.4, -6.4, { hgt: 0.4, y: 0.87 });
+  B.sign([{ t: '무더위 쉼터', size: 48, color: '#0277bd' }, { t: '물 · 부채 나눔', size: 30, weight: 500 }], 1.6, 0.6, 29, 1.7, -7.55, 0, { w: 512, h: 190, bg: '#e1f5fe', fg: '#01579b' });
+  // 가게 간판 불빛 (정전 때 꺼짐)
+  const neon = [];
+  for (const [x, s, t, c] of [[-27, 1, '편의점', '#4fc3f7'], [-0, -1, '세탁소', '#ffb74d'], [18, -1, '분식', '#ef5350'], [27, 1, '약국', '#81c784']]) { const m = B.sign([t], 1.4, 0.4, x, 3.0, s * 7.62, s > 0 ? Math.PI : 0, { w: 384, h: 110, size: 60, bg: '#111', fg: c }); neon.push(m); }
+  const fans = [];
+  // 하늘·빛 모드
+  B.bgColor = new THREE.Color(0xd9c7a8);
+  const blackout = () => { neon.forEach(n => n.material.color.set(0x333333)); L.hemi.intensity = 0.85; };
+  Object.assign(B.points, {
+    spawn: V(-27.5, 0, 2.2), truck: V(-29.5, 0, 1.2), tony: V(-9, 0, 5.6), tonyFan: V(-10.4, 0.82, 6.6),
+    student: V(14, 0, 5.6), manager: V(-20, 0, -6.2), fanner: V(2, 0, -6.0), writer: V(24, 0, 5.6), immigrant: V(-14, 0, 5.6),
+    poster: V(8, 0, 5.8), volunteer: V(29, 0, -5.4), caster: V(20, 0, -5.8), courier: V(33.6, 0, -4.6), repair: V(-26, 0, -6.0),
+    bittyFall: V(4, 0, 1.0), center: V(0, 0, 0),
+  });
+  return B.finish({ bounds: [-38, 38, -7.2, 7.2], background: B.bgColor, fog: new THREE.Fog(0xd9c7a8, 30, 110), blackout, portraitBg: new THREE.Color(0x4a3a2c), envIntensity: 0.4, exposure: 0.8 });
+}
+
+/* ================= 냉각실 ================= */
+export async function buildColdRoom() {
+  await loadProps();
+  const B = new Builder();
+  const frost = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#b9d6ea'; g.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.35})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, Math.random() * 3, 0, 7); g.fill(); } g.strokeStyle = 'rgba(80,120,150,.3)'; g.lineWidth = 3; for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } }, [3, 1.2]);
+  const wall = M(0xffffff, { map: frost, roughness: 0.4, metalness: 0.2 }), floorM = M(0x8fa7b8, { roughness: 0.3, metalness: 0.3 }), steel = M(0x9aa7b2, { metalness: 0.6, roughness: 0.3 });
+  const L = B.light(0x9fd0ff, 0x2a3a4a, 0.9, 0xcfe8ff, 0.8, V(2, 6, 3), V(0, 0, 0), 8);
+  B.plane(8, 7, floorM, 0, 0, 0, 0, -Math.PI / 2);
+  B.box(8, 3.2, 0.2, wall, 0, 0, -3.4, { collide: true }); B.box(8, 3.2, 0.2, wall, 0, 0, 3.4, { collide: true }); B.box(0.2, 3.2, 7, wall, -3.9, 0, 0, { collide: true }); B.box(0.2, 3.2, 7, wall, 3.9, 0, 0, { collide: true });
+  B.box(8, 0.1, 7, M(0xdde8f0), 0, 3.2, 0, { cast: false });
+  for (const x of [-2.4, 0, 2.4]) B.box(1.4, 0.05, 0.3, new THREE.MeshBasicMaterial({ color: 0xdff4ff }), x, 3.12, 0, { cast: false });
+  // 냉각 장치 (돌아가는 팬)
+  const fans = [];
+  for (const x of [-2.2, 0.2, 2.6]) { B.box(1.6, 1.6, 0.6, steel, x, 1.2, -3.0); const f = new THREE.Group(); for (let k = 0; k < 4; k++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.6, 0.02), M(0x37474f)); bl.rotation.z = k * Math.PI / 2; bl.position.set(Math.sin(k * Math.PI / 2) * 0.28, Math.cos(k * Math.PI / 2) * 0.28, 0); bl.rotation.z = -k * Math.PI / 2; f.add(bl); } f.position.set(x, 2.0, -2.68); B.group.add(f); fans.push(f); }
+  B.updaters.push(dt => fans.forEach(f => f.rotation.z += dt * 9));
+  // 선반·상자
+  for (const z of [-1.2, 1.2]) { B.box(0.6, 2.2, 1.6, steel, -3.4, 0, z, { collide: true }); B.prop('cargo_A_stacked', -3.4, z, { hgt: 0.8, y: 0.05 }); }
+  B.prop('containers_A', 3.2, 2.4, { s: 2, ry: Math.PI / 2 });
+  // 입김 같은 안개 입자
+  const mg = new THREE.BufferGeometry(); const mp = []; for (let i = 0; i < 160; i++) mp.push((Math.random() - 0.5) * 7, Math.random() * 0.8, (Math.random() - 0.5) * 6);
+  mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); const mist = new THREE.Points(mg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.12, transparent: true, opacity: 0.45, depthWrite: false })); B.group.add(mist);
+  B.updaters.push((dt, t) => { mist.rotation.y = t * 0.05; });
+  Object.assign(B.points, { door: V(0, 0, 2.6), bittyLay: V(0.2, 0, -1.4), audreyStand: V(0.9, 0, 0.2), center: V(0, 0, 0) });
+  return B.finish({ bounds: [-3.6, 3.6, -3.1, 3.1], ceiling: 3.1, background: new THREE.Color(0x0e1a24), portraitBg: new THREE.Color(0x1a2a38), envIntensity: 0.6, exposure: 0.82 });
 }

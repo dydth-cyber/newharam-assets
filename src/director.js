@@ -68,7 +68,7 @@ export class Director {
     else if (kind === 'low' && A) { const hp = head(A), f = fwd(A), r = new THREE.Vector3(f.z, 0, -f.x); E.cutTo(new THREE.Vector3().copy(A.root.position).addScaledVector(f, 1.9).addScaledVector(r, -0.4).add(V(0, 0.55, 0)), hp.clone().add(V(0, -0.1, 0)), instant); }
     else if (kind === 'ots' && A && B) { // A의 어깨 너머로 B
       const ha = head(A), hb = head(B), back = ha.clone().sub(hb).setY(0).normalize(), r = new THREE.Vector3(back.z, 0, -back.x);
-      E.cutTo(ha.clone().addScaledVector(back, 0.95).addScaledVector(r, 0.42).add(V(0, 0.08, 0)), hb.clone().add(V(0, -0.06, 0)), instant);
+      E.cutTo(ha.clone().addScaledVector(back, 1.05).addScaledVector(r, 0.6).add(V(0, 0.12, 0)), hb.clone().addScaledVector(r, -0.12).add(V(0, -0.06, 0)), instant);
     }
     else if (kind === 'two' && A && B) { // 두 사람 옆에서
       const ha = head(A), hb = head(B), mid = ha.clone().add(hb).multiplyScalar(0.5), d = hb.clone().sub(ha).setY(0), n = new THREE.Vector3(-d.z, 0, d.x).normalize();

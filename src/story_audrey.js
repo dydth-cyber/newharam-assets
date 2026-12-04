@@ -1,9 +1,10 @@
 // 오드리 · 오프닝 「AD-7」 + 1장 「순환하는 도시」
 import { THREE } from './engine.js';
-import { buildFactory, buildRecycleCenter } from './maps.js';
+import { buildFactory, buildRecycleCenter, buildOldTown, buildColdRoom } from './maps.js';
 import * as UI from './ui.js';
 import { playSortLine } from './mg_sortline.js';
 import { playIntro } from './intro.js';
+import { playGraph } from './mg_graph.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const COMMON = ['idle', 'walk', 'talk', 'talk2', 'yes', 'no', 'think', 'point', 'look'];
@@ -20,13 +21,15 @@ export async function runAudrey(d) {
   const s = d.state;
   s.bonds ??= { tony: 20, bitty: 40, olivia: 0 };
   s.chapterStart ??= { ...s.bonds };
-  const order = ['opening', 'ch1-start', 'ch1-radio', 'ch1-line', 'ch1-explore', 'ch1-evening', 'ch1-summary', 'done'];
+  if (s.scene === 'done') s.scene = 'ch2-start'; // 1장을 마친 기록
+  const order = ['opening', 'ch1-start', 'ch1-radio', 'ch1-line', 'ch1-explore', 'ch1-evening', 'ch1-summary', 'ch2-start', 'ch2-center', 'ch2-town', 'ch2-bitty', 'ch2-night', 'ch2-summary', 'ch2-done'];
   let at = order.indexOf(s.scene); if (at < 0) at = 0;
   if (at <= 0) {
     if (!s.flags.introSeen) { await playIntro(); s.flags.introSeen = true; d.save(); }
     await opening(d);
   }
-  if (at <= 6) await chapter1(d, order[Math.max(1, at)]);
+  if (at <= 6) { await chapter1(d, order[Math.max(1, at)]); at = 7; }
+  if (at <= 12) await chapter2(d, order[Math.max(7, at)]);
 }
 
 /* ================= 오프닝 ================= */
@@ -412,6 +415,358 @@ async function summary(d) {
     ],
     flow: AUDREY_FLOW, path: s.path, next: '2장 예고 보기',
   });
-  await UI.titleCard('꺼지는 불빛', '2장 · 준비 중', 2600);
-  s.chapterStart = { ...s.bonds }; d.save('done');
+  s.chapterStart = { ...s.bonds }; d.save('ch2-start');
+}
+
+
+/* ================= 2장 「꺼지는 불빛」 ================= */
+export const AUDREY_FLOW_2 = [
+  { id: '2A', label: '과열 사고 보고', options: [{ label: '보고서에 적음' }, { label: '지시대로 뺌' }] },
+  { id: '2C', label: '토니의 질문', options: [{ label: '배분표를 봤다' }, { label: '관여하지 않는다' }] },
+  { id: '2B', label: '멈춘 비티', options: [{ label: '폐기 신고' }, { label: '몰래 냉각실로' }] },
+];
+const MEMORY_1 = [
+  { art: 'noise', t: '', ms: 500 },
+  { art: 'heat', t: '…뜨거운 공기. 경보음.', ms: 2200 },
+  { art: 'door', t: '닫히는 문. 누군가 다시 안으로 들어간다.', ms: 2400 },
+  { art: 'hand', t: '작은 손. "…먼저—"', ms: 2600 },
+  { art: 'noise', t: '', ms: 600 },
+];
+// 비티가 오드리를 따라다니게
+function follow(d, who = 'bitty', dist = 1.5) {
+  const E = d.E, R = d.cast[who];
+  const hook = dt => {
+    if (!E.player || !R.root.visible || R.frozen) return;
+    const p = E.player.root.position, q = R.root.position; const dx = p.x - q.x, dz = p.z - q.z, L = Math.hypot(dx, dz);
+    if (L > dist) { const sp = Math.min(L - dist, dt * (L > 4 ? 4.5 : 2.6)); q.x += dx / L * sp; q.z += dz / L * sp; R.faceTowards(p); R.play(L > 4 ? 'run' : 'walk'); }
+    else { R.play('idle'); }
+  };
+  E.hooks.add(hook); return () => E.hooks.delete(hook);
+}
+
+async function chapter2(d, from) {
+  const s = d.state;
+  s.bonds.olivia ??= 0;
+  if (from === 'ch2-start' || from === 'ch2-center') await ch2Center(d, from);
+  if (['ch2-start', 'ch2-center', 'ch2-town'].includes(from) || s.scene === 'ch2-town') await ch2Town(d);
+  if (s.scene === 'ch2-bitty') await ch2Bitty(d);
+  if (s.scene === 'ch2-night' || s.scene === 'ch2-summary') await ch2Night(d);
+}
+
+async function ch2Center(d, from) {
+  const s = d.state;
+  await d.setMap(() => buildRecycleCenter({ mode: 'heat' }), {
+    audrey: { at: V(1.6, 0, -4.4), face: Math.PI, motions: [...COMMON, 'pickup', 'typing', 'sad'] },
+    vernon: { at: V(4, 0, 2), face: Math.PI, motions: ['idle', 'walk', 'talk', 'point', 'argue', 'think', 'yes', 'no'] },
+    bitty: { robot: 'bitty', name: '비티', at: V(5, 0, 2.6), face: Math.PI },
+    clerk: { model: 'npc5', name: '창고 직원', at: 'warehouse', face: Math.PI / 2, motions: ['idle', 'talk'] },
+  });
+  const E = d.E, A = d.cast.audrey; E.player = A;
+  const tv = E.map.tv.userData.tex;
+  if (from === 'ch2-start') {
+    await UI.fade(true, 0); await UI.titleCard('꺼지는 불빛', '2장'); await UI.fade(false, 800);
+    d.save('ch2-start');
+    await UI.caption('폭염 경보 7일째. 낮 최고 기온 38도.', 2600);
+    tv.redraw([{ t: '헬리오스 공지', size: 46 }, { t: '오늘 14시부터 옛 주거구역 순환 정전', size: 34, weight: 500 }]);
+    d.cam({ pos: V(13.2, 1.7, 1.4), look: V(16.8, 2.0, -0.6) });
+    await d.line(null, '전력 수요 급증에 따라, 오늘 14시부터 22시까지 옛 주거구역 3~5구역에 순환 정전을 시행합니다. 타워 지역은 정상 공급됩니다.', { name: '헬리오스 안내 방송' });
+    d.place('audrey', V(1.6, 0, -4.4), V(4, 0, 0));
+    d.cam({ pos: V(-1.5, 1.6, -2.2), look: V(4, 1.3, 1.5) });
+    await d.walk('vernon', V(3.4, 0, -2.8), { faceAfter: 'audrey' }); d.walk('bitty', V(4.4, 0, -2.2));
+    d.faceEach('audrey', 'vernon');
+    await d.line('vernon', '본사 지시다. 오늘부터 작업량 20% 증가. 일손이 모자라니 구형 B-3를 보조로 붙인다.', { cam: 'low:vernon', anim: 'talk', name: '감독관 버논' });
+    d.face('bitty', 'audrey', true); d.look('audrey', 'bitty');
+    await d.line('bitty', '삐릭! 오드리! 우리 같이 일하게 됐어!', { anim: 'wave', name: '비티', cam: { pos: V(2.6, 1.3, -4.6), look: V(4.4, 0.8, -2.2) } });
+    if (s.flags.bitty_helped) await d.line('bitty', '네가 보내 준 윤활 부품 덕분에 관절이 조용해. 들어 봐, 삐걱 소리 안 나지?', { anim: 'yes', name: '비티' });
+    else if (s.flags.bitty_asked) await d.line('bitty', '부품은 결국 못 받았지만… 그때 물어봐 준 거, 아직 기억해.', { name: '비티' });
+    else if (s.flags.bitty_refused) { d.cast.bitty.setFace({ sad: 0.4 }); await d.line('bitty', '…부품은 결국 못 구했어. 그래도 괜찮아. 아직 움직이니까.', { name: '비티' }); d.cast.bitty.setFace({}); }
+    d.look('audrey', 'vernon');
+    await d.line('vernon', 'AD-7. 20% 증가의 근거 보고서도 오늘 안에 그래프로 정리해서 올려. 자료는 단말에 다 있다.', { cam: 'ots:audrey:vernon', anim: 'point', name: '감독관 버논' });
+    await d.line('audrey', '확인했습니다. 보고서 작성을 시작합니다.', { cam: 'close:audrey', anim: 'yes' });
+    d.hide();
+    d.walk('vernon', V(8, 0, 4));
+    const stop = follow(d);
+    await d.explore('컨베이어 옆 단말에서 보고서 만들기', [{ id: 'term', at: V(3.2, 0, -5.4), label: '보고서 단말 열기', main: true, end: true }]);
+    stop();
+    d.place('audrey', V(3.2, 0, -5.4), V(3.2, 1, -8.4)); d.place('bitty', V(4.6, 0, -4.8), 'audrey');
+    d.cast.audrey.play('typing');
+    d.cam({ pos: V(1.6, 1.7, -3.6), look: V(3.2, 1.0, -8.2) });
+    await d.narr('(단말 화면에 처리량, 작업 시간, 사고 기록 표가 줄줄이 떠오른다.)');
+    d.hide();
+    const r = await playGraph();
+    s.mg.graph = { stars: Math.max(s.mg.graph?.stars || 0, r.stars), score: r.score, mistakes: r.mistakes };
+    d.save();
+    d.place('audrey', V(3.2, 0, -5.4), 'bitty'); d.cast.audrey.play('think');
+    await d.line('audrey', '7월 과열 사고 14건. 6월 10%에서 7월 35%. 작업량을 20% 늘리면, 이 비율은…', { cam: 'close:audrey' });
+    d.face('bitty', 'audrey');
+    await d.line('bitty', '과열? …나 요즘 오후만 되면 자꾸 뜨거워지는데. 삐릭.', { name: '비티', anim: 'no', cam: { pos: V(3.6, 1.2, -3.4), look: V(4.6, 0.8, -4.8) } });
+    d.place('vernon', V(1.0, 0, -3.6), 'audrey'); d.look('audrey', 'vernon'); d.face('audrey', 'vernon');
+    await d.line('vernon', '다 됐나? 보고서 보내.', { cam: 'ots:audrey:vernon', name: '감독관 버논' });
+    const c = await d.choice('2A', '보고서에 과열 사고 증가를 적을까?', [
+      { label: '과열 사고 증가를 보고서에 함께 적는다', flag: 'heat_reported' },
+      { label: '지시대로 작업량 근거만 적는다', flag: 'heat_hidden' },
+    ]);
+    if (c.index === 0) {
+      await d.line('audrey', '보고서 3쪽에 7월 과열 사고 증가를 적었습니다. 작업량을 늘리기 전에 냉각 대책이 필요합니다.', { cam: 'close:audrey' });
+      d.cast.vernon.setFace({ angry: 0.3 });
+      await d.line('vernon', '…이건 빼. 본사는 숫자 하나만 본다.', { cam: 'close:vernon', name: '감독관 버논', anim: 'no' });
+      await d.line('audrey', '사실입니다.', { cam: 'close:audrey' });
+      d.cast.vernon.setFace({});
+      await d.line('vernon', '……첨부로만 남겨. 첫 장에는 올리지 마.', { cam: 'close:vernon', name: '감독관 버논', anim: 'think' });
+      await d.line('bitty', '삐릭. 오드리, 방금 감독관한테 \'사실입니다\'라고 했어!', { name: '비티', anim: 'thumbs' });
+      d.bond('bitty', 5);
+    } else {
+      await d.line('audrey', '작업량 증가의 근거만 정리했습니다.', { cam: 'close:audrey' });
+      await d.line('vernon', '좋아. 그거면 된다.', { cam: 'close:vernon', name: '감독관 버논', anim: 'yes' });
+      d.cast.bitty.setFace({ sad: 0.4 }); await d.narr('(비티가 아무 말 없이 자기 관절을 내려다보았다.)', { cam: { pos: V(3.8, 1.2, -3.2), look: V(4.6, 0.6, -4.8) } }); d.cast.bitty.setFace({});
+    }
+    await d.line('vernon', '그리고 오후엔 옛 주거구역 폐가전 수거다. B-3도 데려가.', { cam: 'two:vernon:audrey', name: '감독관 버논', anim: 'point' });
+    d.hide(); d.walk('vernon', V(10, 0, 6));
+    d.save('ch2-center');
+  }
+  // 센터 둘러보기 (문항 4개) → 수거 차량
+  d.show('vernon', false);
+  const qs = ['c2q5', 'c2q6', 'c2q9', 'c2q14'], done = () => qs.filter(q => s.quiz[q]?.done).length;
+  tv.redraw([{ t: '경제 뉴스', size: 46 }, { t: '빠른 성장, 그 뒤의 그늘', size: 34, weight: 500 }]);
+  const stop = follow(d);
+  const after = () => UI.setObjective('출발 전 센터 둘러보기', `${done()} / 4`);
+  const spot = (id, at, label, run, q) => ({ id, at, label, after, enabled: () => !s.quiz[q]?.done, run: async () => { await run(); d.hide(); } });
+  await d.explore('출발 전 센터 둘러보기', [
+    spot('board', 'powerBoard', '전력 회사 홍보판', async () => { d.place('audrey', V(15.8, 0, 13.2), V(17.2, 2, 13.2)); d.cam({ pos: V(14.4, 1.9, 14.4), look: V(17.2, 2.1, 13.2) }); await d.narr('(헬리오스 에너지 공사의 홍보판. 여름철 전기의 대부분이 냉방에 쓰인다고 적혀 있다.)'); await d.quiz('c2q5', '전력 회사 홍보판'); }, 'c2q5'),
+    spot('banner', 'banner', '캠페인 현수막', async () => { d.place('audrey', V(6.6, 0, 12.0), V(6.6, 3, 10)); d.cam({ pos: V(6.6, 1.6, 15.2), look: V(6.6, 3.0, 10.2) }); await d.narr('(정문 벽의 에너지 절약 캠페인 현수막. 띠그래프 옆에 "길이 20 cm"라고 적혀 있다.)'); await d.quiz('c2q6', '에너지 절약 캠페인'); }, 'c2q6'),
+    spot('tv', 'tv', '휴게실 경제 뉴스', async () => { d.place('audrey', V(14.6, 0, -0.6), V(16.8, 2, -0.6)); d.cam({ pos: V(13.4, 1.8, 0.6), look: V(16.8, 2.0, -0.6) }); await d.line(null, '뉴하람 시는 지난 50년 동안 빠르게 성장했지만, 그 그늘도 함께 커졌습니다.', { name: '경제 뉴스' }); await d.quiz('c2q9', '경제 뉴스'); }, 'c2q9'),
+    spot('crane', 'crane', '전자석 크레인', async () => { d.place('audrey', V(-13.2, 0, 13.0), V(-14, 2, 16)); d.cam({ pos: V(-11.4, 1.9, 12.0), look: V(-14.6, 2.4, 16.4) }); await d.line('bitty', '저 크레인은 전기를 켜면 고철을 척 붙이고, 끄면 툭 떨어뜨려. 신기하지?', { name: '비티' }); await d.quiz('c2q14', '전자석 크레인'); }, 'c2q14'),
+    { id: 'truck', at: V(-5.4, 0, 15.5), label: '수거 차량 타기', main: true, color: 0x6fd3ff, enabled: () => done() >= 4, end: true, run: async () => {} },
+  ].filter(h => h.id === 'truck' || h.enabled()), { count: `${done()} / 4` });
+  stop(); UI.setObjective('');
+  if (done() < 4) { /* 안전장치 */ }
+  d.save('ch2-town');
+  await UI.fade(true, 600);
+}
+
+async function ch2Town(d) {
+  const s = d.state;
+  const npcMotions = ['idle', 'talk', 'think', 'yes', 'no', 'wave', 'look', 'sad', 'typing', 'sit'];
+  await d.setMap(buildOldTown, {
+    audrey: { at: 'spawn', face: Math.PI / 2, motions: [...COMMON, 'pickup', 'carry', 'sad', 'kneel', 'kneeldown'] },
+    bitty: { robot: 'bitty', name: '비티', at: V(-28.6, 0, 3.2), face: Math.PI / 2 },
+    tony: { at: 'tony', face: 0, motions: ['idle', 'talk', 'talk2', 'think', 'no', 'yes', 'kneel', 'look', 'argue'] },
+    student: { model: 'npc3', name: '신문부 학생', at: 'student', face: Math.PI, motions: npcMotions },
+    manager: { model: 'npc6', name: '관리인', at: 'manager', face: 0, motions: npcMotions },
+    fanner: { model: 'npc5', name: '부채질하는 이웃', at: 'fanner', face: 0, motions: npcMotions },
+    writer: { model: 'npc2', name: '견학 온 학생', at: 'writer', face: Math.PI, motions: npcMotions },
+    immigrant: { model: 'npc4', name: '이주민', at: 'immigrant', face: Math.PI, motions: npcMotions },
+    volunteer: { model: 'npc1', name: '자원봉사자', at: 'volunteer', face: Math.PI / 2, motions: npcMotions },
+    caster: { robot: 'bitty', name: '기상 캐스터 로봇', tint: 0.58, at: 'caster', face: 0 },
+    courier: { robot: 'bitty', name: '배달 로봇', tint: 0.08, at: 'courier', face: -Math.PI / 2 },
+    repair: { robot: 'bitty', name: '정전 복구 로봇', tint: 0.12, at: 'repair', face: 0 },
+  });
+  const E = d.E, A = d.cast.audrey; E.player = A;
+  d.cast.tony.play('kneel'); d.cast.fanner.play('sit');
+  await UI.fade(false, 800);
+  if (!s.flags.ch2_arrived) {
+    d.cam({ pos: V(-24, 2.0, 5.6), look: V(-30, 1.2, -0.5) });
+    await d.line('bitty', '여기가 옛 주거구역이구나. …공기가 끈적끈적해. 삐릭.', { name: '비티' });
+    await d.line('audrey', '외부 온도 38.4도. 수거 목록: 폐가전 열두 점. 순서대로 이동합니다.', { cam: 'close:audrey' });
+    s.flags.ch2_arrived = true; d.save('ch2-town');
+  }
+  const town = ['c2q1', 'c2q2', 'c2q3', 'c2q4', 'c2q7', 'c2q8', 'c2q10', 'c2q11', 'c2q12', 'c2q13'];
+  const done = () => town.filter(q => s.quiz[q]?.done).length;
+  let blackout = !!s.flags.ch2_blackout; if (blackout) E.map.blackout();
+  const stop = follow(d);
+  const after = async () => {
+    UI.setObjective('옛 주거구역 수거하며 둘러보기', `${done()} / 10`);
+    if (!blackout && done() >= 5) {
+      blackout = true; s.flags.ch2_blackout = true; d.save(); UI.setExplore(false);
+      await UI.fade(true, 250); E.map.blackout(); await UI.fade(false, 250);
+      await UI.caption('14시 00분. 옛 주거구역의 불이 한꺼번에 꺼졌다.', 2400);
+      d.look('audrey', null);
+      await d.line(null, '…아이고, 선풍기까지 멈췄네. 타워 쪽은 오늘도 환하다던데.', { name: '부채질하는 이웃' });
+      d.hide(); UI.setExplore(true); E.follow();
+    }
+    if (done() >= 10) d.endExplore('all');
+  };
+  const spot = (id, at, label, qs, run) => ({ id, at, label, after, enabled: () => qs.some(q => !s.quiz[q]?.done), run: async () => { await run(); d.hide(); } });
+  const meet = (who, pos) => { d.place('audrey', pos, who); d.face(who, 'audrey', true); d.look('audrey', who); d.look(who, 'audrey'); };
+  const hs = [
+    spot('student', 'student', '신문부 학생', ['c2q1'], async () => { meet('student', V(12.8, 0, 5.2)); await d.line('student', '기사 마감인데 선생님이 틀린 문장이 있대요! 로봇 아저씨… 아니 언니, 좀 봐 줄래요?', { cam: 'ots:audrey:student', anim: 'talk' }); await d.quiz('c2q1', '신문부 학생'); await d.line('student', '와, 고마워요! 이번 호 제목은 「폭염 속 우리 동네」예요.', { anim: 'wave' }); }),
+    spot('manager', 'manager', '정전 안내문 붙이는 관리인', ['c2q2'], async () => { meet('manager', V(-20, 0, -4.8)); await d.line('manager', '정전 안내문을 붙여야 하는데, 급하게 쓰느라 띄어쓰기가 엉망이야.', { cam: 'ots:audrey:manager', anim: 'think' }); await d.quiz('c2q2', '관리인'); await d.line('manager', '…타워 쪽은 안 꺼진다지? 우리 동네만 매번 이래.', { anim: 'no', cam: 'close:manager' }); }),
+    spot('fanner', 'fanner', '부채질하는 이웃', ['c2q3'], async () => { meet('fanner', V(2.6, 0, -4.6)); await d.line('fanner', '에어컨이 고장 나서 혼났는데, 옆집 총각이 선풍기를 빌려줬지 뭐야. 멀리 사는 조카는 연락도 없고…', { cam: 'ots:audrey:fanner', anim: 'talk' }); await d.quiz('c2q3', '부채질하는 이웃'); }),
+    spot('writer', 'writer', '견학 기록문을 쓰는 학생', ['c2q4'], async () => { meet('writer', V(22.8, 0, 5.2)); await d.line('writer', '순환센터 견학 기록문을 쓰는데요, 여정이랑 견문이랑 감상이 자꾸 섞여요.', { cam: 'ots:audrey:writer', anim: 'think' }); await d.quiz('c2q4', '견학 온 학생'); }),
+    spot('immigrant', 'immigrant', '폭염을 피해 온 이주민', ['c2q7'], async () => { meet('immigrant', V(-14, 0, 4.4)); await d.line('immigrant', '고향은 1년 내내 더웠어요. 그래도 거기선 집 바닥을 땅에서 띄워 지어서 견딜 만했죠.', { cam: 'ots:audrey:immigrant', anim: 'talk' }); await d.quiz('c2q7', '이주민'); await d.line('immigrant', '여기 여름은… 고향보다 더 숨이 막혀요.', { anim: 'sad', cam: 'close:immigrant' }); }),
+    spot('poster', 'poster', '세계 기후 여행 포스터', ['c2q8'], async () => { d.place('audrey', V(8, 0, 5.8), V(8, 2, 8)); d.cam({ pos: V(8, 1.7, 3.6), look: V(8, 2.2, 7.6) }); await d.narr('(빛바랜 여행 포스터. 사막, 초원, 고산, 툰드라 사진 아래 생활 모습이 그려져 있다.)'); await d.quiz('c2q8', '세계 기후 여행 포스터'); }),
+    spot('volunteer', 'volunteer', '무더위 쉼터 자원봉사자', ['c2q10'], async () => { meet('volunteer', V(27.8, 0, -4.8)); await d.line('volunteer', '물 한 잔 드릴까요? 아, 로봇이시구나. …그래도 더워 보이는데.', { cam: 'ots:audrey:volunteer', anim: 'talk' }); await d.line('volunteer', '이런 문제는 한 사람이 못 풀어요. 각자 할 수 있는 걸 해야죠.', { anim: 'think' }); await d.quiz('c2q10', '자원봉사자'); }),
+    spot('caster', 'caster', '기상 캐스터 로봇', ['c2q11'], async () => { d.place('audrey', V(20, 0, -4.2), 'caster'); d.face('caster', 'audrey', true); d.cam({ pos: V(18.6, 1.4, -3.2), look: V(20, 0.9, -5.8) }); await d.line('caster', '삐빅. 오늘의 날씨! 낮 최고 38도, 폭염 경보 7일째입니다!', { name: '기상 캐스터 로봇' }); await d.quiz('c2q11', '기상 캐스터 로봇'); }),
+    spot('courier', 'courier', '나무 그늘의 배달 로봇', ['c2q12'], async () => { d.place('audrey', V(32, 0, -3.8), 'courier'); d.face('courier', 'audrey', true); d.cam({ pos: V(30.6, 1.5, -2.6), look: V(33.6, 0.8, -4.6) }); await d.line('courier', '삐빅… 배터리 과열 방지를 위해 그늘에서 쉬는 중. 이상해. 해는 12시 반에 제일 높았는데, 지금이 더 더워.', { name: '배달 로봇' }); await d.quiz('c2q12', '배달 로봇'); }),
+    spot('repair', 'repair', '정전 복구 로봇', ['c2q13'], async () => { d.place('audrey', V(-26, 0, -4.6), 'repair'); d.face('repair', 'audrey', true); d.cam({ pos: V(-24.4, 1.5, -3.4), look: V(-26, 0.9, -6) }); await d.line('repair', '정전 구역 안전 점검 중. 주민 안전 수칙 확인을 도와주십시오.', { name: '정전 복구 로봇' }); await d.quiz('c2q13', '정전 복구 로봇'); }),
+    { id: 'tony', at: V(-9, 0, 4.2), label: '수리점 앞의 토니', main: false, color: 0xffb36b, enabled: () => !s.path['2C'] && s.path['2C'] !== 0, run: async () => { await tonyCameo(d); d.hide(); }, after },
+  ];
+  if (done() < 10) await d.explore('옛 주거구역 수거하며 둘러보기', hs.filter(h => h.enabled()), { count: `${done()} / 10` });
+  stop(); UI.setExplore(false); UI.setObjective('');
+  if (s.path['2C'] === undefined) await tonyCameo(d);
+  d.save('ch2-bitty');
+  await ch2Bitty(d, true);
+}
+
+async function tonyCameo(d) {
+  const s = d.state;
+  d.place('audrey', V(-9, 0, 4.0), 'tony'); d.cast.tony.play('idle'); d.faceEach('tony', 'audrey');
+  d.cam({ pos: V(-7.4, 1.5, 2.6), look: V(-9.2, 1.3, 5.6) });
+  if (s.flags.radio_saved || s.bonds.tony >= 30) await d.line('tony', '…너구나. 라디오 그 녀석.', { anim: 'look', cam: 'close:tony' });
+  else await d.line('tony', '…넥서스 로봇이 여긴 왜 와.', { anim: 'no', cam: 'close:tony' });
+  await d.line('audrey', '폐가전 수거입니다.', { cam: 'ots:tony:audrey' });
+  await d.line('tony', '고칠 수 있는 건 두고 가. 내가 고칠게. 이 동네 사람들, 새것 살 돈 없어.', { anim: 'talk', cam: 'ots:audrey:tony' });
+  d.cast.tony.setFace({ angry: 0.3 });
+  await d.line('tony', '그리고 하나만 묻자. 너희 회사 때문에 이 동네만 전기가 끊긴다던데, 알고 있었냐?', { cam: 'close:tony', anim: 'argue' });
+  d.cast.tony.setFace({});
+  const c = await d.choice('2C', '토니에게 뭐라고 할까?', [
+    { label: '"네. 헬리오스 배분표를 봤습니다."', flag: 'tony_told_truth' },
+    { label: '"저는 전력 배분에 관여하지 않습니다."', flag: 'tony_deflected' },
+  ], { timer: 10, timeoutIndex: 1 });
+  if (c.index === 0) {
+    await d.line('audrey', '네. 헬리오스 배분표를 봤습니다. 타워 지역 100%, 이곳 3~5구역 0%.', { cam: 'close:audrey' });
+    d.cast.tony.setFace({ surprised: 0.4 }); await d.line('tony', '…로봇이 그런 걸 말해 줘도 되는 거야?', { cam: 'close:tony' });
+    d.cast.tony.setFace({}); await d.line('tony', '고맙다. 처음으로 누가 숫자를 똑바로 말해 줬네.', { cam: 'close:tony', anim: 'yes' }); d.bond('tony', 8);
+  } else {
+    await d.line('audrey', '저는 전력 배분에 관여하지 않습니다.', { cam: 'close:audrey' });
+    await d.line('tony', '그래. 다들 그렇게 말하더라. 아무도 안 정했는데 우리 동네만 꺼지지.', { cam: 'close:tony', anim: 'no' }); d.bond('tony', -5);
+  }
+  d.cast.tony.play('kneel');
+}
+
+async function ch2Bitty(d, inTown = false) {
+  const s = d.state;
+  if (!inTown) { // 이어하기: 거리 다시 열기
+    await d.setMap(buildOldTown, { audrey: { at: 'bittyFall', face: Math.PI / 2, motions: [...COMMON, 'pickup', 'carry', 'sad', 'kneel', 'kneeldown'] }, bitty: { robot: 'bitty', name: '비티', at: V(5.4, 0, 1.0), face: -Math.PI / 2 } });
+    d.E.player = d.cast.audrey; d.E.map.blackout(); await UI.fade(false, 600);
+  }
+  const B = d.cast.bitty, E = d.E;
+  d.place('audrey', V(3.2, 0, 1.2), V(5, 0, 1)); d.place('bitty', V(4.6, 0, 1.0), 'audrey');
+  d.cam({ pos: V(1.4, 1.6, 3.6), look: V(4.4, 0.8, 0.8) });
+  await d.line('bitty', '오드리… 수거 다 끝났어? 나… 좀… 이상해. 삐… 삐릭…', { name: '비티' });
+  // 과열 연출: 붉어지고, 김이 나고, 쓰러짐
+  const steam = new THREE.Group(); E.scene.add(steam);
+  const puffs = Array.from({ length: 14 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false })); m.userData.t = Math.random(); steam.add(m); return m; });
+  let heat = 0; const hk = dt => { heat = Math.min(1, heat + dt * 0.4); B.heat(heat * (0.6 + Math.sin(performance.now() / 120) * 0.2)); puffs.forEach(p => { p.userData.t += dt * 0.6; if (p.userData.t > 1) p.userData.t = 0; const t = p.userData.t; p.position.set(B.root.position.x + Math.sin(t * 9 + p.id) * 0.15, 0.9 + t * 1.2, B.root.position.z + Math.cos(t * 7 + p.id) * 0.15); p.material.opacity = 0.5 * (1 - t) * heat; p.scale.setScalar(1 + t * 2); }); };
+  E.hooks.add(hk);
+  await new Promise(r => setTimeout(r, 1400));
+  B.play('death');
+  await new Promise(r => setTimeout(r, 1800));
+  d.cast.audrey.play('kneeldown');
+  await d.line(null, '경고: B-3 내부 온도 92도. 과열 정지. 규정 7조에 따라 즉시 폐기 대기열에 등록하십시오.', { name: '넥서스 시스템', cam: { pos: V(3.0, 0.9, 2.4), look: V(4.6, 0.4, 1.0) } });
+  await d.line('audrey', '비티. 응답하십시오.', { cam: 'close:audrey' });
+  await d.line(null, '…오드리… 나 폐기되는 거야…?', { name: '비티' });
+  const c = await d.choice('2B', '멈춘 비티를 어떻게 할까?', [
+    { label: '규정대로 폐기 신고를 한다', flag: 'bitty_reported' },
+    { label: '몰래 센터의 냉각실로 옮긴다', flag: 'bitty_cooled' },
+  ], { timer: 12, timeoutIndex: 0 });
+  if (c.timedOut) await d.narr('(오드리가 멈춰 있는 사이, 시스템이 자동으로 신고를 보냈다.)');
+  E.hooks.delete(hk); E.scene.remove(steam);
+  if (c.index === 0) { delete s.flags.bitty_cooled; } else { delete s.flags.bitty_reported; }
+  if (c.index === 0) {
+    if (!c.timedOut) await d.line('audrey', '…B-3 과열 정지. 폐기 대기열 등록을 요청합니다.', { cam: 'close:audrey', anim: 'typing' });
+    await d.line(null, '…괜찮아, 오드리. 넌 규칙을 지킨 거야. 삐…', { name: '비티' });
+    d.bond('bitty', -10);
+    await UI.fade(true, 700); d.show('bitty', false); await UI.fade(false, 700);
+    d.cam('close:audrey');
+    await d.narr('(회수 차량이 비티를 싣고 떠났다. 길 위에 붉은 경고등 불빛만 깜빡인다.)');
+    d.hide();
+    d.cam('xclose:audrey'); await UI.glitch(400);
+    await UI.memoryFlash(MEMORY_1);
+    await d.line('audrey', '…기억 데이터에 없는 장면. 출처를 찾을 수 없습니다.', { cam: 'xclose:audrey' });
+    await d.line('audrey', '붉은 불빛. 뜨거운 공기. 그리고… 작은 손.', { cam: 'xclose:audrey' });
+  } else {
+    await d.line('audrey', '신고를 보류합니다. 냉각실 사용 기록은… 남기지 않겠습니다.', { cam: 'close:audrey' });
+    d.cast.audrey.play('pickup');
+    await UI.fade(true, 700);
+    // 냉각실
+    await d.setMap(buildColdRoom, { audrey: { at: 'audreyStand', face: Math.PI, motions: [...COMMON, 'kneel', 'kneeldown', 'sad'] }, bitty: { robot: 'bitty', name: '비티', at: 'bittyLay', face: 0.3 } });
+    d.E.player = d.cast.audrey; d.cast.bitty.hold('death'); d.cast.bitty.heat(0.35);
+    await UI.fade(false, 900);
+    d.place('audrey', V(0.8, 0, -0.4), 'bitty'); d.cast.audrey.play('kneel');
+    d.cam({ pos: V(2.2, 1.3, 1.4), look: V(0.3, 0.4, -1.3) });
+    await UI.caption('넥서스 순환센터, 냉각실. 영하 4도.', 2200);
+    let hv = 0.35; const cool = dt => { hv = Math.max(0, hv - dt * 0.08); d.cast.bitty.heat(hv); }; d.E.hooks.add(cool);
+    await d.narr('(냉각 팬 소리만 웅웅 울린다. 비티의 몸에서 붉은빛이 조금씩 빠져나간다.)');
+    await new Promise(r => setTimeout(r, 1200));
+    d.cast.bitty.play('standup');
+    await new Promise(r => setTimeout(r, 1500));
+    await d.line('bitty', '…시원하다. 삐릭. 오드리… 이거, 규칙 위반 아니야?', { name: '비티', cam: { pos: V(1.2, 1.0, 0.8), look: V(0.3, 0.6, -1.3) } });
+    await d.line('audrey', '규정 7조에는 위반입니다. 원칙 ④에는… 위반이 아닙니다. 당신은 낭비해도 되는 자원이 아닙니다.', { cam: 'close:audrey' });
+    d.bond('bitty', 15); d.E.hooks.delete(cool);
+    d.cam('xclose:audrey'); await new Promise(r => setTimeout(r, 900));
+    await UI.glitch(400);
+    await UI.memoryFlash(MEMORY_1);
+    await d.line('bitty', '오드리? 오드리! 너 방금 1.4초 동안 멈췄었어.', { name: '비티', anim: 'no' });
+    await d.line('audrey', '…기억 데이터에 없는 장면. 출처를 찾을 수 없습니다.', { cam: 'xclose:audrey' });
+    await d.line('bitty', '무슨 장면인데?', { name: '비티' });
+    await d.line('audrey', '뜨거운 공기. 닫히는 문. 그리고… 작은 손.', { cam: 'xclose:audrey' });
+  }
+  s.flags.memory_glitch_1 = true;
+  d.hide(); d.save('ch2-night');
+  await UI.fade(true, 900);
+  await ch2Night(d);
+}
+
+async function ch2Night(d) {
+  const s = d.state;
+  const cast = { audrey: { at: V(0, 0, 13.6), face: 0, motions: [...COMMON, 'sad'] }, olivia: { model: 'olivia', name: '카메라를 든 아이', at: V(-6, 0, 24.6), face: Math.PI * 0.9, motions: ['idle', 'look', 'typing'] } };
+  if (s.flags.bitty_cooled) cast.bitty = { robot: 'bitty', name: '비티', at: V(1.3, 0, 13.4), face: 0 };
+  await d.setMap(() => buildRecycleCenter({ mode: 'night' }), cast);
+  d.E.player = d.cast.audrey;
+  await UI.fade(false, 1200);
+  await UI.caption('22시. 정전은 아직 끝나지 않았다.', 2400);
+  // 남쪽: 불 꺼진 옛 주거구역 / 북쪽: 빛나는 타워
+  d.cam({ pos: V(-1.2, 1.7, 11.2), look: V(0, 2.5, 40) });
+  await d.line('audrey', '헬리오스 배분표. 타워 지역 100%. 옛 주거구역 3~5구역 0%.', { portrait: false, name: '오드리' });
+  d.cam({ pos: V(0.6, 1.6, 16.5), look: V(-6, 25, -80) });
+  await d.line('audrey', '원칙 ④, 자원을 낭비하지 않는다. …누구의 자원을, 누구를 위해 아끼는 걸까.', { portrait: false, name: '오드리' });
+  // 철망 너머 카메라 플래시
+  d.cast.olivia.play('typing');
+  const flash = new THREE.PointLight(0xffffff, 0, 8); flash.position.set(-6, 1.5, 24.2); d.E.scene.add(flash);
+  d.cam({ pos: V(-1.5, 1.5, 15.4), look: V(-6, 1.3, 24.6) });
+  for (let i = 0; i < 2; i++) { flash.intensity = 40; await new Promise(r => setTimeout(r, 120)); flash.intensity = 0; await new Promise(r => setTimeout(r, 700)); }
+  await d.narr('(철망 너머에서 누군가 타워 쪽을 향해 카메라 플래시를 터뜨렸다. 가방에 작은 별자리 열쇠고리가 달려 있다.)');
+  d.cast.audrey.setFace({ surprised: 0.2 });
+  await UI.glitch(180);
+  d.cast.audrey.setFace({});
+  if (s.flags.bitty_cooled) {
+    d.cam('two:audrey:bitty'); d.faceEach('audrey', 'bitty');
+    await d.line('bitty', '오드리, 아까 그 장면… 무서웠어?', { name: '비티' });
+    await d.line('audrey', '무서움은 제 기능 목록에 없습니다.', { cam: 'close:audrey' });
+    await d.line('bitty', '그럼 왜 아직도 저쪽 동네를 보고 있어?', { name: '비티' });
+    d.cast.audrey.setFace({ sad: 0.2 });
+    await d.line('audrey', '…모르겠습니다.', { cam: 'xclose:audrey' });
+  } else {
+    d.cam('close:audrey');
+    await d.line('audrey', '비티의 폐기 대기 번호, 0417. 내일 아침 9시 처리 예정.', { portrait: false, name: '오드리' });
+    d.cast.audrey.setFace({ sad: 0.25 });
+    await d.line('audrey', '…이 숫자를 왜 계속 확인하는 걸까.', { cam: 'xclose:audrey' });
+  }
+  d.cast.audrey.setFace({});
+  await UI.caption('오류로 분류할 수 없는 것들이, 하나둘 쌓이기 시작했다.');
+  await ch2Summary(d);
+}
+
+async function ch2Summary(d) {
+  const s = d.state; d.save('ch2-summary');
+  const qs = Array.from({ length: 14 }, (_, i) => 'c2q' + (i + 1));
+  const first = qs.filter(q => s.quiz[q]?.correct).length, done = qs.filter(q => s.quiz[q]?.done).length;
+  const st = s.mg.graph?.stars || 0;
+  await UI.chapterSummary({
+    title: '2장 · 꺼지는 불빛',
+    bonds: [
+      { name: '토니', value: s.bonds.tony, delta: s.bonds.tony - s.chapterStart.tony },
+      { name: '비티', value: s.bonds.bitty, delta: s.bonds.bitty - s.chapterStart.bitty },
+      { name: '올리비아', locked: true },
+    ],
+    quests: [
+      { label: '주요 퀘스트 · 그래프 조립', value: '★'.repeat(st) + '☆'.repeat(3 - st) },
+      { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
+      { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
+    ],
+    flow: AUDREY_FLOW_2, path: s.path, next: '3장 예고 보기',
+  });
+  await UI.titleCard('들켜버린 마음', '3장 · 준비 중', 2600);
+  s.chapterStart = { ...s.bonds }; d.save('ch2-done');
 }

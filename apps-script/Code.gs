@@ -26,7 +26,7 @@ function setup() {
   let sv = ss.getSheetByName(SHEET_SAVES);
   if (!sv) {
     sv = ss.insertSheet(SHEET_SAVES);
-    sv.getRange(1, 1, 1, 8).setValues([['아이디', '이름', '마지막 저장', '오드리 진행', '분류 라인 별', '해결 문항', '처음에 맞힌 문항', '저장 데이터(건드리지 마세요)']]).setFontWeight('bold');
+    sv.getRange(1, 1, 1, 8).setValues([['아이디', '이름', '마지막 저장', '진행 상황', '미니게임 별', '해결 문항', '처음에 맞힌 문항', '저장 데이터(건드리지 마세요)']]).setFontWeight('bold');
     sv.setFrozenRows(1); sv.setColumnWidth(8, 120);
   }
 }
@@ -53,7 +53,14 @@ function login(id, pw) {
   return { ok: true, id: s.id, name: s.name, save: save || '' };
 }
 
-const SCENES = { 'opening': '오프닝', 'ch1-start': '1장 시작', 'ch1-radio': '1장 라디오', 'ch1-line': '1장 분류 라인', 'ch1-explore': '1장 센터 둘러보기', 'ch1-evening': '1장 저녁', 'ch1-summary': '1장 결산', 'done': '1장 완료' };
+const CHAR_NAMES = { audrey: '오드리', tony: '토니', olivia: '올리비아', riam: '리암' };
+const MG_NAMES = { sortline: '분류 라인', graph: '그래프 조립' };
+function sceneLabel_(sc) {
+  if (!sc || sc === 'opening') return '오프닝';
+  if (sc === 'done') return '1장 완료';
+  const m = String(sc).match(/^ch(\d+)-(.*)$/); if (!m) return sc;
+  return m[2] === 'done' ? m[1] + '장 완료' : m[1] + '장 진행 중';
+}
 function saveGame(id, pw, json) {
   const s = findStudent_(id, pw);
   if (!s) throw new Error('로그인 정보가 맞지 않아요.');
@@ -63,11 +70,12 @@ function saveGame(id, pw, json) {
     let row = saveRow_(s.id); if (!row) { row = sh.getLastRow() + 1; }
     let summary = ['', '', '', ''];
     try {
-      const a = JSON.parse(json).chars.audrey;
-      if (a) {
-        const qs = Object.values(a.quiz || {});
-        summary = [SCENES[a.scene] || a.scene, (a.mg && a.mg.sortline) ? a.mg.sortline.stars : '', qs.filter(q => q.done).length, qs.filter(q => q.correct).length];
-      }
+      const chars = JSON.parse(json).chars || {}; const prog = [], mg = [], q = [0, 0];
+      Object.keys(chars).forEach(id => { const c = chars[id];
+        prog.push((CHAR_NAMES[id] || id) + ' ' + sceneLabel_(c.scene));
+        Object.keys(c.mg || {}).forEach(k => mg.push((MG_NAMES[k] || k) + ' ★' + (c.mg[k].stars || 0)));
+        Object.keys(c.quiz || {}).forEach(k => { if (c.quiz[k].done) q[0]++; if (c.quiz[k].correct) q[1]++; }); });
+      summary = [prog.join(', '), mg.join(', '), q[0], q[1]];
     } catch (e) {}
     sh.getRange(row, 1, 1, 8).setValues([[s.id, s.name, new Date(), summary[0], summary[1], summary[2], summary[3], json]]);
   } finally { lock.releaseLock(); }

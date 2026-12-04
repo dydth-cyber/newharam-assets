@@ -7,13 +7,35 @@ import { foldViewer, makePrism, makePyramid } from './net3d.js';
 const NAMES = { 3: '삼각', 4: '사각', 5: '오각', 6: '육각' };
 const COL = { prism: 0x5fb3e8, pyramid: 0xf2845c };
 
+// 겨냥도처럼: 보이는 모서리는 실선, 가려진 모서리는 점선 / 밑면 모서리는 노란색으로 강조
+const EDGE_SOLID = new THREE.LineBasicMaterial({ color: 0x0f1a24 });
+const EDGE_BASE = new THREE.LineBasicMaterial({ color: 0xffd54f });
+const EDGE_HIDDEN = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.06, gapSize: 0.05, transparent: true, opacity: 0.85, depthFunc: THREE.GreaterDepth, depthWrite: false });
+const EDGE_HIDDEN_BASE = new THREE.LineDashedMaterial({ color: 0xffd54f, dashSize: 0.06, gapSize: 0.05, transparent: true, opacity: 0.95, depthFunc: THREE.GreaterDepth, depthWrite: false });
 function solidMesh(kind, n) {
   const g = kind === 'prism' ? new THREE.CylinderGeometry(0.5, 0.5, 0.75, n) : new THREE.ConeGeometry(0.58, 0.95, n);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: COL[kind] ^ (n * 0x050505), flatShading: true, roughness: 0.5 }));
-  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 1), new THREE.LineBasicMaterial({ color: 0x14212e })));
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: COL[kind] ^ (n * 0x050505), flatShading: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  // 모서리를 밑면 / 옆 모서리로 나누기
+  const eg = new THREE.EdgesGeometry(g, 1), P = eg.attributes.position.array, hh = kind === 'prism' ? 0.375 : 0.475;
+  const base = [], side = [];
+  for (let i = 0; i < P.length; i += 6) {
+    const y1 = P[i + 1], y2 = P[i + 4];
+    const isBase = Math.abs(y1 - y2) < 1e-4 && (kind === 'prism' || y1 < 0) && Math.abs(Math.abs(y1) - hh) < 1e-3;
+    (isBase ? base : side).push(...P.slice(i, i + 6));
+  }
+  const geo = arr => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); return b; };
+  const add = (arr, solid, dashed) => {
+    const gg = geo(arr);
+    const l = new THREE.LineSegments(gg, solid); l.renderOrder = 1; m.add(l);
+    const d = new THREE.LineSegments(gg, dashed); d.computeLineDistances(); d.renderOrder = 2; m.add(d);
+  };
+  add(side, EDGE_SOLID, EDGE_HIDDEN); add(base, EDGE_BASE, EDGE_HIDDEN_BASE);
+  // 꼭짓점 표시 (밑면)
+  const dotG = new THREE.SphereGeometry(0.035, 8, 6), dotM = new THREE.MeshBasicMaterial({ color: 0xffd54f });
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, r = kind === 'prism' ? 0.5 : 0.58; for (const y of kind === 'prism' ? [-hh, hh] : [-hh]) { const d = new THREE.Mesh(dotG, dotM); d.position.set(Math.sin(a) * r, y, Math.cos(a) * r); m.add(d); } }
   m.castShadow = true;
-  const grp = new THREE.Group(); grp.add(m); m.position.y = kind === 'prism' ? 0.375 : 0.475; grp.userData = { kind, n, mesh: m };
+  const grp = new THREE.Group(); grp.add(m); m.position.y = hh; grp.scale.setScalar(1.18); grp.userData = { kind, n, mesh: m };
   return grp;
 }
 function pyramidNetSvg(n, ok = true) {
@@ -66,13 +88,13 @@ export function playSortLine({ onExit } = {}) {
     const results = { s1: [0, 0], s2: [0, 0], s3: [0, 0] };
     const STAGES = {
       1: { title: '1단계 · 각기둥일까, 각뿔일까?', bins: [{ label: '각기둥', color: 0x3d8fd1, key: '←' }, { label: '각뿔', color: 0xe06a40, key: '→' }], count: 14, speed0: 1.4, speedUp: 0.07, gap: 2.4, kinds: ['prism', 'pyramid'], ns: [3, 4, 5, 6], judge: (it, i) => (it.kind === 'prism') === (i === 0) },
-      2: { title: '2단계 · 밑면 모양으로 나눠라!', bins: [3, 4, 5, 6].map((n, i) => ({ label: NAMES[n] + '형 밑면', color: [0x7cb342, 0x29b6f6, 0xab47bc, 0xffa726][i], key: String(i + 1) })), count: 16, speed0: 1.5, speedUp: 0.06, gap: 2.2, kinds: ['prism', 'pyramid'], ns: [3, 4, 5, 6], judge: (it, i) => it.n === [3, 4, 5, 6][i] },
+      2: { title: '2단계 · 밑면 모양으로 나눠라!', bins: [3, 4, 5, 6].map((n, i) => ({ label: NAMES[n] + '형 밑면', color: [0x7cb342, 0x29b6f6, 0xab47bc, 0xffa726][i], key: 'ZXCV'[i] + ' · ' + (n) })), count: 16, speed0: 1.5, speedUp: 0.06, gap: 2.2, kinds: ['prism', 'pyramid'], ns: [3, 4, 5, 6], judge: (it, i) => it.n === [3, 4, 5, 6][i] },
     };
     const key = e => {
       if (!stage) return;
       const st = STAGES[stage]; if (!st) return;
       if (stage === 1) { if (['ArrowLeft', 'KeyA'].includes(e.code)) send(0); if (['ArrowRight', 'KeyD'].includes(e.code)) send(1); }
-      else { const i = '1234'.indexOf(e.key); if (i >= 0) send(i); }
+      else { let i = ['KeyZ', 'KeyX', 'KeyC', 'KeyV'].indexOf(e.code); if (i < 0) i = ['Digit3', 'Digit4', 'Digit5', 'Digit6'].indexOf(e.code); if (i < 0) i = ['Numpad3', 'Numpad4', 'Numpad5', 'Numpad6'].indexOf(e.code); if (i >= 0) send(i); }
     };
     addEventListener('keydown', key);
     // 밀어서 분류 (휴대폰: 좌우로 쓸기)
@@ -88,7 +110,7 @@ export function playSortLine({ onExit } = {}) {
     }
     function spawn() {
       const kind = st.kinds[Math.random() * st.kinds.length | 0], n = st.ns[Math.random() * st.ns.length | 0];
-      const it = solidMesh(kind, n); it.position.set(0, 0, -13); it.rotation.y = Math.random() * 6; S.add(it); items.push(it); spawned++;
+      const it = solidMesh(kind, n); it.position.set(0, 0, -13); it.rotation.y = Math.PI / n * 0.5 + (Math.random() - 0.5) * 0.3; S.add(it); items.push(it); spawned++;
     }
     function active() { return items.find(i => !i.userData.done); }
     function send(i) {
@@ -150,7 +172,7 @@ export function playSortLine({ onExit } = {}) {
     }
     let stageDone = null;
 
-    window.__MG = { active: () => active()?.userData, stage: () => stage, send, z: () => active()?.position.z };
+    window.__MG = { active: () => active()?.userData, stage: () => stage, send, z: () => active()?.position.z, start: n => { $('#mgPanel').classList.remove('show'); startStage(n); } };
     // 반복
     const clock = new THREE.Clock();
     function loop() {
@@ -162,7 +184,7 @@ export function playSortLine({ onExit } = {}) {
         if (spawned < st.count && spawnT <= 0) { spawn(); spawnT = st.gap / speed * 1.2; speed += st.speedUp; }
         for (const it of items) {
           if (it.userData.done) continue;
-          it.position.z += speed * dt; it.rotation.y += dt * 0.8;
+          it.position.z += speed * dt;
           if (it.position.z > 2.2) { it.userData.done = true; grade(false, -1); fly.push({ it, from: it.position.clone(), to: new THREE.Vector3(0, -2, 5), t: 0 }); }
         }
         const a = active(); zone.material.opacity = a && a.position.z > -1 ? 0.6 : 0.3;
@@ -179,7 +201,7 @@ export function playSortLine({ onExit } = {}) {
     }
     loop();
 
-    const RULES = `<ul class="rules"><li><b>1단계</b> 컨베이어로 오는 입체를 <b>각기둥</b> / <b>각뿔</b> 상자로 보내요. ${IS_MOBILE ? '아래 버튼을 누르거나 화면을 좌우로 쓸어요.' : '← → 키나 아래 버튼을 써요.'}</li><li><b>2단계</b> 이번엔 <b>밑면 모양</b>(삼각·사각·오각·육각)으로 나눠요. ${IS_MOBILE ? '' : '1~4 키도 돼요.'}</li><li><b>3단계</b> 보너스 판! 상자를 포장할 수 있는 <b>전개도</b>를 골라요.</li><li>점점 빨라져요. 파란 줄에 들어온 입체부터 보내세요.</li></ul>`;
+    const RULES = `<ul class="rules"><li><b>1단계</b> 컨베이어로 오는 입체를 <b>각기둥</b> / <b>각뿔</b> 상자로 보내요. ${IS_MOBILE ? '아래 버튼을 누르거나 화면을 좌우로 쓸어요.' : '← → 키나 아래 버튼을 써요.'}</li><li><b>2단계</b> 이번엔 <b>밑면 모양</b>(삼각·사각·오각·육각)으로 나눠요. ${IS_MOBILE ? '' : '<b>Z X C V</b> 키나 숫자 <b>3 4 5 6</b> 키(밑면의 변 수)도 돼요.'}</li><li>노란 선이 <b>밑면</b>이에요. 뒤에 숨은 모서리는 <b>점선</b>으로 보여요.</li><li><b>3단계</b> 보너스 판! 상자를 포장할 수 있는 <b>전개도</b>를 골라요.</li><li>점점 빨라져요. 파란 줄에 들어온 입체부터 보내세요.</li></ul>`;
 
     (async () => {
       let mode = await panel(`<small>미니게임 · 수학 각기둥과 각뿔</small><h1>분류 라인</h1><p>순환센터 컨베이어 1번 라인. 오늘의 할당량을 처리하세요!</p>${RULES}<div class="mgbtns"><button class="btn ghost" data-o="0">연습해 보기</button><button class="btn" data-o="1">시작하기</button></div>`);

@@ -70,7 +70,8 @@ function selectScreen() {
     t.innerHTML = `<h2>${UI.esc(profile.name)}, 누구의 이야기를 따라갈까요?</h2>
       <div class="chars">${CHARS.map(c => {
         const sv = saveData.chars[c.id];
-        const prog = !sv ? '처음부터' : sv.scene === 'done' ? '1장 완료' : '이어서 하기';
+        const sc = sv?.scene || 'opening'; const chn = sc === 'done' ? 1 : +(sc.match(/^ch(\d)/)?.[1] || 0);
+        const prog = !sv || sc === 'opening' ? '처음부터' : sc === 'done' ? '2장 시작하기' : /done$/.test(sc) ? `${chn}장 완료` : `${chn || 1}장 이어서 하기`;
         return `<button class="char ${c.ready ? '' : 'locked'}" data-id="${c.id}" ${c.ready ? '' : 'disabled'}>
           <span class="cn">${c.name}</span><span class="cr">${c.role}</span><span class="cq">“${c.q}”</span>
           <span class="cp">${c.ready ? prog : '준비 중'}</span></button>`; }).join('')}</div>
@@ -81,9 +82,10 @@ function selectScreen() {
       if (sv && sv.scene !== 'opening') {
         fresh = await new Promise(r => {
           const box = UI.h('div', 'resume');
-          box.innerHTML = `<div class="rcard"><b>${sv.scene === 'done' ? '1장을 마쳤어요' : '저장된 기록이 있어요'}</b><div class="rbtns">${sv.scene === 'done' ? '' : '<button class="btn" data-f="0">이어서 하기</button>'}<button class="btn ${sv.scene === 'done' ? '' : 'ghost'}" data-f="1">처음부터 다시 하기</button></div></div>`;
+          const last = sv.scene === 'ch2-done';
+          box.innerHTML = `<div class="rcard"><b>${last ? '지금까지 나온 이야기를 모두 마쳤어요' : sv.scene === 'done' ? '1장을 마쳤어요' : '저장된 기록이 있어요'}</b><div class="rbtns">${last ? '<button class="btn" data-f="2">2장 다시 하기</button>' : `<button class="btn" data-f="0">${sv.scene === 'done' ? '2장 시작하기' : '이어서 하기'}</button>`}<button class="btn ghost" data-f="1">처음부터 다시 하기</button></div></div>`;
           t.appendChild(box);
-          box.querySelectorAll('button').forEach(x => x.onclick = () => { box.remove(); r(x.dataset.f === '1'); });
+          box.querySelectorAll('button').forEach(x => x.onclick = () => { box.remove(); if (x.dataset.f === '2') { sv.scene = 'ch2-start'; sv.chapterStart = { ...sv.bonds }; } r(x.dataset.f === '1'); });
         });
       }
       if (fresh) saveData.chars[id] = blankChar();
