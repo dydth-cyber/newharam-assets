@@ -174,7 +174,7 @@ async function arrival(d) {
   d.cast.tony.play('pickup');
   await d.line('tony', '이거 뭐로 보여?', { cam: 'ots:audrey:tony' });
   d.cam({ pos: V(-7.6, 1.0, 6.8), look: d.P.hexPart });
-  await d.narr('(바닥에 반짝이는 육각기둥 모양 금속 부품이 놓여 있다.)');
+  await d.narr('(바닥에 반짝이는 입체도형 모양 금속 부품이 놓여 있다.)');
   await d.quiz('q5', '토니');
   await d.line('tony', '빠르네. 하긴 그러라고 만들었겠지.', { cam: 'close:tony', anim: 'talk2' });
   await d.line('tony', '저기 납작하게 펴진 상자 있지? 접어서 부품 담아.', { anim: 'point' });

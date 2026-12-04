@@ -150,14 +150,14 @@ export function streetDetails(group, { manholes = [], drains = [], crosswalks = 
 const BODY = new Set(['Blue', 'LightBlue', 'White', 'Orange', 'DarkOrange', 'Yellow', 'Material.007']);
 export function car(B, name, x, z, { ry = 0, color = null, len = 4.4, collide = true } = {}) {
   const t = PROPS[name]; if (!t) { console.warn('차 없음', name); return null; }
-  const o = t.clone(true);
+  let o = t.clone(true);
   o.traverse(m => {
     if (!m.isMesh) return;
     m.castShadow = QUALITY.shadows; m.receiveShadow = true;
     const mats = (Array.isArray(m.material) ? m.material : [m.material]).map(mt => {
       const n = mt.name; const c = mt.clone();
       if (n === 'Windows') { c.color.set(0x2a3c4c); c.metalness = 0.85; c.roughness = 0.12; c.envMapIntensity = 1.2; }
-      else if (BODY.has(n)) { if (color != null) c.color.set(color); c.metalness = 0.35; c.roughness = 0.32; c.envMapIntensity = 1.0; }
+      else if (BODY.has(n)) { if (color != null) { c.color.set(color); c.map = null; } c.metalness = 0.35; c.roughness = 0.32; c.envMapIntensity = 1.0; }
       else if (n === 'Grey') { c.metalness = 0.7; c.roughness = 0.35; }
       else if (n === 'Black') { c.roughness = 0.85; }
       else if (n === 'Headlights') { c.color.set(0xfff4dc); c.emissive = new THREE.Color(0x8a7a5a); c.emissiveIntensity = 0.4; }
@@ -166,7 +166,15 @@ export function car(B, name, x, z, { ry = 0, color = null, len = 4.4, collide = 
     });
     m.material = Array.isArray(m.material) ? mats : mats[0];
   });
-  o.scale.setScalar(len); o.rotation.y = ry; o.position.set(x, 0, z);
+  // 원래 모델의 회전(눕힘 보정)은 그대로 두고, 바깥 묶음을 돌려서 세로로 꽂히지 않게
+  const inner = o; const wrap = new THREE.Group(); wrap.add(inner);
+  { inner.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(inner), sz = bb.getSize(new THREE.Vector3());
+    if (sz.y > Math.max(sz.x, sz.z)) inner.rotation.x += -Math.PI / 2; // 혹시 서 있으면 눕히기
+    inner.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(inner), s2 = b2.getSize(new THREE.Vector3());
+    if (s2.x > s2.z) inner.rotation.y += Math.PI / 2;
+    inner.updateMatrixWorld(true); const b3 = new THREE.Box3().setFromObject(inner), s3 = b3.getSize(new THREE.Vector3()), c3 = b3.getCenter(new THREE.Vector3());
+    const k = len / s3.z; inner.position.sub(new THREE.Vector3(c3.x, b3.min.y, c3.z)); const sc = new THREE.Group(); sc.add(inner); sc.scale.setScalar(k); wrap.add(sc); }
+  o = wrap; o.rotation.y = ry; o.position.set(x, 0, z);
   B.group.add(o); o.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(o); o.userData.box = b;
   if (collide) B.colliders.push([b.min.x + 0.1, b.max.x - 0.1, b.min.z + 0.1, b.max.z - 0.1]);

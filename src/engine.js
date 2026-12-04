@@ -125,6 +125,9 @@ export class Character {
       let d = this.turnGoal - this.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
       this.root.rotation.y += d * Math.min(1, dt * 8); if (Math.abs(d) < 0.01) this.turnGoal = undefined;
     }
+    // 애니메이션에 머리 트랙이 없을 때 고개 돌림이 누적되어 머리가 빙글 도는 것을 막기
+    const headB = this.vrm.humanoid.getNormalizedBoneNode('head');
+    if (this._headBase) headB.quaternion.copy(this._headBase);
     this.mixer.update(dt);
     // 표정 부드럽게 + 눈 깜빡임
     const em = this.vrm.expressionManager;
@@ -157,6 +160,7 @@ export class Character {
     this.headYaw += (yaw - this.headYaw) * Math.min(1, dt * 5);
     this.headPitch += (pitch - this.headPitch) * Math.min(1, dt * 5);
     _q.setFromEuler(_e.set(this.headPitch, -this.headYaw, 0, 'YXZ'));
+    (this._headBase ||= new THREE.Quaternion()).copy(head.quaternion);
     head.quaternion.multiply(_q);
     this.extraUpdate?.(dt);
     // 화면이 느려도 물리가 튀지 않게 1/60초 단위로 나눠 계산

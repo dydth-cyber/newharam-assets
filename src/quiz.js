@@ -95,11 +95,11 @@ Object.assign(QUESTIONS, {
     { ask: '전자석을 더 세게 만드는 방법은?', options: ['전지 두 개를 직렬로 연결한다', '전지 두 개를 병렬로 연결한다', '못을 더 짧은 것으로 바꾼다', '에나멜선을 적게 감는다'], answer: 0 },
     { ask: '전자석이 영구 자석과 다른 점은?', options: ['전류가 흐를 때만 자석이 되고 극을 바꿀 수 있다', '언제나 자석의 성질을 띤다', 'N극과 S극이 없다', '철을 끌어당기지 못한다'], answer: 0 }], hint: '전류가 세질수록 전자석이 세져. 그리고 전기를 끄면 어떻게 될까?', explain: '전지를 직렬로 연결하거나 코일을 많이 감으면 세지고, 전류가 흐를 때만 자석이 되며 전류 방향을 바꾸면 극이 바뀌어요.' },
 });
-window.__NH = Object.assign(window.__NH || {}, { QUESTIONS });
+window.__NH = Object.assign(window.__NH || {}, { QUESTIONS, prep: (id) => prepareQuestion(QUESTIONS[id], id) });
 /* ---------- 실행기 ---------- */
 // 결과: { correct: 처음에 맞혔는지, attempts, answerText? }
 export function runQuiz(id, { npcName } = {}) {
-  const q = QUESTIONS[id];
+  const q = prepareQuestion(QUESTIONS[id], id); window.__NH.curQ = q;
   return new Promise(resolve => {
     let attempts = 0, state = {}, viewer = null;
     const npc = npcName || q.npc;
@@ -143,7 +143,7 @@ export function runQuiz(id, { npcName } = {}) {
     }
     else if (q.type === 'short') {
       body.innerHTML = `${q.solid ? '<div class="fold show" id="fold"></div>' : ''}<div class="fields">${q.fields.map(([l], i) => `<label>${esc(l)} <input inputmode="numeric" pattern="[0-9]*" data-i="${i}" autocomplete="off"> ${esc(q.unitLabel || '')}</label>`).join('')}</div>`;
-      if (q.solid) { viewer = foldViewer($('#fold', body), makePrism(q.solid[1])); }
+      if (q.solid) { viewer = foldViewer($('#fold', body), q.solid[0] === 'pyramid' ? makePyramid(q.solid[1]) : makePrism(q.solid[1])); }
       const ins = [...body.querySelectorAll('input')]; ins.forEach(x => x.oninput = () => ready(ins.every(i => i.value.trim() !== '')));
       ok.onclick = () => check(q.fields.every(([, a], i) => Number(ins[i].value.replace(/[^\d.]/g, '')) === a));
       ins[0].addEventListener('keydown', e => { if (e.key === 'Enter' && !ok.disabled) ok.click(); });
@@ -229,4 +229,163 @@ export function checkSentence([a, b], q) {
   const lb = lastSyllable(b); if (lb !== '을' && lb !== '를') return { i: 1, msg: '둘째 칸은 ‘친구의 마음을’처럼 “~을/를”로 끝나게 써 보세요.' };
   if (!OTHERS.some(w => b.includes(w))) return { i: 1, msg: '장기려처럼 ‘누구를(누구의 마음을)’ 먼저 생각할지 써 보세요. (예: 짝의 기분을)' };
   return null;
+}
+
+/* ---------- 문항 변형: 풀 때마다 숫자·도형·보기 순서가 바뀜 ---------- */
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function sample(a, n) { return shuffle(a).slice(0, n); }
+const NUM = ['', '', '', '삼각', '사각', '오각', '육각', '칠각', '팔각'];
+const won = n => n.toLocaleString('ko-KR');
+// 보기 섞기 (정답 번호도 함께 옮김)
+function mixOptions(p) { const idx = shuffle(p.options.map((_, i) => i)); p.options = idx.map(i => p.options[i]); p.answer = idx.indexOf(p.answer); }
+// 정답 하나 + 오답 여럿으로 보기 만들기
+function makeOptions(right, wrongs) { const o = shuffle([right, ...wrongs]); return { options: o, answer: o.indexOf(right) }; }
+
+const GEN = {
+  q5(q) {
+    const kind = pick(['prism', 'pyramid']), n = ri(3, 8), nm = NUM[n] + (kind === 'prism' ? '기둥' : '뿔');
+    q.ask = `이 ${nm} 부품의 꼭짓점, 모서리, 면은 각각 몇 개일까?`;
+    q.solid = [kind, n];
+    if (kind === 'prism') {
+      q.fields = [['꼭짓점', 2 * n], ['모서리', 3 * n], ['면', n + 2]];
+      q.hint = `위아래 ${NUM[n]}형 두 장, 옆면은 몇 장이야? 꼭짓점은 ${NUM[n]}형 한 장에 ${n}개씩이고.`;
+      q.explain = `n각기둥: 꼭짓점 2n, 모서리 3n, 면 n+2 → ${nm}은 ${2 * n}, ${3 * n}, ${n + 2}이에요.`;
+    } else {
+      q.fields = [['꼭짓점', n + 1], ['모서리', 2 * n], ['면', n + 1]];
+      q.hint = `밑면 ${NUM[n]}형의 꼭짓점 ${n}개에 꼭대기 꼭짓점 1개를 더해 봐. 옆면 삼각형은 몇 장일까?`;
+      q.explain = `n각뿔: 꼭짓점 n+1, 모서리 2n, 면 n+1 → ${nm}은 ${n + 1}, ${2 * n}, ${n + 1}이에요.`;
+    }
+  },
+  q6(q) {
+    const n = pick([4, 5, 6]), nm = NUM[n] + '기둥';
+    q.ask = `펼쳐진 상자를 접어 ${nm}을 만들려고 해요. ${nm}의 전개도를 골라 보세요.`;
+    const nets = [svgPrismNet(n, { rects: n - 1, top: 0, bottom: 2 }), svgPrismNet(n, { rects: n, top: 1, bottom: 3 % n }), svgPrismNet(n, { rects: n, top: 1, both: true })];
+    const idx = shuffle([0, 1, 2]); q.nets = idx.map(i => nets[i]); q.answer = idx.indexOf(1); q.fold = ['prism', n];
+    q.hint = `옆면이 몇 장 필요한지부터 세 봐. 밑면은 ${NUM[n]}형 두 장이 위아래에 하나씩이고.`;
+    q.explain = `${nm}의 전개도는 옆면(직사각형) ${n}개와 서로 마주 보는 밑면 2개로 이루어져요.`;
+  },
+  q7(q) {
+    const a = ri(6, 15), b = ri(3, a - 1), c = ri(2, 9), S = (a * b + b * c + a * c) * 2;
+    q.ask = `가로 ${a} cm, 세로 ${b} cm, 높이 ${c} cm인 상자를 빈틈없이 포장하려면 포장지가 적어도 몇 cm² 필요할까?`;
+    q.fields = [['겉넓이', S]];
+    q.hint = `서로 마주 보는 면이 세 쌍 있어. (${a}×${b} + ${b}×${c} + ${a}×${c}) × 2 를 해 봐.`;
+    q.explain = `(${a * b} + ${b * c} + ${a * c}) × 2 = ${S} cm²`;
+  },
+  q8(q) {
+    const k = ri(1, 9), v = ri(0, 1);
+    if (v === 0) {
+      q.ask = `재고표의 단위를 맞춰야 해요. ${k} m³는 몇 cm³일까?`;
+      Object.assign(q, makeOptions(`${won(k * 1e6)} cm³`, [`${won(k * 1e3)} cm³`, `${won(k * 1e4)} cm³`, `${won(k * 1e5)} cm³`]));
+      q.explain = `1 m³ = 100 × 100 × 100 = 1,000,000 cm³ → ${k} m³ = ${won(k * 1e6)} cm³`;
+    } else {
+      q.ask = `재고표에 ${won(k * 1e6)} cm³라고 적혀 있어요. 몇 m³일까?`;
+      Object.assign(q, makeOptions(`${k} m³`, [`${k * 10} m³`, `${k * 100} m³`, `${won(k * 1000)} m³`]));
+      q.explain = `1,000,000 cm³ = 1 m³ → ${won(k * 1e6)} cm³ = ${k} m³`;
+    }
+  },
+  c2q1(q) {
+    const W = [
+      ['결코', '나는 결코 포기할 것이다.', '나는 결코 포기하지 않을 것이다.', '"결코"는 "~지 않다"처럼 부정하는 말과 짝을 이뤄.'],
+      ['절대로', '그는 절대로 약속을 지킬 것이다.', '그는 절대로 약속을 어기지 않을 것이다.', '"절대로"는 "~지 않다"처럼 부정하는 말과 짝을 이뤄.'],
+      ['꿈은', '내 꿈은 과학자가 되고 싶다.', '내 꿈은 과학자가 되는 것이다.', '"내 꿈은"으로 시작하면 "~이다"로 끝나야 해.'],
+      ['왜냐하면', '왜냐하면 날씨가 너무 더웠다.', '왜냐하면 날씨가 너무 더웠기 때문이다.', '"왜냐하면"은 "~때문이다"와 짝을 이뤄.'],
+      ['만약', '만약 비가 오니까 행사를 미룰 것이다.', '만약 비가 온다면 행사를 미룰 것이다.', '"만약"은 "~면, ~다면"과 짝을 이뤄.'],
+      ['비록', '비록 힘들어서 끝까지 해 보겠다.', '비록 힘들지만 끝까지 해 보겠다.', '"비록"은 "~지만, ~더라도"와 짝을 이뤄.'],
+    ];
+    const R = [['왜냐하면', '왜냐하면 날씨가 너무 더웠기 때문이다.'], ['비록', '비록 힘들지만 끝까지 해 보겠다.'], ['만약', '만약 비가 온다면 행사를 미룰 것이다.'], ['결코', '나는 결코 포기하지 않을 것이다.'], ['꿈은', '내 꿈은 과학자가 되는 것이다.'], ['절대로', '그는 절대로 거짓말을 하지 않는다.'], ['아마', '아마 내일은 비가 올 것이다.'], ['마치', '마치 꿈을 꾸는 것 같았다.']];
+    const w = pick(W); const rights = sample(R.filter(r => r[0] !== w[0]), 3).map(r => r[1]);
+    Object.assign(q, makeOptions(w[1], rights)); q.hint = w[3]; q.explain = `→ "${w[2]}"처럼 고쳐야 호응이 맞아요.`;
+  },
+  c2q2(q) {
+    const P = [
+      ['정전이 될수도 있으니 냉장고문을 자주 열지마세요.', '정전이 될 수도 있으니 냉장고 문을 자주 열지 마세요.', '"수"와 "마세요"의 "말다"는 앞말과 띄어 써. "냉장고 문"은 두 낱말이야.', '의존 명사 "수", 보조 용언 "말다", 낱말과 낱말 사이는 띄어 써요.'],
+      ['더위를 피할곳이 없으면 무더위쉼터로 오세요.', '더위를 피할 곳이 없으면 무더위 쉼터로 오세요.', '"곳"은 앞말과 띄어 써. "무더위 쉼터"는 두 낱말이야.', '의존 명사 "곳"과 낱말과 낱말 사이는 띄어 써요.'],
+      ['물을 자주마시고 낮에는 밖에 나가지마세요.', '물을 자주 마시고 낮에는 밖에 나가지 마세요.', '"자주"와 "마시고"는 서로 다른 낱말이야. "말다"도 앞말과 띄어 써.', '낱말과 낱말 사이, 보조 용언 "말다"는 띄어 써요.'],
+      ['정전중에는 승강기를 탈수 없으니 계단을 이용해주세요.', '정전 중에는 승강기를 탈 수 없으니 계단을 이용해 주세요.', '"중"과 "수"는 앞말과 띄어 써. "이용해 주세요"도 띄어 써.', '의존 명사 "중", "수"와 "-어 주다"는 띄어 써요.'],
+    ];
+    const p = pick(P); q.text = p[0]; q.target = p[1]; q.hint = p[2]; q.explain = p[3];
+  },
+  c2q3(q) {
+    const PV = ['먼 친척보다 가까운 이웃이 낫다', '소 잃고 외양간 고친다', '백지장도 맞들면 낫다', '원숭이도 나무에서 떨어진다', '가는 날이 장날'];
+    const S = [
+      ['"에어컨이 고장 나서 힘들었는데, 옆집 사람이 선풍기를 빌려줬지 뭐야. 멀리 사는 조카는 연락도 없고…"', 0, '멀리 있는 가족보다 가까이 있는 사람이 더 도움이 된 상황이야.', '어려울 때는 멀리 사는 친척보다 가까이 사는 이웃이 더 도움이 된다는 뜻이에요.'],
+      ['"손전등을 미리 사 둘걸… 정전이 되고 나서야 사러 뛰어다니네."', 1, '일이 벌어진 뒤에야 준비하는 상황이야.', '일을 그르친 뒤에 뉘우치거나 대비해도 소용없다는 뜻이에요.'],
+      ['"선풍기 하나로는 어림도 없었는데, 이웃들이 하나씩 모아 오니 쉼터가 시원해졌어!"', 2, '여럿이 힘을 합친 상황이야.', '쉬운 일도 함께 하면 더 쉽다는 뜻이에요.'],
+      ['"수리 박사라던 토니 아저씨도 오늘은 퓨즈를 거꾸로 끼우셨대."', 3, '아주 잘하는 사람도 실수할 때가 있다는 상황이야.', '아무리 익숙하고 잘하는 사람도 실수할 수 있다는 뜻이에요.'],
+      ['"모처럼 시원한 도서관에 갔더니 하필 오늘 정전으로 문을 닫았대."', 4, '하려던 일이 공교롭게 어긋난 상황이야.', '일을 보러 갔는데 뜻하지 않은 일이 생겼다는 뜻이에요.'],
+    ];
+    const s = pick(S); q.passage = s[0];
+    Object.assign(q, makeOptions(PV[s[1]], sample(PV.filter((_, i) => i !== s[1]), 3))); q.hint = s[2]; q.explain = s[3];
+  },
+  c2q4(q) {
+    const P = [
+      ['아침 9시에 순환센터에 도착했다.', '분류장을 지나 수리 대기 선반으로 갔다.', '점심을 먹고 2층 관찰실로 이동했다.', '마지막으로 전시관에 들렀다.'],
+      ['컨베이어에서 하루 2톤의 폐가전이 분류된다고 한다.', '고장 난 라디오도 부품을 바꾸면 다시 쓸 수 있다고 들었다.', '안내 로봇이 플라스틱은 일곱 종류로 나뉜다고 설명했다.', '선반에는 수리를 기다리는 선풍기가 줄지어 있었다.'],
+      ['버려진 물건이 다시 쓰인다니 놀라웠다.', '나도 물건을 쉽게 버리지 말아야겠다.', '쓰레기가 이렇게 많다니 마음이 무거웠다.', '로봇들이 고마운 일을 한다는 생각이 들었다.'],
+    ];
+    q.items = P.flatMap((list, k) => sample(list, 2).map(t => [t, k]));
+  },
+  c2q5(q) {
+    let v;
+    do { const c = pick([35, 40, 45]); const a = ri(3, 6) * 5, b = ri(2, 5) * 5; v = [c, a, b, 100 - c - a - b]; } while (v[3] < 5 || new Set(v).size < 4 || Math.max(...v.slice(1)) >= v[0]);
+    const names = ['냉방', '가전', '기타', '조명'], data = names.map((n, i) => ({ n, v: v[i] })).sort((x, y) => y.v - x.v);
+    data.push(data.splice(data.findIndex(d => d.n === '기타'), 1)[0]);
+    q.figure = () => svgPie(data);
+    const t = pick(data.filter(d => d.n !== '기타'));
+    q.ask = `여름철 가정 전력 사용 원그래프예요. ${t.n}에 쓰는 전력은 전체의 몇 %일까?`;
+    Object.assign(q, makeOptions(`${t.v}%`, data.filter(d => d !== t).map(d => `${d.v}%`)));
+    q.hint = `"${t.n}" 조각에 적힌 비율을 찾아봐.`;
+  },
+  c2q6(q) {
+    let L, p; do { L = pick([10, 20, 30, 40]); p = pick([10, 20, 25, 30, 40, 50, 60, 75]); } while ((L * p) % 100);
+    const x = L * p / 100;
+    if (Math.random() < 0.5) {
+      q.ask = `길이가 ${L} cm인 띠그래프에서 ${p}%를 차지하는 부분은 몇 cm일까?`; q.fields = [['길이', x]]; q.unitLabel = 'cm';
+      q.hint = `${L} × ${p}/100 = ?`; q.explain = `${L} cm × ${p}/100 = ${x} cm`;
+    } else {
+      q.ask = `길이가 ${L} cm인 띠그래프에서 ${x} cm인 부분은 전체의 몇 %일까?`; q.fields = [['비율', p]]; q.unitLabel = '%';
+      q.hint = `${x} ÷ ${L} × 100 = ?`; q.explain = `${x} ÷ ${L} × 100 = ${p}%`;
+    }
+  },
+  c2q7(q) {
+    const C = ['열대', '건조', '온대', '냉대', '한대', '고산'];
+    const S = [
+      ['땅에서 띄워 짓는 고상 가옥에 살았어요', 0, '덥고 비가 많아서 땅의 습기와 벌레를 피하려고 바닥을 띄워.'],
+      ['흙벽돌로 벽을 두껍게 쌓고 창을 작게 낸 집에 살았어요', 1, '비가 적고 낮에 뜨거워서 흙벽을 두껍게 쌓아.'],
+      ['사계절이 뚜렷해서 계절마다 옷을 바꿔 입었어요', 2, '사계절이 뚜렷한 곳, 우리나라와 비슷한 기후야.'],
+      ['넓은 침엽수림의 나무로 통나무집을 지었어요', 3, '겨울이 길고 추우며 침엽수림이 넓은 기후야.'],
+      ['순록을 따라 이동하며 살았어요', 4, '일 년 내내 아주 추운 곳이야.'],
+      ['일 년 내내 봄 같은 높은 산지에서 감자를 길렀어요', 5, '적도 근처라도 높은 산지는 서늘해.'],
+    ];
+    const s = pick(S); q.ask = `"우리 고향에서는 ${s[0]}." 이 생활 모습이 나타나는 기후는?`;
+    Object.assign(q, makeOptions(C[s[1]] + ' 기후', sample(C.filter((_, i) => i !== s[1]), 3).map(c => c + ' 기후'))); q.hint = s[2];
+    q.explain = '기후에 따라 사람들의 집, 옷, 하는 일이 달라져요.';
+  },
+  c2q8(q) {
+    const P = [['바닥을 높이 띄운 고상 가옥', '얇고 헐렁한 옷을 입는 생활'], ['흙벽돌로 벽을 두껍게 쌓은 집', '오아시스 근처에서 대추야자를 기르는 생활'], ['순록을 따라 이동하며 사는 생활', '두꺼운 털옷과 가죽 장화를 입는 생활'], ['알파카를 기르고 판초를 입는 생활', '높은 산지에서 감자를 기르는 생활']];
+    q.items = P.map((l, k) => [pick(l), k]);
+  },
+  c2q9(q) { Object.assign(q, makeOptions(pick(['국민 소득 증가', '수출 증가', '생활 수준 향상']), sample(['환경 오염', '빈부 격차', '노사 갈등', '도시 주택 부족', '교통 혼잡'], 3))); },
+  c2q10(q) {
+    const P = [['법과 제도를 만들어 환경 기준을 정한다', '복지 제도로 어려운 사람을 돕는다'], ['일하는 환경을 개선하고 친환경 기술을 개발한다', '이익의 일부를 사회에 돌려준다'], ['자신의 권리를 알고 책임감 있게 일한다', '안전 수칙을 지키며 맡은 일을 성실히 한다'], ['에너지를 아끼고 환경 보호를 실천한다', '쓰레기를 분리배출하고 일회용품을 줄인다']];
+    q.items = P.map((l, k) => [pick(l), k]);
+  },
+  c2q13(q) {
+    const T = ['젖은 손으로 플러그를 만지지 않는다.', '쓰지 않는 전기 기구의 플러그는 뽑아 둔다.', '플러그를 뽑을 때는 몸체를 잡고 뽑는다.', '전선 껍질이 벗겨진 기구는 쓰지 않는다.'];
+    const F = ['콘센트 하나에 플러그를 여러 개 꽂아 쓴다.', '전선을 잡아당겨서 플러그를 뽑는다.', '물 묻은 손으로 스위치를 켠다.', '전선을 무거운 가구 밑에 깔아 둔다.'];
+    const nt = ri(1, 3); q.items = [...sample(T, nt).map(t => [t, true]), ...sample(F, 4 - nt).map(t => [t, false])];
+  },
+};
+export function prepareQuestion(base, id) {
+  const q = JSON.parse(JSON.stringify(base, (k, v) => typeof v === 'function' ? undefined : v));
+  if (base.figure) q.figure = base.figure;
+  GEN[id]?.(q);
+  if (q.type === 'mc' && !GEN[id]) mixOptions(q);
+  if (q.type === 'mc2') q.parts.forEach(mixOptions);
+  if ((q.type === 'classify' || q.type === 'ox') && q.items) q.items = shuffle(q.items);
+  if (q.type === 'order') { do q.start = shuffle(q.items.map((_, i) => i)); while (q.start.every((v, i) => v === i) || q.start.filter((v, i) => v === i).length > 1); }
+  if (q.type === 'net' && !GEN[id]) { const idx = shuffle(q.nets.map((_, i) => i)); q.nets = idx.map(i => q.nets[i]); q.answer = idx.indexOf(q.answer); }
+  return q;
 }
