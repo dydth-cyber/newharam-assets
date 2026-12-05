@@ -182,7 +182,7 @@ export function car(B, name, x, z, { ry = 0, color = null, len = 4.4, collide = 
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), SHADOW_MAT); sh.rotation.x = -Math.PI / 2; sh.rotation.z = -ry; sh.scale.set(len * 0.5, len * 1.05, 1); sh.position.set(x, 0.004, z); B.group.add(sh);
   return o;
 }
-const SHADOW_MAT = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(canvas(64, 128, g => { const gr = g.createRadialGradient(32, 64, 4, 32, 64, 60); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.scale(1, 2); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); g.restore(); g.fillStyle = 'rgba(0,0,0,0)'; })) });
+const SHADOW_MAT = new THREE.MeshBasicMaterial({ userData: { keep: true }, transparent: true, depthWrite: false, map: tex(canvas(64, 128, g => { const gr = g.createRadialGradient(32, 64, 4, 32, 64, 60); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.scale(1, 2); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); g.restore(); g.fillStyle = 'rgba(0,0,0,0)'; })) });
 
 /* ================= 넥서스 수거 트럭 (직접 모델링) ================= */
 // 길이 방향 = z (앞이 +z), 길이 약 6.4m, 폭 2.3m
@@ -248,4 +248,61 @@ export function nexusTruck(B, x, z, { ry = 0, collide = true, label = '넥서스
   const b = new THREE.Box3().setFromObject(T); T.userData.box = b;
   if (collide) B.colliders.push([b.min.x + 0.15, b.max.x - 0.15, b.min.z + 0.15, b.max.z - 0.15]);
   return T;
+}
+
+/* ================= 먼 도시 풍경 (그림 띠) — 갈 수 없는 곳의 배경 ================= */
+const SKYLINE = {
+  day: { far: '#9fb4c6', mid: '#7f95a8', near: '#62788b', win: null, haze: 'rgba(200,215,228,0.55)' },
+  heat: { far: '#c9b9a0', mid: '#a99a84', near: '#8a7d6c', win: null, haze: 'rgba(225,205,175,0.55)' },
+  evening: { far: '#8c7f93', mid: '#6b5f73', near: '#4e4458', win: '#ffd59a', haze: 'rgba(230,160,120,0.35)' },
+  night: { far: '#1a2438', mid: '#131b2b', near: '#0c121e', win: '#ffd27a', haze: 'rgba(40,60,90,0.3)' },
+};
+export function skylineRing(preset = 'day', { radius = 95, height = 34, x = 0, z = 0, towers = true } = {}) {
+  const P = SKYLINE[preset] || SKYLINE.day; const W = 4096, H = 512;
+  const c = canvas(W, H, g => {
+    g.clearRect(0, 0, W, H);
+    const layer = (col, minH, maxH, wMin, wMax, win, seed) => {
+      let x = -20; let r = seed;
+      const rand = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+      while (x < W) {
+        const w = wMin + rand() * (wMax - wMin), h = minH + rand() * (maxH - minH);
+        g.fillStyle = col; g.fillRect(x, H - h, w, h);
+        if (towers && rand() < 0.12) { g.fillRect(x + w * 0.4, H - h - 40, w * 0.2, 40); g.fillRect(x + w * 0.48, H - h - 70, 3, 30); }
+        if (rand() < 0.2) { g.beginPath(); g.moveTo(x, H - h); g.lineTo(x + w / 2, H - h - 18); g.lineTo(x + w, H - h); g.fill(); }
+        if (win) { g.fillStyle = win; for (let yy = H - h + 10; yy < H - 8; yy += 14) for (let xx = x + 5; xx < x + w - 6; xx += 10) if (rand() < 0.35) g.fillRect(xx, yy, 4, 6); }
+        x += w + rand() * 8;
+      }
+    };
+    layer(P.far, 150, 330, 50, 130, P.win && 'rgba(255,214,140,.5)', 7);
+    g.fillStyle = P.haze; g.fillRect(0, 0, W, H);
+    layer(P.mid, 90, 230, 60, 150, P.win, 13);
+    layer(P.near, 40, 130, 80, 200, P.win, 29);
+    const gr = g.createLinearGradient(0, H - 60, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, P.near); g.fillStyle = gr; g.fillRect(0, H - 60, W, 60);
+  });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(2, 1);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 64, 1, true), new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.BackSide, depthWrite: false, fog: false }));
+  m.position.set(x, height / 2 - 3, z); m.renderOrder = -5; m.castShadow = m.receiveShadow = false;
+  return m;
+}
+// 공사·통제 바리케이드 (넘어갈 수 없는 길 끝)
+export function barricade(B, x, z, { ry = 0, width = 8, label = '공사 중 · 통행 금지' } = {}) {
+  const G = new THREE.Group();
+  const stripe = new THREE.CanvasTexture(canvas(256, 64, g => { for (let i = -2; i < 12; i++) { g.fillStyle = i % 2 ? '#f4f4f0' : '#e64a19'; g.beginPath(); g.moveTo(i * 32, 64); g.lineTo(i * 32 + 32, 64); g.lineTo(i * 32 + 64, 0); g.lineTo(i * 32 + 32, 0); g.fill(); } }));
+  stripe.colorSpace = THREE.SRGBColorSpace; stripe.wrapS = THREE.RepeatWrapping;
+  const n = Math.max(1, Math.round(width / 2.2));
+  for (let i = 0; i < n; i++) {
+    const cx = -width / 2 + (i + 0.5) * (width / n), bw = width / n - 0.2;
+    const tx = stripe.clone(); tx.repeat.set(bw / 1.2, 1); tx.needsUpdate = true;
+    const mat = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.6 });
+    for (const y of [0.55, 0.95]) { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.22, 0.05), mat); b.position.set(cx, y, 0); b.castShadow = true; G.add(b); }
+    for (const s of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.1, 0.5), new THREE.MeshStandardMaterial({ color: 0x9e9e9e })); leg.position.set(cx + s * (bw / 2 - 0.1), 0.55, 0); G.add(leg); }
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb300 })); lamp.position.set(cx, 1.14, 0); G.add(lamp);
+  }
+  const coneM = new THREE.MeshStandardMaterial({ color: 0xff6d00, roughness: 0.5 }), band = new THREE.MeshStandardMaterial({ color: 0xffffff });
+  for (let i = 0; i < n + 1; i++) { const cx = -width / 2 + i * (width / n); const cone = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.62, 14), coneM); cone.position.set(cx, 0.31, 0.7); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.08, 14), band); b.position.set(cx, 0.38, 0.7); G.add(cone, b); }
+  const sign = new THREE.CanvasTexture(canvas(512, 160, g => { g.fillStyle = '#ffd600'; g.fillRect(0, 0, 512, 160); g.fillStyle = '#212121'; g.fillRect(8, 8, 496, 144); g.fillStyle = '#ffd600'; g.font = '800 56px "Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.fillText(label, 256, 100); })); sign.colorSpace = THREE.SRGBColorSpace;
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.75), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.5 })); sg.position.set(0, 1.65, 0.03); G.add(sg);
+  const sp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.3, 0.06), new THREE.MeshStandardMaterial({ color: 0x777777 })); sp.position.set(0, 0.9, -0.03); G.add(sp);
+  G.position.set(x, 0, z); G.rotation.y = ry; B.group.add(G);
+  return G;
 }

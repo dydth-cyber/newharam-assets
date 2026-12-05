@@ -170,15 +170,32 @@ export class Character {
 }
 
 const charCache = new Map();
+const BODY_TWEAK = { audrey: { bust: 0.72 } }; // 오드리: 가슴만 줄임 (어깨는 그대로)
+const MAIN_CHARS = new Set(['audrey', 'tony', 'olivia', 'riam', 'vernon']);
+// 이번 장면에 안 나오는 인물은 그래픽 메모리에서 내림
+export async function releaseCharacters(keep) {
+  for (const [id, pr] of [...charCache]) {
+    if (keep.has(id)) continue;
+    charCache.delete(id);
+    try { const c = await pr; VRMUtils.deepDispose(c.vrm.scene); } catch (e) { /* 무시 */ }
+  }
+}
 export function loadCharacter(id) {
   if (!charCache.has(id)) charCache.set(id, (async () => {
     const info = (await characterInfo())[id] || { name: id, scale: 1 };
-    const buf = await fetchBuf(`${ASSET_BASE}characters/${QUALITY.charFolder}/${id}.vrm`);
+    const folder = MAIN_CHARS.has(id) ? QUALITY.charFolder : 'mobile';
+    const buf = await fetchBuf(`${ASSET_BASE}characters/${folder}/${id}.vrm`);
     const g = await gltfLoader.parseAsync(buf, '');
     const vrm = g.userData.vrm;
     VRMUtils.removeUnnecessaryVertices(g.scene);
     VRMUtils.combineSkeletons(g.scene);
     vrm.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    // 체형 다듬기 (오드리: 가슴 줄이고 어깨 넓히기)
+    const tw = BODY_TWEAK[id];
+    if (tw) {
+      for (const n of ['J_Sec_L_Bust1', 'J_Sec_R_Bust1']) vrm.scene.getObjectByName(n)?.scale.set(tw.bust, tw.bust, tw.bust * 0.85);
+      vrm.scene.updateMatrixWorld(true); vrm.springBoneManager?.setInitState();
+    }
     const c = new Character(id, vrm, info);
     await c.play('idle', 0);
     return c;
@@ -241,7 +258,7 @@ export class Engine {
     this.renderer.shadowMap.enabled = QUALITY.shadows; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
-    this.faceCam = new THREE.PerspectiveCamera(20, 1, 0.05, 20);
+    this.faceCam = new THREE.PerspectiveCamera(20, 1, 0.05, 20); this.faceCam.layers.set(1);
     this.clock = new THREE.Clock();
     this.actors = new Set(); this.hooks = new Set();
     this.mode = 'follow'; // follow | shot | free
@@ -253,15 +270,24 @@ export class Engine {
     this.portrait = null; // { actor, rect:[x,y,w,h] (css px, 아래 기준) }
     this.paused = false; this.frozenPlayer = false;
     this.resize(); addEventListener('resize', () => this.resize());
+    // 그래픽 메모리가 모자라 화면이 꺼지면(하얀 화면) 안내하고 다시 불러오기
+    canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      if (document.getElementById('ctxLost')) return;
+      const d = document.createElement('div'); d.id = 'ctxLost';
+      d.innerHTML = '<div><b>화면을 다시 불러와야 해요</b><p>컴퓨터의 그래픽 메모리가 부족해 화면이 멈췄어요.<br>진행 상황은 저장되어 있으니, 아래 버튼을 누르면 이어서 할 수 있어요.</p><button>다시 불러오기</button></div>';
+      d.querySelector('button').onclick = () => location.reload();
+      document.body.appendChild(d);
+    });
     this.renderer.setAnimationLoop(() => this.tick());
   }
   resize() {
     const w = innerWidth, h = innerHeight;
-    this.renderer.setPixelRatio(QUALITY.pixelRatio); this.renderer.setSize(w, h, false);
+    if (!this._lowered) this.renderer.setPixelRatio(QUALITY.pixelRatio); this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.fov = w / h < 1.2 ? 62 : 50; this.camera.updateProjectionMatrix();
   }
-  add(actor) { this.actors.add(actor); this.scene.add(actor.root); return actor; }
-  remove(actor) { this.actors.delete(actor); this.scene.remove(actor.root); }
+  add(actor) { this.actors.add(actor); this.scene.add(actor.root); actor.root.traverse(o => o.layers.enable(1)); return actor; }
+  remove(actor) { this.actors.delete(actor); this.scene.remove(actor.root); if (actor instanceof Robot) VRMUtils.deepDispose(actor.root); }
   clearActors() { for (const a of [...this.actors]) this.remove(a); }
   setMap(map) {
     if (this.map) { this.scene.remove(this.map.group); this.map.dispose?.(); }
@@ -272,6 +298,19 @@ export class Engine {
     if (!this.envTex) { const pm = new THREE.PMREMGenerator(this.renderer); this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
     this.scene.environment = this.envTex; this.scene.environmentIntensity = map.envIntensity ?? 0.55;
     this.renderer.toneMappingExposure = map.exposure ?? 0.84;
+  }
+  // 프레임이 계속 느리면 해상도를 한 단계씩 낮춤
+  autoQuality(dt) {
+    const a = this._aq ||= { t: 0, n: 0, slow: 0 };
+    a.t += dt; a.n++;
+    if (a.t < 2) return;
+    const fps = a.n / a.t; a.t = 0; a.n = 0;
+    if (fps < 30) a.slow++; else a.slow = 0;
+    if (a.slow >= 2) {
+      a.slow = 0; const cur = this.renderer.getPixelRatio();
+      if (cur > 1.01) { this.renderer.setPixelRatio(Math.max(1, cur - 0.25)); this.renderer.setSize(innerWidth, innerHeight, false); this._lowered = true; }
+      else if (this.renderer.shadowMap.enabled && fps < 22) { this.renderer.shadowMap.enabled = false; this.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
+    }
   }
   // 카메라 컷
   cutTo(pos, look, instant = true) {
@@ -368,6 +407,8 @@ export class Engine {
       this.camera.position.lerp(this.shot.pos, k); this.lookCur.lerp(this.shot.look, k); this.camera.lookAt(this.lookCur);
     }
     const r = this.renderer;
+    if (document.querySelector('.mgg')) return;
+    this.autoQuality(dt);
     r.setScissorTest(false); r.setViewport(0, 0, innerWidth, innerHeight);
     r.render(this.scene, this.camera);
     // 대화창 얼굴 초상
@@ -380,9 +421,11 @@ export class Engine {
       this.faceCam.lookAt(hp.x, hp.y - 0.03, hp.z);
       this.faceCam.aspect = w / h; this.faceCam.updateProjectionMatrix();
       r.setScissorTest(true); r.setScissor(x, y, w, h); r.setViewport(x, y, w, h);
-      const bg = this.scene.background; this.scene.background = P.bg || new THREE.Color(0x16202b);
+      const bg = this.scene.background; this.scene.background = P.bg || (this._pbg ||= new THREE.Color(0x16202b));
       const fog = this.scene.fog; this.scene.fog = null;
+      r.shadowMap.autoUpdate = false;
       r.render(this.scene, this.faceCam);
+      r.shadowMap.autoUpdate = true;
       this.scene.background = bg; this.scene.fog = fog;
       r.setScissorTest(false);
     }

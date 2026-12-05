@@ -1,5 +1,5 @@
 // 연출가: 인물 배치, 카메라 컷, 대사, 선택, 유대, 저장
-import { THREE, loadCharacter, loadRobot, progress } from './engine.js';
+import { THREE, loadCharacter, loadRobot, progress, releaseCharacters } from './engine.js';
 import * as UI from './ui.js';
 import { runQuiz } from './quiz.js';
 
@@ -18,6 +18,11 @@ export class Director {
   async setMap(builder, cast) {
     UI.loading(true, '장소를 준비하는 중'); progress.loaded = 0; progress.total = 0;
     progress.onChange = () => UI.loadingProgress(progress.loaded, progress.total);
+    // 이전 장소와 이번에 안 나오는 인물은 먼저 메모리에서 내림
+    if (this.E.map) { this.E.scene.remove(this.E.map.group); this.E.map.dispose?.(); this.E.map = null; }
+    this.E.clearActors();
+    const keep = new Set(Object.entries(cast).filter(([, sp]) => !sp.robot).map(([id, sp]) => sp.model || id)); keep.add('audrey');
+    await releaseCharacters(keep);
     const map = await builder(); this.E.setMap(map); this.cast = {}; this.markers = [];
     for (const [id, spec] of Object.entries(cast)) {
       const actor = spec.robot ? await loadRobot(spec.robot, spec.name, spec.tint) : await loadCharacter(spec.model || id);

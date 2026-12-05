@@ -1,7 +1,8 @@
 // 장소: 넥서스 공장 교육실 / 뉴하람 순환센터 — KayKit 소품(CC0) + 직접 만든 건물·재질
 import { THREE, QUALITY } from './engine.js';
 import { loadProps, prop } from './props.js';
-import { skyDome, roadMaterials, pavingMaterial, streetDetails, car, nexusTruck } from './street.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { skyDome, roadMaterials, pavingMaterial, streetDetails, car, nexusTruck, skylineRing, barricade } from './street.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const FONT = '"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
@@ -35,14 +36,43 @@ const TEX = {
   windows: (lit = 0.55) => canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#16263a'; g.fillRect(0, 0, w, h); for (let y = 8; y < h; y += 20) for (let x = 8; x < w; x += 18) { const on = Math.random() < lit; g.fillStyle = on ? `rgba(${140 + Math.random() * 60 | 0},215,255,.95)` : 'rgba(255,255,255,.06)'; g.fillRect(x, y, 10, 12); } }),
   wood: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#9b7148'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 3) { g.fillStyle = `rgba(60,35,15,${Math.random() * 0.15})`; g.fillRect(0, y, w, 2); } }),
 };
+// 맵을 바꿀 때 그래픽 메모리 비우기 (공유 소품은 남김)
+export function disposeTree(root) {
+  const seen = new Set();
+  root.traverse(o => {
+    if (o.geometry && !o.geometry.userData.keep && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
+    for (const m of [].concat(o.material || [])) {
+      if (!m || m.userData.keep || seen.has(m)) continue; seen.add(m);
+      for (const k of ['map', 'bumpMap', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap', 'aoMap']) { const t = m[k]; if (t && !t.userData.keep && !seen.has(t)) { seen.add(t); t.dispose(); } }
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value?.isTexture && !u.value.userData.keep) u.value.dispose();
+      m.dispose();
+    }
+    if (o.isLight && o.shadow?.map) { o.shadow.map.dispose(); o.shadow.map = null; }
+  });
+}
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...o });
 
 class Builder {
-  constructor() { this.group = new THREE.Group(); this.colliders = []; this.points = {}; this.updaters = []; this.shots = {}; }
+  constructor() { this.group = new THREE.Group(); this.colliders = []; this.points = {}; this.updaters = []; this.shots = {}; this.batching = false; this.batch = []; }
+  // 이 사이에 만든 움직이지 않는 도형은 재질별로 하나로 합쳐 그리기 횟수를 줄임
+  batchStart() { this.batching = true; } batchEnd() { this.batching = false; }
+  _mark(m) { if (this.batching && !m.material.transparent) this.batch.push(m); return m; }
+  mergeBatch() {
+    const groups = new Map();
+    for (const m of this.batch) { if (m.parent !== this.group) continue; const k = m.material.uuid + (m.castShadow ? 'c' : '') + (m.receiveShadow ? 'r' : ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
+    for (const list of groups.values()) {
+      if (list.length < 3) continue;
+      const geos = list.map(m => { m.updateMatrix(); const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrix); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; });
+      const merged = mergeGeometries(geos, false); geos.forEach(g => g.dispose()); if (!merged) continue;
+      const mm = new THREE.Mesh(merged, list[0].material); mm.castShadow = list[0].castShadow; mm.receiveShadow = list[0].receiveShadow;
+      list.forEach(m => { this.group.remove(m); m.geometry.dispose(); }); this.group.add(mm);
+    }
+    this.batch = [];
+  }
   box(w, h, d, mat, x, y, z, { collide = false, ry = 0, cast = true, recv = true, parent } = {}) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y + h / 2, z); m.rotation.y = ry; m.castShadow = cast && QUALITY.shadows; m.receiveShadow = recv;
-    (parent || this.group).add(m);
+    (parent || this.group).add(m); this._mark(m);
     if (collide) { const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)); const hw = (w * c + d * s) / 2, hd = (w * s + d * c) / 2; this.colliders.push([x - hw, x + hw, z - hd, z + hd]); }
     return m;
   }
@@ -50,7 +80,7 @@ class Builder {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
     m.position.set(x, y + h / 2, z); m.castShadow = QUALITY.shadows && o.cast !== false; m.receiveShadow = true;
     if (o.rz) m.rotation.z = o.rz; if (o.rx) m.rotation.x = o.rx;
-    (o.parent || this.group).add(m);
+    (o.parent || this.group).add(m); this._mark(m);
     if (o.collide) this.colliders.push([x - rb, x + rb, z - rb, z + rb]);
     return m;
   }
@@ -69,7 +99,12 @@ class Builder {
     const shade = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.26, 16, 1, true), M(0x2f5f50, { side: THREE.DoubleSide, roughness: 0.5, metalness: 0.4 })); shade.position.set(x, y - 0.1, z); this.group.add(shade);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff2cc })); bulb.position.set(x, y - 0.2, z); this.group.add(bulb); return bulb;
   }
-  finish(extra) { return { group: this.group, colliders: this.colliders, points: this.points, shots: this.shots, update: (dt, t) => this.updaters.forEach(u => u(dt, t)), ...extra }; }
+  finish(extra) {
+    this.mergeBatch();
+    // 빛은 얼굴 초상 카메라(레이어 1)에서도 보이게
+    this.group.traverse(o => { if (o.isLight) o.layers.enable(1); });
+    return { group: this.group, colliders: this.colliders, points: this.points, shots: this.shots, update: (dt, t) => this.updaters.forEach(u => u(dt, t)), dispose: () => disposeTree(this.group), ...extra };
+  }
 }
 
 /* ================= 넥서스 공장 교육실 ================= */
@@ -146,6 +181,7 @@ export async function buildRecycleCenter(opts = {}) {
   B.box(120, 0.05, 6, M(0x5f8f4e, { roughness: 1 }), 0, 0, 27, { cast: false });
 
   // 건물
+  B.batchStart();
   const H = 6.5;
   const wallPiece = (w, x, z, ry = 0) => { const m = wallM.clone(); m.map = wallM.map.clone(); m.map.repeat.set(w / 3.2, 1.6); m.map.needsUpdate = true; B.box(w, H, 0.25, m, x, 0, z, { collide: true, ry }); B.box(w, 1.1, 0.3, wainscot, x, 0, z, { ry, cast: false }); };
   wallPiece(34, 0, -14); wallPiece(24, -17, -2, Math.PI / 2); wallPiece(24, 17, -2, Math.PI / 2);
@@ -157,9 +193,10 @@ export async function buildRecycleCenter(opts = {}) {
   for (let z = -10; z <= 6; z += 4) { B.column(-16.7, z, H, steel, Math.PI / 2); B.column(16.7, z, H, steel, Math.PI / 2); }
   for (let z = -12; z <= 8; z += 4) {
     B.box(34, 0.22, 0.18, steel, 0, H, z, { cast: false });
-    for (let x = -15; x <= 15; x += 2.5) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.3, 0.06), steel); d.position.set(x, H + 0.6, z); d.rotation.z = (Math.round(x / 2.5) % 2 ? 0.6 : -0.6); B.group.add(d); }
+    for (let x = -15; x <= 15; x += 2.5) { const d = B.box(0.06, 1.3, 0.06, steel, x, H - 0.05, z, { cast: false }); d.rotation.z = (Math.round(x / 2.5) % 2 ? 0.6 : -0.6); }
     B.box(34, 0.12, 0.12, steel, 0, H + 1.2, z, { cast: false });
   }
+  B.batchEnd();
   const roofMat = new THREE.MeshStandardMaterial({ color: 0xdfeef0, transparent: true, opacity: 0.28, roughness: 0.3, side: THREE.DoubleSide, depthWrite: false });
   for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.PlaneGeometry(17.4, 24.4), roofMat); r.position.set(s * 8.6, H + 0.75, -2); r.rotation.set(-Math.PI / 2, 0, 0); r.rotateY(s * 0.09); B.group.add(r); }
   const bulbs = []; for (let x = -12; x <= 12; x += 6) for (let z = -10; z <= 6; z += 8) bulbs.push(B.lamp(x, H - 0.4, z));
@@ -175,6 +212,13 @@ export async function buildRecycleCenter(opts = {}) {
   fenceSeg(40, 0, 22, 0); fenceSeg(12, -20, 16, Math.PI / 2); fenceSeg(12, 20, 16, Math.PI / 2);
   for (let x = -20; x <= 20; x += 2.5) B.cyl(0.04, 0.04, 1.9, steel, x, 0, 22, 6);
   B.colliders.push([-21, 21, 21.9, 22.1], [-20.1, -19.9, 10, 22], [19.9, 20.1, 10, 22]);
+  // 울타리 너머 이웃 건물들과 먼 도시 (갈 수 없지만 보이는 배경)
+  for (const sx of [-1, 1]) {
+    [['building_G', 26, -6], ['building_C', 26, 3], ['building_E', 27, 13], ['building_H', 35, -2], ['building_B', 35, 9]].forEach(([n, x, z], i) => B.prop(n, sx * x, z, { s: 4.2, ry: sx > 0 ? -Math.PI / 2 : Math.PI / 2, cast: false }));
+    B.prop('watertower', sx * 31, 22, { s: 4, cast: false });
+    for (let z = -12; z <= 20; z += 8) B.prop('bush', sx * 21.6, z, { s: 3, cast: false });
+  }
+  B.group.add(skylineRing(mode === 'night' ? 'night' : mode === 'heat' ? 'heat' : 'day', { radius: 105, z: 6 }));
   nexusTruck(B, -9, 15.5, { ry: -Math.PI / 2 });
   const truckScreen = B.sign([{ t: '수거 경로 안내', size: 40 }, { t: '▶ 3구역 → 순환센터', size: 34, weight: 500 }], 1.0, 0.45, -5.77, 1.65, 15.5, Math.PI / 2, { w: 512, h: 220, bg: '#0d2236', accent: '#4fc3f7' });
   B.box(0.06, 0.6, 1.15, M(0x1b2530), -6.02, 1.35, 15.5);
@@ -376,22 +420,26 @@ export async function buildRecycleCenter(opts = {}) {
 export async function buildOldTown(opts = {}) {
   await loadProps();
   const B = new Builder();
-  const RD = roadMaterials(); RD.map.repeat.set(90 / 16, 1); RD.bump.repeat.copy(RD.map.repeat);
+  const RL = 170; const RD = roadMaterials(); RD.map.repeat.set(RL / 16, 1); RD.bump.repeat.copy(RD.map.repeat);
   const asphalt = M(0xd8d2c8, { map: RD.map, bumpMap: RD.bump, bumpScale: 1.2, roughness: 0.92 });
-  const PV = pavingMaterial(); const walkN = M(0xffffff, { map: PV.map, bumpMap: PV.bump, bumpScale: 1.5, roughness: 0.88 }); walkN.map.repeat.set(90 / 4, 1); walkN.bumpMap.repeat.copy(walkN.map.repeat);
-  const walkS = walkN.clone(); walkS.map = PV.map.clone(); walkS.map.repeat.set(90 / 4, -1); walkS.bumpMap = PV.bump.clone(); walkS.bumpMap.repeat.set(90 / 4, -1); walkS.map.needsUpdate = walkS.bumpMap.needsUpdate = true;
+  const PV = pavingMaterial(); const walkN = M(0xffffff, { map: PV.map, bumpMap: PV.bump, bumpScale: 1.5, roughness: 0.88 }); walkN.map.repeat.set(RL / 4, 1); walkN.bumpMap.repeat.copy(walkN.map.repeat);
+  const walkS = walkN.clone(); walkS.map = PV.map.clone(); walkS.map.repeat.set(RL / 4, -1); walkS.bumpMap = PV.bump.clone(); walkS.bumpMap.repeat.set(RL / 4, -1); walkS.map.needsUpdate = walkS.bumpMap.needsUpdate = true;
   const curb = M(0xc2bdb4, { roughness: 0.7 }), steel = M(0x5a6a75, { roughness: 0.4, metalness: 0.6 }), wood = M(0xffffff, { map: TEX.wood() });
   const L = B.light(0xf3dcc0, 0x7a5e44, 1.0, 0xffe2b8, 2.1, V(-6, 28, 10), V(0, 0, 0), 30);
   // 길·인도
-  B.plane(90, 8, asphalt, 0, 0, 0, 0, -Math.PI / 2);
-  for (const s of [-1, 1]) { B.box(90, 0.15, 0.25, curb, 0, 0, s * 4.05, { cast: false }); B.box(90, 0.12, 3.4, s > 0 ? walkN : walkS, 0, 0, s * 5.85, { cast: false }); }
+  B.plane(RL, 8, asphalt, 0, 0, 0, 0, -Math.PI / 2);
+  for (const s of [-1, 1]) { B.box(RL, 0.15, 0.25, curb, 0, 0, s * 4.05, { cast: false }); B.box(RL, 0.12, 3.4, s > 0 ? walkN : walkS, 0, 0, s * 5.85, { cast: false }); }
+  // 길 끝: 공사 통제 (그 너머로도 거리가 이어져 보이게)
+  for (const ex of [-38.8, 38.8]) { barricade(B, ex, 0, { ry: Math.PI / 2, width: 8.4, label: ex < 0 ? '공사 중 · 통행 금지' : '도로 통제 · 우회하세요' }); for (const s of [-1, 1]) barricade(B, ex, s * 5.85, { ry: Math.PI / 2, width: 3.4, label: '보행 통제' }); }
+  B.group.add(skylineRing('heat', { radius: 110 }));
   streetDetails(B.group, { manholes: [[-22, 1.6], [-6, -1.8], [19, 2.0], [30, -1.5]], drains: [[-34, 3.6], [-14, -3.6], [6, 3.6], [24, -3.6], [36, 3.6]], crosswalks: [{ x: 14, z0: -3.8, z1: 3.8, w: 3 }] });
   const sky = skyDome('heat', { sunDir: V(-0.3, 0.6, 0.5) }); B.group.add(sky); B.updaters.push(sky.userData.update);
   // 건물 (양쪽)
   const blds = ['building_A', 'building_B', 'building_E', 'building_F', 'building_C', 'building_D', 'building_G', 'building_H'];
   const slots = [];
-  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) slots.push([-36 + i * 9, s]);
-  slots.forEach(([x, s], k) => { const name = blds[(k * 3 + (s > 0 ? 1 : 0)) % blds.length]; B.prop(name, x, s * 11.9, { s: 4.2, ry: s > 0 ? Math.PI : 0 }); B.colliders.push([x - 4.3, x + 4.3, s > 0 ? 7.7 : -16, s > 0 ? 16 : -7.7]); });
+  for (let i = -5; i < 14; i++) for (const s of [-1, 1]) slots.push([-36 + i * 9, s]);
+  slots.forEach(([x, s], k) => { const name = blds[((k + 40) * 3 + (s > 0 ? 1 : 0)) % blds.length]; B.prop(name, x, s * 11.9, { s: 4.2, ry: s > 0 ? Math.PI : 0, cast: Math.abs(x) < 45 }); if (Math.abs(x) < 42) B.colliders.push([x - 4.3, x + 4.3, s > 0 ? 7.7 : -16, s > 0 ? 16 : -7.7]); });
+  for (const x of [-60, -48, 48, 60]) { B.cyl(0.13, 0.16, 8.5, M(0x6b5b4b), x, 0.12, -4.5, 8); B.box(1.6, 0.12, 0.12, M(0x3e3e3e), x, 8.0, -4.5); }
   // 토니의 공방 간판 (북쪽 x=-9 건물)
   B.sign([{ t: '고쳐서 다시 씁니다', size: 46 }, { t: '토니 수리점', size: 34, weight: 500, color: '#ffe0b2' }], 3.0, 0.8, -9, 3.6, 7.62, Math.PI, { w: 768, h: 210, bg: '#3e2a1e' });
   B.box(1.2, 0.7, 0.8, wood, -10.4, 0.12, 6.6, { collide: true }); B.prop('Box_B', -10.6, 6.6, { hgt: 0.35, y: 0.82 });
@@ -434,7 +482,7 @@ export async function buildOldTown(opts = {}) {
     poster: V(8, 0, 5.8), volunteer: V(29, 0, -5.4), caster: V(20, 0, -5.8), courier: V(33.6, 0, -4.6), repair: V(-26, 0, -6.0),
     bittyFall: V(4, 0, 1.0), center: V(0, 0, 0),
   });
-  return B.finish({ bounds: [-38, 38, -7.2, 7.2], background: B.bgColor, fog: new THREE.Fog(0xd9c7a8, 30, 110), blackout, portraitBg: new THREE.Color(0x4a3a2c), envIntensity: 0.4, exposure: 0.8 });
+  return B.finish({ bounds: [-38, 38, -7.2, 7.2], background: B.bgColor, fog: new THREE.Fog(0xd9c7a8, 45, 175), blackout, portraitBg: new THREE.Color(0x4a3a2c), envIntensity: 0.4, exposure: 0.8 });
 }
 
 /* ================= 냉각실 ================= */

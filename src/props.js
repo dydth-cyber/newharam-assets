@@ -2,14 +2,14 @@
 import { THREE, ASSET_BASE } from './engine.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-const PACKS = ['proto', 'space', 'city', 'furn', 'rest', 'cars'];
+const PACKS = ['proto', 'space', 'city', 'furn', 'rest', 'cars', 'extra'];
 let loading = null;
 export const PROPS = {};
 export function loadProps() {
   if (!loading) loading = Promise.all(PACKS.map(async p => {
     const g = await new GLTFLoader().loadAsync(`${ASSET_BASE}models/props/${p}.glb`);
     for (const c of [...g.scene.children]) {
-      c.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.envMapIntensity = 0.8; } });
+      c.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.geometry.userData.keep = true; for (const m of [].concat(o.material || [])) { m.envMapIntensity = 0.8; m.userData.keep = true; if (m.map) m.map.userData.keep = true; } } });
       c.position.set(0, 0, 0); c.rotation.set(0, 0, 0);
       PROPS[c.name] = c;
     }
