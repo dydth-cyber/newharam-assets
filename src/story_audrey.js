@@ -5,6 +5,7 @@ import * as UI from './ui.js';
 import { playSortLine } from './mg_sortline.js';
 import { playIntro } from './intro.js';
 import { playGraph } from './mg_graph.js';
+import { playHeatRun } from './mg_heatrun.js';
 import { playMusic, withMusic } from './audio.js';
 import { chapter3, CH3_SCENES } from './story_audrey3.js';
 import { chapter4, CH4_SCENES } from './story_audrey4.js';
@@ -573,6 +574,12 @@ async function ch2Town(d) {
     d.cam({ pos: V(-24, 2.0, 5.6), look: V(-30, 1.2, -0.5) });
     await d.line('bitty', '여기가 옛 주거구역이구나. …공기가 끈적끈적해. 삐릭.', { name: '비티' });
     await d.line('audrey', '외부 온도 38.4도. 수거 목록: 폐가전 열두 점. 순서대로 이동합니다.', { cam: 'close:audrey' });
+    await d.line('bitty', '골목이 좁아서 트럭이 못 들어가! 손수레로 한 바퀴 돌면서 재활용품부터 모으자. 아스팔트 조심해, 삐릭!', { name: '비티', anim: 'wave' });
+    d.hide();
+    const hr = await withMusic('game', () => playHeatRun());
+    s.mg.heatrun = { stars: Math.max(s.mg.heatrun?.stars || 0, hr.stars), score: hr.score };
+    await d.line('audrey', `수거 완료. 체온 정상 범위로 복귀 중. …비티, 당신은 괜찮습니까?`, { cam: 'close:audrey' });
+    await d.line('bitty', '나? 나는… 괜찮아. 아마도. 삐…릭.', { name: '비티' });
     s.flags.ch2_arrived = true; d.save('ch2-town');
   }
   const town = ['c2q1', 'c2q2', 'c2q3', 'c2q4', 'c2q7', 'c2q8', 'c2q10', 'c2q11', 'c2q12', 'c2q13'];
@@ -767,6 +774,7 @@ async function ch2Summary(d) {
     ],
     quests: [
       { label: '주요 퀘스트 · 그래프 조립', value: '★'.repeat(st) + '☆'.repeat(3 - st) },
+      { label: '액션 · 폭염 수거 달리기', value: '★'.repeat(s.mg.heatrun?.stars || 0) + '☆'.repeat(3 - (s.mg.heatrun?.stars || 0)) },
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],

@@ -121,7 +121,8 @@ export class Director {
     this.hide();
     const r = await runQuiz(qid, { npcName });
     const prev = this.state.quiz[qid];
-    this.state.quiz[qid] = { correct: prev?.correct || r.correct, attempts: (prev?.attempts || 0) + r.attempts, done: true };
+    this.state.quiz[qid] = { correct: prev?.correct || r.correct, attempts: (prev?.attempts || 0) + r.attempts, wrong: (prev?.wrong || 0) + (r.wrongs?.length || 0), done: true };
+    if (r.wrongs?.length && this.onWrong) r.wrongs.forEach(w => this.onWrong({ q: qid, at: Date.now(), ans: w.ans, n: w.n, ...r.info }));
     if (r.answerText) this.state.answers[qid] = r.answerText;
     this.save();
     return r;

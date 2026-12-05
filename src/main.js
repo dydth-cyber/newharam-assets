@@ -4,6 +4,11 @@ import * as UI from './ui.js';
 import { Director } from './director.js';
 import { runAudrey } from './story_audrey.js';
 import { playIntro } from './intro.js';
+import { loginPanel, teacherDash } from './account.js';
+import { playHeatRun } from './mg_heatrun.js';
+import { playDodge } from './mg_dodge.js';
+import { playRhythm } from './mg_rhythm.js';
+import { playInterview } from './mg_interview.js';
 
 const B = window.NH_BRIDGE || null; // 구글 시트(Apps Script)에서 실행될 때 주어짐
 const LOCAL_KEY = 'nh-save-v1';
@@ -11,18 +16,25 @@ const blank = () => ({ v: 1, chars: {} });
 const blankChar = () => ({ scene: 'opening', flags: {}, bonds: null, path: {}, quiz: {}, answers: {}, mg: {} });
 
 let profile = { name: '체험 학생', id: null }, saveData = blank();
+let outbox = []; // 아직 시트로 못 보낸 오답 기록
 
 async function loadSave() {
   if (B) return;
   try { saveData = JSON.parse(localStorage.getItem(LOCAL_KEY)) || blank(); } catch { saveData = blank(); }
 }
-let saveTimer = 0;
+let saveTimer = 0, sending = false;
+const obKey = () => 'nh-outbox-' + profile.id;
 function persist() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
+  saveTimer = setTimeout(async () => {
     const json = JSON.stringify(saveData);
-    if (B) B.save(json).catch(() => UI.toast('저장이 잠시 늦어지고 있어요. 인터넷 연결을 확인해 주세요.', 'down', 3500));
-    try { localStorage.setItem(B ? LOCAL_KEY + '-' + profile.id : LOCAL_KEY, json); } catch {}
+    try { localStorage.setItem(profile.id ? LOCAL_KEY + '-' + profile.id : LOCAL_KEY, json); if (profile.id) localStorage.setItem(obKey(), JSON.stringify(outbox)); } catch {}
+    if (!(B && profile.kind === 'student')) return;
+    if (sending) { persist(); return; }
+    sending = true; const n = Math.min(outbox.length, 150);
+    try { await B.call('saveGame', profile.code, profile.no, profile.pw, json, JSON.stringify(outbox.slice(0, n))); outbox.splice(0, n); try { localStorage.setItem(obKey(), JSON.stringify(outbox)); } catch {} }
+    catch { UI.toast('저장이 잠시 늦어지고 있어요. 인터넷 연결을 확인해 주세요.', 'down', 3500); }
+    finally { sending = false; }
   }, 400);
 }
 
@@ -37,26 +49,28 @@ function titleScreen() {
         <small>6학년 전 과목 복습 · 선택형 스토리 게임</small>
         <h1>뉴하람 시</h1>
         <p class="tsub">2070년대, 사람과 휴머노이드가 함께 사는 도시.<br>당신의 선택이 네 사람의 내일을 바꿉니다.</p>
-        ${B ? `<form id="login" autocomplete="off">
-            <label>아이디 <input id="lid" required></label>
-            <label>비밀번호 <input id="lpw" type="password" required></label>
-            <button class="btn" type="submit">로그인</button><p class="lerr" id="lerr"></p></form>`
-          : `<button class="btn" id="guest">체험 모드로 시작</button><p class="tnote">체험 모드의 기록은 이 기기의 브라우저에만 저장돼요.</p>`}
+        <div id="lhost"></div>
         <button class="tlink" id="worldBtn">뉴하람 시는 어떤 곳일까? (세계관 보기)</button>
         <p class="tkeys">${IS_MOBILE ? '왼쪽 조이스틱으로 이동 · 오른쪽 화면을 끌어 시점 돌리기 · [조사] 버튼' : 'WASD·방향키 이동 · Shift 달리기 · 마우스 끌기 시점 · E/스페이스 조사·대사 넘기기'}</p>
       </div>`;
     t.querySelector('#worldBtn').onclick = () => playIntro();
-    if (B) {
-      t.querySelector('#login').onsubmit = async e => {
-        e.preventDefault(); const err = t.querySelector('#lerr'); err.textContent = '확인 중…';
-        try {
-          const r = await B.login(t.querySelector('#lid').value.trim(), t.querySelector('#lpw').value);
-          if (!r.ok) { err.textContent = r.message || '아이디나 비밀번호가 맞지 않아요.'; return; }
-          profile = { name: r.name, id: r.id }; saveData = r.save ? JSON.parse(r.save) : blank();
-          t.remove(); res();
-        } catch (x) { err.textContent = '연결에 실패했어요. 잠시 뒤 다시 해 주세요.'; }
-      };
-    } else t.querySelector('#guest').onclick = () => { UI.sfx('ok'); t.remove(); res(); };
+    loginPanel(t.querySelector('#lhost')).then(async r => {
+      if (r.kind === 'student') {
+        profile = { kind: 'student', id: r.code + '-' + r.no, code: r.code, no: r.no, pw: r.pw, name: r.name };
+        try { saveData = r.save ? JSON.parse(r.save) : blank(); } catch { saveData = blank(); }
+        try { outbox = JSON.parse(localStorage.getItem(obKey()) || '[]'); } catch { outbox = []; }
+        t.remove(); res(); return;
+      }
+      if (r.kind === 'teacher') {
+        t.remove();
+        const go = await teacherDash(r);
+        if (go === 'logout') { res(titleScreen()); return; }
+        profile = { kind: 'guest', name: r.name + ' 선생님', id: null };
+        try { saveData = JSON.parse(localStorage.getItem(LOCAL_KEY)) || blank(); } catch { saveData = blank(); }
+        res(); return;
+      }
+      t.remove(); res();
+    });
   });
 }
 
@@ -115,7 +129,7 @@ async function boot() {
   let engine;
   try { engine = new Engine(canvas); } catch (e) { document.body.innerHTML = '<p class="fatal">이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저(크롬)로 열어 주세요.</p>'; return; }
   UI.mountUI(engine);
-  window.__NH = Object.assign(window.__NH || {}, { engine, UI });
+  window.__NH = Object.assign(window.__NH || {}, { engine, UI, mg: { heatrun: playHeatRun, dodge: playDodge, rhythm: playRhythm, interview: playInterview } });
   await loadSave();
   // 인물 목록 미리 받기 (작음)
   characterInfo().catch(() => {});
@@ -124,6 +138,7 @@ async function boot() {
     const id = await selectScreen();
     const state = saveData.chars[id];
     const d = new Director(engine, state, () => persist());
+    d.onWrong = w => { if (profile.kind === 'student') { outbox.push({ ...w, char: id }); if (outbox.length > 400) outbox.splice(0, outbox.length - 400); } };
     window.__NH.d = d;
     try {
       if (id === 'audrey') await runAudrey(d);

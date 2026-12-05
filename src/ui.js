@@ -61,6 +61,11 @@ export function mountUI(engine) {
     const p = $('#prompt'); if (hs) { p.querySelector('span').textContent = hs.label; p.classList.add('show'); act.classList.add('ready'); } else { p.classList.remove('show'); act.classList.remove('ready'); }
   };
   setupJoystick(); setupCameraDrag();
+  // 전체 화면 버튼 (항상 오른쪽 위)
+  const fs = h('button', 'fsbtn'); fs.id = 'fsBtn'; fs.setAttribute('aria-label', '전체 화면'); fs.title = '전체 화면'; document.body.appendChild(fs);
+  const fsIcon = () => { fs.innerHTML = document.fullscreenElement ? '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; };
+  fsIcon(); document.addEventListener('fullscreenchange', fsIcon); document.addEventListener('webkitfullscreenchange', fsIcon);
+  fs.onclick = toggleFullscreen;
   $('#menuBtn').onclick = openMenu; $('#logBtn').onclick = e => { e.stopPropagation(); openLog(); };
   setExplore(false);
 }
@@ -247,6 +252,26 @@ function drawFlow(el, flow, path) {
   el.innerHTML = svg + '</svg>';
 }
 
+/* ---------- 전체 화면 ---------- */
+export async function toggleFullscreen() {
+  const d = document, el = d.documentElement;
+  try {
+    if (d.fullscreenElement || d.webkitFullscreenElement) { await (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req || d.fullscreenEnabled === false) throw new Error('blocked');
+    await req.call(el, { navigationUI: 'hide' });
+    try { await screen.orientation?.lock?.('landscape'); } catch {}
+  } catch {
+    // 구글 사이트 안에 넣으면 막힐 수 있음 → 새 창으로 열기 안내
+    let url = '';
+    try { if (window.NH_BRIDGE?.call) url = await window.NH_BRIDGE.call('appUrl'); } catch {}
+    const s = openModal(`<h2>전체 화면</h2><p>이 화면 안에서는 전체 화면이 막혀 있어요.</p>
+      ${url ? `<p><b>새 창으로 열기</b>를 누른 뒤, 새 창에서 다시 전체 화면 버튼을 눌러 보세요.</p><div class="mbtns"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">새 창으로 열기</a></div>` : ''}
+      <p class="mhint">노트북은 키보드의 <b>F11</b>, 크롬북은 <b>전체 화면 키(□)</b>를 눌러도 화면을 크게 볼 수 있어요. 휴대폰은 가로로 돌려 주세요.</p>
+      <div class="mbtns"><button class="btn ghost" id="fsClose">닫기</button></div>`, 'small');
+    $('#fsClose', s).onclick = closeModal;
+  }
+}
 /* ---------- 메뉴 ---------- */
 function openMenu() {
   const s = openModal(`
@@ -260,6 +285,7 @@ function openMenu() {
       <label>그래픽 품질
         <select id="qual"><option value="low">가벼움</option><option value="mid">보통</option><option value="high">좋음</option></select></label>
       <p class="mhint">그래픽 품질은 다시 접속하면 적용돼요.</p>
+      <button class="btn ghost" id="fsOpen">전체 화면 켜기·끄기</button>
       <button class="btn ghost" id="logOpen">대화 기록 보기</button>
       <button class="btn" id="mClose">닫기</button>
     </div>`, 'small');
@@ -269,7 +295,7 @@ function openMenu() {
   $('#vsfx', s).oninput = e => { setVolumes({ sfx: +e.target.value }); sfx('ok'); };
   $('#fsz', s).oninput = e => { settings.fontScale = +e.target.value; document.documentElement.style.setProperty('--fs', settings.fontScale); saveSettings(); };
   $('#qual', s).onchange = e => { try { localStorage.setItem('nh-quality', e.target.value); } catch {} };
-  $('#logOpen', s).onclick = openLog; $('#mClose', s).onclick = closeModal;
+  $('#logOpen', s).onclick = openLog; $('#mClose', s).onclick = closeModal; $('#fsOpen', s).onclick = () => { closeModal(); toggleFullscreen(); };
 }
 function openLog() {
   const s = openModal(`<h2>대화 기록</h2><div class="log">${log.slice(-80).map(l => `<p${l.emph ? ' style="color:#ffd98a;font-weight:700"' : ''}>${l.speaker ? `<b>${esc(l.speaker)}</b> ` : ''}${esc(l.text)}</p>`).join('') || '<p>아직 대화가 없어요.</p>'}</div><button class="btn" id="lClose">닫기</button>`, 'small');

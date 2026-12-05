@@ -8,6 +8,7 @@ import { buildFarmHall, buildQCLine, buildArchive } from './maps3.js';
 import * as UI from './ui.js';
 import { playRatio } from './mg_ratio.js';
 import { playMusic, withMusic } from './audio.js';
+import { playDodge } from './mg_dodge.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const COMMON = ['idle', 'walk', 'talk', 'talk2', 'yes', 'no', 'think', 'point', 'look'];
@@ -161,6 +162,12 @@ async function liamIncident(d) {
   A.setFace({ surprised: 0.2 });
   await d.line('audrey', '…어젯밤, 순환센터 철망 너머의 카메라 플래시.', { cam: 'close:audrey' });
   A.setFace({});
+  // 화분 틀이 흔들리며 작은 화분이 떨어지기 시작 → 피하기 게임
+  UI.sfx('impact'); d.cam({ pos: V(-1.6, 1.2, 5.4), look: V(0.6, 3.6, 1.2) });
+  await d.line('audrey', '경고. 상부 구조물 진동. 화분이 떨어집니다—!', { cam: 'close:audrey', emph: true });
+  d.hide();
+  const dg = await withMusic('tension', () => playDodge());
+  s.mg.dodge = { stars: Math.max(s.mg.dodge?.stars || 0, dg.stars), seeds: dg.seeds };
   // 줄이 끊어짐
   d.hide(); playMusic('tension', { fade: 400 });
   UI.sfx('impact');
@@ -504,6 +511,7 @@ async function ch3Summary(d) {
     ],
     quests: [
       { label: '주요 퀘스트 · 부품 추적', value: '★'.repeat(st) + '☆'.repeat(3 - st) },
+      { label: '액션 · 흔들리는 온실', value: '★'.repeat(s.mg.dodge?.stars || 0) + '☆'.repeat(3 - (s.mg.dodge?.stars || 0)) },
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],

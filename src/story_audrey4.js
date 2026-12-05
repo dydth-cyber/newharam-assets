@@ -8,6 +8,7 @@ import * as UI from './ui.js';
 import { playInterview } from './mg_interview.js';
 import { starApp, SNAME } from './starapp.js';
 import { playMusic, withMusic } from './audio.js';
+import { playRhythm } from './mg_rhythm.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const COMMON = ['idle', 'walk', 'talk', 'talk2', 'yes', 'no', 'think', 'point', 'look'];
@@ -248,13 +249,21 @@ async function ch4Shop(d) {
   await UI.fade(false, 900);
   await UI.caption('토니 수리점. 셔터가 내려가고, 작업등 하나만 켜졌다.', 2200);
   await d.narr('(작업대 위에 뚜껑이 열린 라디오들, 납땜 냄새. 벽에는 공구가 빽빽하다.)');
-  if (s.flags.radio_saved || s.flags.radio_tony_kept) {
-    d.cam({ pos: V(3.2, 1.5, 0.4), look: V(4.4, 1.3, 1.2) });
-    await d.narr('(선반에 낯익은 라디오가 놓여 있다. 순환센터 폐가전 코너에서 수리 대기로 옮겨 두었던 그 라디오.)');
+  const oldRadio = s.flags.radio_saved || s.flags.radio_tony_kept;
+  if (oldRadio) {
+    d.cam({ pos: V(3.2, 1.5, 0.4), look: V(-2.4, 1.1, -3.2) });
+    await d.narr('(작업대 위에 낯익은 라디오가 놓여 있다. 순환센터 폐가전 코너에서 수리 대기로 옮겨 두었던 그 라디오.)');
     await d.line('audrey', '그 라디오. 다시 소리가 납니까?', { cam: 'close:audrey' });
-    await d.line('tony', '…켜 보면 알지.', { cam: 'close:tony' }); UI.sfx('tick');
-    await d.narr('(지직거리는 잡음 사이로 옛 노래가 흘러나왔다.)'); s.flags.radio_played = true;
   }
+  await d.line('tony', '…들어왔으면 손이라도 보태. 진공관은 갈았는데, 다이얼을 박자 맞춰 돌려야 잡음이 걷혀.', { cam: 'close:tony', anim: 'talk' });
+  await d.line('tony', '로봇 손이 그런 건 정확하겠지.', { anim: 'think' });
+  d.hide();
+  const rr = await withMusic(null, () => playRhythm());
+  s.mg.rhythm = { stars: Math.max(s.mg.rhythm?.stars || 0, rr.stars), accuracy: rr.accuracy };
+  d.cam({ pos: V(1.8, 1.6, 2.6), look: V(-2.4, 1.0, -3.0) });
+  await d.narr('(지직거리는 잡음 사이로 옛 노래가 흘러나왔다.)'); s.flags.radio_played = true;
+  playMusic('memory', { fade: 1500 });
+  await d.line('tony', rr.stars >= 2 ? '…제법이네. 엘라가 좋아하던 노래야.' : '…그래도 들리긴 하네. 엘라가 좋아하던 노래야.', { cam: 'close:tony', anim: 'sad' });
   d.faceEach('tony', 'audrey'); T.play('idle');
   await d.line('tony', '물어보고 다녔다며. 9년 전 일을. 왜?', { cam: 'ots:audrey:tony', anim: 'argue' });
   await d.line('audrey', '…설명하기 전에, 확인할 것이 있습니다.', { cam: 'close:audrey' });
@@ -412,6 +421,7 @@ async function ch4Summary(d) {
     ],
     quests: [
       { label: '주요 퀘스트 · 마음을 여는 면담', value: '★'.repeat(st) + '☆'.repeat(3 - st) },
+      { label: '액션 · 라디오 리듬 수리', value: '★'.repeat(s.mg.rhythm?.stars || 0) + '☆'.repeat(3 - (s.mg.rhythm?.stars || 0)) },
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],

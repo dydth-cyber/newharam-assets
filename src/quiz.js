@@ -3,6 +3,13 @@ import { feature } from 'topojson-client';
 import { geoNaturalEarth1, geoPath, geoGraticule10 } from 'd3-geo';
 import world from 'world-atlas/countries-110m.json';
 import { openModal, closeModal, esc, sfx, $ } from './ui.js';
+// 분수를 교과서처럼 세로로: "2과 1/4" → 2 와 세로 분수, "3/4" → 세로 분수
+const vf = (n, d) => `<span class="vf"><span>${n}</span><span>${d}</span></span>`;
+export function fx(text) {
+  return esc(String(text ?? ''))
+    .replace(/(\d+)\s*과\s*(\d+)\/(\d+)/g, (_, w, n, d) => `<span class="mixed">${w}${vf(n, d)}</span>`)
+    .replace(/(^|[^\d\/.])(\d+)\/(\d+)(?![\d\/])/g, (_, p, n, d) => `${p}${vf(n, d)}`);
+}
 import { foldViewer, makePrism, makePyramid } from './net3d.js';
 
 /* ---------- 전개도 그림 (SVG) ---------- */
@@ -141,6 +148,17 @@ Object.assign(QUESTIONS, {
   c4q14: { unit: '과학 6-2-2 지구와 달의 운동', type: 'mc', npc: '별을 보는 아이', ask: '', options: [], answer: 0, hint: '지구는 일 년에 한 바퀴 태양 둘레를 돌아. 밤에 바라보는 쪽 하늘이 달라지겠지?', explain: '지구가 태양 둘레를 일 년에 한 바퀴 공전해서, 계절마다 밤하늘에 보이는 별자리가 달라져요.' },
 });
 window.__NH = Object.assign(window.__NH || {}, { QUESTIONS, prep: (id) => prepareQuestion(QUESTIONS[id], id) });
+/* ---------- 정답을 글자로 (선생님 오답 기록용) ---------- */
+function rightText(q) {
+  try {
+    if (q.type === 'mc') return q.options[q.answer];
+    if (q.type === 'net') return `${q.answer + 1}번 그림`;
+    if (q.type === 'short') return (q.fields.length === 1 ? String(q.fields[0][1]) : q.fields.map(f => `${f[0]} ${f[1]}`).join(', ')) + (q.unitLabel ? ' ' + q.unitLabel : '');
+    if (q.type === 'order') return q.items.join(' → ');
+    if (q.type === 'classify') return q.items.map(([t, c]) => `${t}: ${q.cats[c]}`).join(' / ');
+  } catch {}
+  return String(q.explain || '').slice(0, 300);
+}
 /* ---------- 실행기 ---------- */
 // 결과: { correct: 처음에 맞혔는지, attempts, answerText? }
 export function runQuiz(id, { npcName } = {}) {
@@ -151,7 +169,7 @@ export function runQuiz(id, { npcName } = {}) {
     const sheet = openModal(`
       <div class="qhead"><span class="qunit">${esc(q.unit)}</span></div>
       ${q.passage ? `<blockquote class="passage">${esc(q.passage)}</blockquote>` : ''}
-      <p class="qask"><b>${esc(npc)}</b> ${esc(q.ask || '')}</p>
+      <p class="qask"><b>${esc(npc)}</b> ${fx(q.ask || '')}</p>
       <div class="qbody" id="qbody"></div>
       <div class="qhint" id="qhint"></div>
       <div class="qfoot"><button class="btn" id="qOk" disabled>확인</button></div>`, 'quiz');
@@ -160,12 +178,12 @@ export function runQuiz(id, { npcName } = {}) {
     const ready = v => { ok.disabled = !v; };
     const finish = (correct) => {
       viewer?.dispose?.();
-      closeModal(); resolve({ correct, attempts, answerText: state.answerText });
+      closeModal(); resolve({ correct, attempts, answerText: state.answerText, wrongs: state.wrongs || [], info: { ask: q.ask || '', unit: q.unit || '', right: rightText(q) } });
     };
     const showExplain = (good) => {
       sfx(good ? 'good' : 'bad');
       hint.className = 'qhint show ' + (good ? 'good' : 'reveal');
-      hint.innerHTML = `${good ? '<b>정답!</b> ' : '<b>정답을 확인해요.</b> '}${esc(q.explain || '')}`;
+      hint.innerHTML = `${good ? '<b>정답!</b> ' : '<b>정답을 확인해요.</b> '}${fx(q.explain || '')}`;
       ok.textContent = '계속'; ok.disabled = false; ok.onclick = () => finish(attempts === 1 && good);
       sheet.querySelectorAll('button.opt,input,.ctry,.mk').forEach(x => x.disabled = true);
       if (q.fold && good) { const box = $('#fold', sheet); if (box && !viewer) { box.classList.add('show'); viewer = foldViewer(box, q.fold[0] === 'prism' ? makePrism(q.fold[1]) : makePyramid(q.fold[1])); } }
@@ -173,12 +191,26 @@ export function runQuiz(id, { npcName } = {}) {
     const wrong = () => {
       sfx('bad'); sheet.classList.remove('shake'); void sheet.offsetWidth; sheet.classList.add('shake');
       if (attempts >= 3) return showExplain(false);
-      hint.className = 'qhint show'; hint.innerHTML = `<b>${esc(npc)}</b> ${esc(q.hint || '다시 생각해 볼까?')}`;
+      hint.className = 'qhint show'; hint.innerHTML = `<b>${esc(npc)}</b> ${fx(q.hint || '다시 생각해 볼까?')}`;
     };
-    const check = (good) => { attempts++; good ? showExplain(true) : wrong(); };
+    // 오답 기록용: 학생이 고른 답을 글자로
+    const txt = el => { const c = el.cloneNode(true); c.querySelectorAll('.vf').forEach(v => { v.textContent = ` ${v.children[0]?.textContent}/${v.children[1]?.textContent} `; }); c.querySelectorAll('.k,.n').forEach(k => k.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+    const snap = () => {
+      try {
+        const sel = [...body.querySelectorAll('.opt.sel, .netopt.sel')];
+        if (sel.length) return sel.map(b => b.classList.contains('netopt') ? `${[...b.parentNode.children].indexOf(b) + 1}번 그림` : txt(b)).join(' / ');
+        const ins = [...body.querySelectorAll('input')]; if (ins.length) return ins.map(i => i.value.trim() || '(빈칸)').join(', ');
+        const ord = [...body.querySelectorAll('ol.order li')]; if (ord.length) return ord.map(txt).join(' → ');
+        const rows = [...body.querySelectorAll('.crow')]; if (rows.length) return rows.map(r => { const b = r.querySelector('.cbtn.sel'); return `${txt(r.querySelector('.ct'))}: ${b ? txt(b) : '-'}`; }).join(' / ');
+        const segs = [...body.querySelectorAll('.tseg.sel, .mk.sel')]; if (segs.length) return segs.map(txt).join(' / ');
+        return txt(body).slice(0, 200);
+      } catch { return ''; }
+    };
+    state.wrongs = [];
+    const check = (good) => { attempts++; if (!good) state.wrongs.push({ ans: snap(), n: attempts }); good ? showExplain(true) : wrong(); };
 
     // 형식별 화면
-    const mcBlock = (opts, onPick) => { const wrap = document.createElement('div'); wrap.className = 'opts'; opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'opt'; b.innerHTML = `<span class="k">${'①②③④⑤'[i]}</span><span>${esc(o)}</span>`; b.onclick = () => { wrap.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); onPick(i); }; wrap.appendChild(b); }); return wrap; };
+    const mcBlock = (opts, onPick) => { const wrap = document.createElement('div'); wrap.className = 'opts'; opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'opt'; b.innerHTML = `<span class="k">${'①②③④⑤'[i]}</span><span>${fx(o)}</span>`; b.onclick = () => { wrap.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); onPick(i); }; wrap.appendChild(b); }); return wrap; };
     if (q.figure) { const f = document.createElement('div'); f.className = 'figwrap'; f.innerHTML = q.figure(); queueMicrotask(() => body.prepend(f)); }
     if (q.type === 'mc') { body.appendChild(mcBlock(q.options, i => { state.pick = i; ready(true); })); ok.onclick = () => check(state.pick === q.answer); }
     else if (q.type === 'mc2') {
@@ -211,7 +243,7 @@ export function runQuiz(id, { npcName } = {}) {
     }
     else if (q.type === 'order') {
       state.order = q.start.slice(); let sel = -1;
-      const draw = () => { body.innerHTML = `<ol class="order">${state.order.map((it, i) => `<li data-i="${i}" class="${sel === i ? 'sel' : ''}"><span class="n">${i + 1}</span>${esc(q.items[it])}</li>`).join('')}</ol>`; body.querySelectorAll('li').forEach(li => li.onclick = () => { const i = +li.dataset.i; if (sel < 0) sel = i; else { [state.order[sel], state.order[i]] = [state.order[i], state.order[sel]]; sel = -1; sfx('tick'); } draw(); }); };
+      const draw = () => { body.innerHTML = `<ol class="order">${state.order.map((it, i) => `<li data-i="${i}" class="${sel === i ? 'sel' : ''}"><span class="n">${i + 1}</span>${fx(q.items[it])}</li>`).join('')}</ol>`; body.querySelectorAll('li').forEach(li => li.onclick = () => { const i = +li.dataset.i; if (sel < 0) sel = i; else { [state.order[sel], state.order[i]] = [state.order[i], state.order[sel]]; sel = -1; sfx('tick'); } draw(); }); };
       draw(); ready(true); ok.onclick = () => check(state.order.every((v, i) => v === i));
     }
     else if (q.type === 'net') {
@@ -271,7 +303,7 @@ export function runQuiz(id, { npcName } = {}) {
       drawPart();
       ok.onclick = () => {
         const p = parts[k]; const good = p.answer.includes(state.pick);
-        if (!good) { attempts++; if (attempts >= 3 && k === parts.length - 1) return showExplain(false); sfx('bad'); sheet.classList.remove('shake'); void sheet.offsetWidth; sheet.classList.add('shake'); hint.className = 'qhint show'; hint.innerHTML = `<b>${esc(npc)}</b> ${esc(p.hint)}`; return; }
+        if (!good) { attempts++; state.wrongs.push({ ans: snap(), n: attempts }); if (attempts >= 3 && k === parts.length - 1) return showExplain(false); sfx('bad'); sheet.classList.remove('shake'); void sheet.offsetWidth; sheet.classList.add('shake'); hint.className = 'qhint show'; hint.innerHTML = `<b>${esc(npc)}</b> ${esc(p.hint)}`; return; }
         if (k < parts.length - 1) { k++; sfx('ok'); hint.className = 'qhint'; drawPart(); return; }
         attempts++; showExplain(true);
       };
