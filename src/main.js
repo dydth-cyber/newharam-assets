@@ -26,7 +26,9 @@ function persist() {
   }, 400);
 }
 
+import { playMusic } from './audio.js';
 function titleScreen() {
+  playMusic('theme');
   return new Promise(res => {
     const t = UI.h('div', 'title'); document.body.appendChild(t);
     t.innerHTML = `

@@ -1,5 +1,6 @@
 // 화면 위 인터페이스: 대화창, 선택지, 알림, 조이스틱, 결산, 메뉴
 import { input, IS_MOBILE, QUALITY } from './engine.js';
+import { playSfx, playMusic, currentMusic, duckMusic, audioSettings, setVolumes } from './audio.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -14,9 +15,11 @@ document.documentElement.style.setProperty('--fs', settings.fontScale);
 /* ---------- 효과음 (작은 합성음) ---------- */
 let actx = null;
 export function sfx(type) {
+  if (playSfx(type)) return;
+  if (audioSettings.sfx <= 0) return;
   try {
     actx ||= new (window.AudioContext || window.webkitAudioContext)();
-    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination);
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination); g.gain.value *= audioSettings.sfx;
     const P = { tick: [880, 0.03, 'square', 0.03], ok: [660, 0.18, 'triangle', 0.12], good: [523, 0.35, 'triangle', 0.14], bad: [180, 0.25, 'sawtooth', 0.08], choice: [440, 0.12, 'sine', 0.1], up: [700, 0.25, 'sine', 0.1], down: [300, 0.3, 'sine', 0.1], whoosh: [220, 0.2, 'sine', 0.06] }[type] || [440, 0.1, 'sine', 0.05];
     o.type = P[2]; o.frequency.setValueAtTime(P[0], t);
     if (type === 'good') { o.frequency.setValueAtTime(523, t); o.frequency.setValueAtTime(659, t + 0.1); o.frequency.setValueAtTime(784, t + 0.2); }
@@ -110,7 +113,9 @@ function onAdvance(e) {
 addEventListener('pointerdown', onAdvance); addEventListener('keydown', onAdvance);
 export function waitTap() { return new Promise(r => { advanceFn = () => { advanceFn = null; r(); }; }); }
 
+let sayId = 0, saying = false;
 export async function say(speaker, text, { actor = null } = {}) {
+  const myId = ++sayId; saying = true; duckMusic(true);
   const dlg = $('#dlg'), tx = $('#dtext'), nm = $('#dname'), nx = $('#dnext');
   ui.root.classList.add('talking');
   dlg.classList.add('show'); dlg.classList.toggle('noname', !speaker); dlg.classList.toggle('noface', !actor);
@@ -128,19 +133,22 @@ export async function say(speaker, text, { actor = null } = {}) {
   for (let i = 1; i <= text.length && !skip; i++) { tx.textContent = text.slice(0, i); if (i % 3 === 0) sfx('tick'); await wait(1000 / settings.textSpeed); }
   tx.textContent = text; nx.classList.add('show');
   await waitTap(); sfx('whoosh');
+  saying = false;
+  // 다음 대사가 곧바로 이어지지 않으면 대화창을 닫음 (마지막 말이 남아 있지 않게)
+  setTimeout(() => { if (sayId === myId && !saying) hideDialog(); }, 220);
 }
-export function hideDialog() { $('#dlg').classList.remove('show'); ui.root.classList.remove('talking'); ui.engine.portrait = null; }
+export function hideDialog() { duckMusic(false); $('#dlg').classList.remove('show'); ui.root.classList.remove('talking'); ui.engine.portrait = null; }
 export async function caption(text, ms = 0) {
   hideDialog(); const c = $('#caption'); c.textContent = text; c.classList.add('show');
   if (ms) await wait(ms); else { await wait(400); await waitTap(); }
   c.classList.remove('show'); await wait(300);
 }
 export async function titleCard(big, small = '', ms = 2600) {
-  hideDialog(); const c = $('#card'); c.innerHTML = `<small>${esc(small)}</small><h1>${esc(big)}</h1>`; c.classList.add('show'); sfx('good');
+  hideDialog(); const c = $('#card'); c.innerHTML = `<small>${esc(small)}</small><h1>${esc(big)}</h1>`; c.classList.add('show'); sfx('title');
   await wait(ms); c.classList.remove('show'); await wait(500);
 }
 export async function fade(on, ms = 600) { const f = $('#fade'); f.style.transition = `opacity ${ms}ms`; f.classList.toggle('show', on); await wait(ms); }
-export async function glitch(ms = 300) { document.body.classList.add('glitch'); await wait(ms); document.body.classList.remove('glitch'); }
+export async function glitch(ms = 300) { sfx('glitch'); document.body.classList.add('glitch'); await wait(ms); document.body.classList.remove('glitch'); }
 
 /* ---------- 선택지 ---------- */
 export function choose(q, options, { timer = 0, timeoutIndex = -1 } = {}) {
@@ -177,6 +185,7 @@ export function closeModal() { const m = $('#modal'); m.className = 'modal'; m.i
 
 /* ---------- 결산 화면 ---------- */
 export function chapterSummary({ title, bonds, quests, flow, path, next }) {
+  playMusic('theme');
   return new Promise(res => {
     const bondRows = bonds.map(b => `
       <div class="brow ${b.locked ? 'locked' : ''}">
@@ -231,6 +240,9 @@ function openMenu() {
     <div class="menu">
       <label>글자 속도 <input type="range" id="spd" min="12" max="80" value="${settings.textSpeed}"></label>
       <label>글자 크기 <input type="range" id="fsz" min="0.9" max="1.3" step="0.05" value="${settings.fontScale}"></label>
+      <label>배경 음악 <input type="range" id="vbgm" min="0" max="1" step="0.05" value="${audioSettings.bgm}"></label>
+      <label>효과음 <input type="range" id="vsfx" min="0" max="1" step="0.05" value="${audioSettings.sfx}"></label>
+      <p class="credit">음악: 「뉴하람 시」를 위해 새로 작곡 · 효과음: Kenney (CC0)</p>
       <label>그래픽 품질
         <select id="qual"><option value="low">가벼움</option><option value="mid">보통</option><option value="high">좋음</option></select></label>
       <p class="mhint">그래픽 품질은 다시 접속하면 적용돼요.</p>
@@ -239,6 +251,8 @@ function openMenu() {
     </div>`, 'small');
   $('#qual', s).value = QUALITY.level;
   $('#spd', s).oninput = e => { settings.textSpeed = +e.target.value; saveSettings(); };
+  $('#vbgm', s).oninput = e => setVolumes({ bgm: +e.target.value });
+  $('#vsfx', s).oninput = e => { setVolumes({ sfx: +e.target.value }); sfx('ok'); };
   $('#fsz', s).oninput = e => { settings.fontScale = +e.target.value; document.documentElement.style.setProperty('--fs', settings.fontScale); saveSettings(); };
   $('#qual', s).onchange = e => { try { localStorage.setItem('nh-quality', e.target.value); } catch {} };
   $('#logOpen', s).onclick = openLog; $('#mClose', s).onclick = closeModal;
@@ -261,7 +275,11 @@ export function loadingProgress(loaded, total) {
 }
 
 /* ---------- 기억 조각 (글리치 회상) ---------- */
-export function memoryFlash(frags, { ms = 2300 } = {}) {
+export async function memoryFlash(frags, opts = {}) {
+  const before = currentMusic(); playMusic('memory', { fade: 600 });
+  const r = await memoryFlash0(frags, opts); if (before && before !== 'memory') playMusic(before, { fade: 2500 }); return r;
+}
+function memoryFlash0(frags, { ms = 2300 } = {}) {
   return new Promise(res => {
     const el = h('div', 'memory'); document.body.appendChild(el);
     el.innerHTML = `<svg class="mart" viewBox="0 0 1100 600" preserveAspectRatio="xMidYMid slice"></svg><div class="mtext"></div><div class="mscan"></div>`;

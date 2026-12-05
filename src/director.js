@@ -1,6 +1,7 @@
 // 연출가: 인물 배치, 카메라 컷, 대사, 선택, 유대, 저장
 import { THREE, loadCharacter, loadRobot, progress, releaseCharacters } from './engine.js';
 import * as UI from './ui.js';
+import { playMusic } from './audio.js';
 import { runQuiz } from './quiz.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -23,7 +24,8 @@ export class Director {
     this.E.clearActors();
     const keep = new Set(Object.entries(cast).filter(([, sp]) => !sp.robot).map(([id, sp]) => sp.model || id)); keep.add('audrey');
     await releaseCharacters(keep);
-    const map = await builder(); this.E.setMap(map); this.cast = {}; this.markers = [];
+    const map = await builder();
+    if (map.music !== undefined) playMusic(map.music); this.E.setMap(map); this.cast = {}; this.markers = [];
     for (const [id, spec] of Object.entries(cast)) {
       const actor = spec.robot ? await loadRobot(spec.robot, spec.name, spec.tint) : await loadCharacter(spec.model || id);
       actor.displayName = spec.name || actor.name;

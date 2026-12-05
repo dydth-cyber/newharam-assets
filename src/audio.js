@@ -1,0 +1,78 @@
+// 소리: 효과음(Kenney CC0) + 배경 음악(이 게임을 위해 새로 작곡한 곡)
+import { ASSET_BASE } from './engine.js';
+
+const S = (() => { try { return JSON.parse(localStorage.getItem('nh-audio') || '{}'); } catch { return {}; } })();
+S.bgm ??= 0.5; S.sfx ??= 0.7;
+const saveS = () => { try { localStorage.setItem('nh-audio', JSON.stringify(S)); } catch {} };
+export const audioSettings = S;
+
+let ctx = null, sfxGain = null;
+const buffers = new Map(), loading = new Map();
+const SFX_FILES = ['tick', 'ok', 'good', 'bad', 'choice', 'up', 'down', 'whoosh', 'glitch', 'open', 'title', 'win', 'door', 'impact', 'spark', 'step_c1', 'step_c2', 'step_c3', 'step_c4', 'step_g1', 'step_g2', 'step_g3', 'step_g4'];
+const VOL = { tick: 0.25, whoosh: 0.35, step_c1: 0.35, step_c2: 0.35, step_c3: 0.35, step_c4: 0.35, step_g1: 0.3, step_g2: 0.3, step_g3: 0.3, step_g4: 0.3, title: 0.6, glitch: 0.6 };
+
+function ensureCtx() {
+  if (ctx) return ctx;
+  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); sfxGain = ctx.createGain(); sfxGain.gain.value = S.sfx; sfxGain.connect(ctx.destination); } catch { ctx = null; }
+  return ctx;
+}
+function load(name) {
+  if (buffers.has(name) || loading.has(name) || !ensureCtx()) return;
+  loading.set(name, fetch(`${ASSET_BASE}audio/sfx/${name}.ogg`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { buffers.set(name, buf); }).catch(() => {}));
+}
+// 사용자가 처음 화면을 누를 때 소리를 켬 (브라우저 규칙)
+export function unlockAudio() {
+  if (!ensureCtx()) return;
+  if (ctx.state === 'suspended') ctx.resume();
+  SFX_FILES.forEach(load);
+  if (pendingMusic) { const m = pendingMusic; pendingMusic = null; playMusic(m); }
+}
+addEventListener('pointerdown', unlockAudio, { passive: true }); addEventListener('keydown', unlockAudio);
+
+let lastTick = 0;
+export function playSfx(name, { vol = 1, rate = 1 } = {}) {
+  if (!ensureCtx() || S.sfx <= 0) return false;
+  if (name === 'tick') { const now = performance.now(); if (now - lastTick < 55) return true; lastTick = now; }
+  const buf = buffers.get(name); if (!buf) { load(name); return false; }
+  const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate * (0.97 + Math.random() * 0.06);
+  const g = ctx.createGain(); g.gain.value = (VOL[name] ?? 0.55) * vol; src.connect(g); g.connect(sfxGain); src.start();
+  return true;
+}
+let stepK = 0;
+export function footstep(surface = 'c') { stepK = (stepK + 1 + (Math.random() * 2 | 0)) % 4; playSfx(`step_${surface === 'grass' ? 'g' : 'c'}${stepK + 1}`, { vol: 0.8 }); }
+
+/* ---------- 배경 음악 (두 곡을 겹쳐 부드럽게 바꿈) ---------- */
+export const TRACKS = { theme: '불빛의 약속', day: '순환하는 도시', tension: '들켜버린 마음', memory: '기억의 조각', game: '작업 라인' };
+const players = [new Audio(), new Audio()]; players.forEach(a => { a.loop = true; a.preload = 'auto'; a.volume = 0; });
+let cur = -1, curName = null, pendingMusic = null, fadeRaf = 0, duck = 1;
+export function playMusic(name, { fade = 1600 } = {}) {
+  if (name === curName) return;
+  if (!ctx || ctx.state !== 'running') { pendingMusic = name; curName = null; }
+  const prev = cur >= 0 ? players[cur] : null;
+  if (!name) { curName = null; fadeTo(prev, null, fade); return; }
+  curName = name; cur = (cur + 1) % 2; const next = players[cur];
+  next.src = `${ASSET_BASE}audio/music/${name}.ogg`; next.currentTime = 0; next.volume = 0;
+  next.play().catch(() => { pendingMusic = name; curName = null; });
+  fadeTo(prev, next, fade);
+}
+function fadeTo(out, inn, ms) {
+  cancelAnimationFrame(fadeRaf); const t0 = performance.now(); const v0 = out ? out.volume : 0;
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    if (out) out.volume = Math.max(0, v0 * (1 - k));
+    if (inn) inn.volume = Math.min(1, S.bgm * duck * k);
+    if (k < 1) fadeRaf = requestAnimationFrame(step); else if (out) out.pause();
+  };
+  step();
+}
+export function currentMusic() { return curName; }
+// 대화·문제 풀이 때 음악을 살짝 줄이기
+export function duckMusic(on) { duck = on ? 0.55 : 1; if (cur >= 0 && curName) players[cur].volume = S.bgm * duck; }
+export function setVolumes({ bgm, sfx }) {
+  if (bgm != null) { S.bgm = bgm; if (cur >= 0 && curName) players[cur].volume = bgm * duck; }
+  if (sfx != null) { S.sfx = sfx; if (sfxGain) sfxGain.gain.value = sfx; }
+  saveS();
+}
+// 다른 탭으로 가면 음악 멈춤
+document.addEventListener('visibilitychange', () => { if (cur < 0 || !curName) return; if (document.hidden) players[cur].pause(); else players[cur].play().catch(() => {}); });
+export async function withMusic(name, fn) { const prev = curName; playMusic(name, { fade: 800 }); try { return await fn(); } finally { if (prev) playMusic(prev, { fade: 1500 }); } }

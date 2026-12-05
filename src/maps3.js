@@ -2,6 +2,7 @@
 import { THREE, QUALITY } from './engine.js';
 import { loadProps } from './props.js';
 import { Builder, M, TEX, canvasTex, textTexture } from './maps.js';
+import { riverDiorama, coastDiorama, mountainDiorama } from './diorama.js';
 import { skyDome, roadMaterials, pavingMaterial, nexusTruck, skylineRing, barricade, car } from './street.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -98,28 +99,20 @@ export async function buildFarmHall() {
 
   // ----- 세계 지형관 (모형) -----
   const table = (x, z, w, d) => { B.box(w + 0.3, 0.8, d + 0.3, M(0x3b2f28, { roughness: 0.6 }), x, 0, z, { collide: true }); };
-  // 하천 모형
+  // 하천 모형 (높이 지도로 깎은 땅)
   table(6, -7, 5, 3.4);
-  { const g = new THREE.Group(); const land = new THREE.Mesh(new THREE.BoxGeometry(5, 0.12, 3.4), M(0x8fbf6a, { roughness: 0.9 })); g.add(land);
-    const pts = []; for (let i = 0; i <= 20; i++) { const t = i / 20; pts.push(new THREE.Vector3(-2.5 + t * 5, 0.07, Math.sin(t * Math.PI * 2.2) * 0.8)); }
-    const curve = new THREE.CatmullRomCurve3(pts); const river = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.18, 6, false), M(0x3d8fd1, { roughness: 0.15 })); river.scale.y = 0.25; g.add(river);
-    for (let i = 0; i < 14; i++) { const x = rnd(-2.2, 2.2), z = rnd(-1.5, 1.5); const rz = Math.sin(((x + 2.5) / 5) * Math.PI * 2.2) * 0.8; if (Math.abs(z - rz) < 0.4) continue; if (i % 3 === 0) { const hm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.12), M(0xf1e3c8)); hm.position.set(x, 0.12, z); g.add(hm); const rf = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.08, 4), M(0xb5533c)); rf.position.set(x, 0.22, z); rf.rotation.y = Math.PI / 4; g.add(rf); } else { const fd = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.02, 0.3), M(i % 2 ? 0xc9d66a : 0x9ccc65)); fd.position.set(x, 0.07, z); g.add(fd); } }
-    g.position.set(6, 0.86, -7); B.group.add(g); }
-  B.sign([{ t: '하천 주변의 모습', size: 48 }], 2.4, 0.5, 6, 2.6, -9.0, 0, { w: 640, h: 130, bg: '#14324a' });
-  // 해안 모형 (갯벌 | 모래 해안)
+  { const g = riverDiorama(5, 3.4); g.position.set(6, 0.92, -7); B.group.add(g); B.updaters.push(g.userData.update); }
+  B.sign([{ t: '하천 주변의 모습', size: 64, color: '#ffffff' }], 3.4, 0.62, 6, 3.1, -9.2, 0, { w: 900, h: 165, bg: '#1565c0' });
+  B.sign([{ t: '하천', size: 70, color: '#1565c0' }], 1.4, 0.42, 6, 0.55, -5.13, 0, { w: 420, h: 128, bg: '#f5f1e6' });
+  // 해안 모형
   table(13, -7, 5, 3.4);
-  { const g = new THREE.Group(); const sea = new THREE.Mesh(new THREE.BoxGeometry(5, 0.08, 1.2), M(0x3b8ec4, { roughness: 0.1 })); sea.position.z = -1.1; g.add(sea);
-    const mud = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.1, 2.2), M(0x6b5a45, { roughness: 0.95 })); mud.position.set(-1.25, 0.01, 0.6); g.add(mud);
-    const sand = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.1, 2.2), M(0xe8d5a3, { roughness: 0.95 })); sand.position.set(1.25, 0.01, 0.6); g.add(sand);
-    for (let i = 0; i < 12; i++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.18, 4), M(0x3a2b1f)); st.position.set(-2.2 + (i % 6) * 0.35, 0.12, -0.1 + Math.floor(i / 6) * 0.5); g.add(st); }
-    for (let i = 0; i < 4; i++) { const u = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.08, 8), M([0xff7043, 0x42a5f5, 0xffee58, 0x66bb6a][i])); u.position.set(0.5 + i * 0.5, 0.28, 0.7 + (i % 2) * 0.5); g.add(u); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.24, 4), M(0xffffff)); pole.position.set(0.5 + i * 0.5, 0.16, 0.7 + (i % 2) * 0.5); g.add(pole); }
-    g.position.set(13, 0.86, -7); B.group.add(g); }
-  B.sign([{ t: '갯벌', size: 44 }], 1.0, 0.34, 11.75, 2.2, -5.1, Math.PI, { w: 300, h: 100, bg: '#3e2f22' });
-  B.sign([{ t: '모래 해안', size: 44 }], 1.2, 0.34, 14.25, 2.2, -5.1, Math.PI, { w: 360, h: 100, bg: '#6b5427' });
-  B.sign([{ t: '해안의 모습', size: 48 }], 2.4, 0.5, 13, 2.6, -9.0, 0, { w: 640, h: 130, bg: '#14324a' });
-  // 산지 모형 (장식)
+  { const g = coastDiorama(5, 3.4); g.position.set(13, 0.92, -7); B.group.add(g); B.updaters.push(g.userData.update); }
+  B.sign([{ t: '해안의 모습 · 갯벌과 모래 해안', size: 58, color: '#ffffff' }], 3.8, 0.62, 13, 3.1, -9.2, 0, { w: 1100, h: 165, bg: '#00695c' });
+  B.sign([{ t: '해안', size: 70, color: '#00695c' }], 1.4, 0.42, 13, 0.55, -5.13, 0, { w: 420, h: 128, bg: '#f5f1e6' });
+  // 산지 모형
   table(10, 1.5, 3, 2.4);
-  { const g = new THREE.Group(); for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(rnd(0.4, 0.7), rnd(0.6, 1.1), 7), M(0x7d8f6a, { flatShading: true })); m.position.set(rnd(-1.1, 1.1), 0.3, rnd(-0.8, 0.8)); g.add(m); const cap = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.2, 7), M(0xffffff)); cap.position.set(m.position.x, m.geometry.parameters.height + 0.15 - 0.1, m.position.z); g.add(cap); } g.position.set(10, 0.86, 1.5); B.group.add(g); }
+  { const g = mountainDiorama(3, 2.4); g.position.set(10, 0.92, 1.5); B.group.add(g); }
+  B.sign([{ t: '산지', size: 70, color: '#5d4037' }], 1.2, 0.42, 10, 0.55, 2.83, 0, { w: 420, h: 128, bg: '#f5f1e6' });
 
   // ----- 미디어 체험 코너 -----
   B.box(3.4, 2.2, 0.15, M(0x1b2633), 6, 0, 6.6, { collide: true });
@@ -167,7 +160,7 @@ export async function buildFarmHall() {
     broadcast: V(-1, 0, -3.2), senior: V(6, 0, 5.4), olivia: V(0.2, 0, 1.6), riam: V(2.2, 0, 2.6), kidA: V(-1.8, 0, 2.4), kidB: V(3.6, 0, 0.4), teacher: V(-2.6, 0, -0.6),
     hang: V(0.5, 0, 1.2),
   });
-  return B.finish({ bounds: [-17.6, 17.6, -11.6, 17.5], ceiling: 6.8, background: new THREE.Color(0xa9c1d3), fog: new THREE.Fog(0xa9c1d3, 50, 150), portraitBg: new THREE.Color(0xcfdccf), envIntensity: 0.5, exposure: 0.8, rig, cables, planter, adSign: ad });
+  return B.finish({ music: 'day', bounds: [-17.6, 17.6, -11.6, 17.5], ceiling: 6.8, background: new THREE.Color(0xa9c1d3), fog: new THREE.Fog(0xa9c1d3, 50, 150), portraitBg: new THREE.Color(0xcfdccf), envIntensity: 0.5, exposure: 0.8, rig, cables, planter, adSign: ad });
 }
 
 /* ================= 공장 품질 검사 라인 (낮) ================= */
@@ -230,7 +223,7 @@ export async function buildQCLine() {
     spawn: V(-3, 0, 4), vernon: V(-1, 0, 2.6), office: V(13.6, 0, -6.4), terminal: V(14.4, 0, -6.7), termLook: V(14.4, 1, -7.7),
     tv: V(-15.6, 0, 6.4), board: V(-12.8, 0, 7.8), hoop: V(-10.8, 0, 4.2), worker1: V(-13.2, 0, 4.6), worker2: V(-11, 0, 4.8), worker3: V(-14.8, 0, 2.6), worker4: V(4, 0, -3.2), stationC: V(2, 0, -1.6),
   });
-  return B.finish({ bounds: [-16.6, 16.6, -8.6, 8.6], ceiling: 5.8, background: new THREE.Color(0xc4ccd4), portraitBg: new THREE.Color(0xc9d1d9), envIntensity: 0.5, exposure: 0.8, tv, board, term });
+  return B.finish({ music: 'tension', bounds: [-16.6, 16.6, -8.6, 8.6], ceiling: 5.8, background: new THREE.Color(0xc4ccd4), portraitBg: new THREE.Color(0xc9d1d9), envIntensity: 0.5, exposure: 0.8, tv, board, term });
 }
 
 /* ================= 넥서스 기록 보관소 (밤, 잠입) ================= */
@@ -288,5 +281,5 @@ export async function buildArchive() {
     [V(0, 0, -9.5), V(0, 0, 9), V(0, 0, -9.5)],
     [V(12.8, 0, 3), V(2, 0, 3), V(2, 0, 7), V(12.8, 0, 7)],
   ];
-  return B.finish({ bounds: [-14.6, 14.6, -10.6, 10.6], ceiling: 4.8, background: new THREE.Color(0x07090d), fog: new THREE.Fog(0x07090d, 14, 40), portraitBg: new THREE.Color(0x10151d), envIntensity: 0.25, exposure: 0.95, routes, term });
+  return B.finish({ music: 'tension', bounds: [-14.6, 14.6, -10.6, 10.6], ceiling: 4.8, background: new THREE.Color(0x07090d), fog: new THREE.Fog(0x07090d, 14, 40), portraitBg: new THREE.Color(0x10151d), envIntensity: 0.25, exposure: 0.95, routes, term });
 }

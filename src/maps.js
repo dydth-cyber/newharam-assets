@@ -154,7 +154,7 @@ export async function buildFactory() {
   B.box(2.1, 0.1, 0.12, accent, -4.5, 2.62, 4.88, { cast: false });
   B.sign(['출구 → 배치 차량'], 1.6, 0.4, -4.5, 3.0, 4.84, Math.PI, { w: 512, h: 128, size: 48, bg: '#103a66' });
   Object.assign(B.points, { wake: V(-4.5, 0.12, 0), panelStand: V(0, 0, -2.4), bitty: V(10.6, 0, 0), bittyTalk: V(9.2, 0, 0), door: V(-4.5, 0, 4.2), doorIn: V(-4.5, 0, 6.5), vernonIn: V(-3.4, 0, 3.4), center: V(0, 0, 0) });
-  return B.finish({ bounds: [-6.8, 12.8, -4.8, 4.8], ceiling: 4.1, background: new THREE.Color(0xc4ccd4), panel, door, portraitBg: new THREE.Color(0xc9d1d9), envIntensity: 0.55, exposure: 0.8 });
+  return B.finish({ music: 'day', bounds: [-6.8, 12.8, -4.8, 4.8], ceiling: 4.1, background: new THREE.Color(0xc4ccd4), panel, door, portraitBg: new THREE.Color(0xc9d1d9), envIntensity: 0.55, exposure: 0.8 });
 }
 
 /* ================= 뉴하람 순환센터 ================= */
@@ -413,7 +413,7 @@ export async function buildRecycleCenter(opts = {}) {
     for (const x of [-7, 7]) { const pl = new THREE.PointLight(0xfff0c8, 10, 12, 1.6); pl.position.set(x, 5.2, 20.6); B.group.add(pl); const glow = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff0c8 })); glow.position.set(x + 0.9, 5.3, 20.8); B.group.add(glow); }
   }
   Object.assign(B.points, { spawn: V(0, 0, 18), gate: V(0, 0, 12.4), tonyStart: V(-1.4, 0, 8.4), junior: V(1.2, 0, 8.6), scrap: V(-8.2, 0, 6.6), radioStand: V(-11.4, 0, -9.4), exitGate: V(0, 0, 13.8), sunsetSpot: V(0, 0, 13.2) });
-  return B.finish({ bounds: [-19.8, 19.8, -13.8, 21.8], background: B.bgColor, fog: fogObj, setEvening, radio, tv, truckScreen, bittyPanel, magnet, portraitBg: new THREE.Color(0x2a3a33), envIntensity: mode === 'night' ? 0.25 : 0.45, exposure: extra.exposure || 0.8 });
+  return B.finish({ music: mode === 'night' ? 'memory' : 'day', bounds: [-19.8, 19.8, -13.8, 21.8], background: B.bgColor, fog: fogObj, setEvening, radio, tv, truckScreen, bittyPanel, magnet, portraitBg: new THREE.Color(0x2a3a33), envIntensity: mode === 'night' ? 0.25 : 0.45, exposure: extra.exposure || 0.8 });
 }
 
 /* ================= 옛 주거구역 거리 (폭염 · 정전) ================= */
@@ -482,7 +482,7 @@ export async function buildOldTown(opts = {}) {
     poster: V(8, 0, 5.8), volunteer: V(29, 0, -5.4), caster: V(20, 0, -5.8), courier: V(33.6, 0, -4.6), repair: V(-26, 0, -6.0),
     bittyFall: V(4, 0, 1.0), center: V(0, 0, 0),
   });
-  return B.finish({ bounds: [-38, 38, -7.2, 7.2], background: B.bgColor, fog: new THREE.Fog(0xd9c7a8, 45, 175), blackout, portraitBg: new THREE.Color(0x4a3a2c), envIntensity: 0.4, exposure: 0.8 });
+  return B.finish({ music: 'day', bounds: [-38, 38, -7.2, 7.2], background: B.bgColor, fog: new THREE.Fog(0xd9c7a8, 45, 175), blackout, portraitBg: new THREE.Color(0x4a3a2c), envIntensity: 0.4, exposure: 0.8 });
 }
 
 /* ================= 냉각실 ================= */
@@ -508,7 +508,7 @@ export async function buildColdRoom() {
   mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); const mist = new THREE.Points(mg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.12, transparent: true, opacity: 0.45, depthWrite: false })); B.group.add(mist);
   B.updaters.push((dt, t) => { mist.rotation.y = t * 0.05; });
   Object.assign(B.points, { door: V(0, 0, 2.6), bittyLay: V(0.2, 0, -1.4), audreyStand: V(0.9, 0, 0.2), center: V(0, 0, 0) });
-  return B.finish({ bounds: [-3.6, 3.6, -3.1, 3.1], ceiling: 3.1, background: new THREE.Color(0x0e1a24), portraitBg: new THREE.Color(0x1a2a38), envIntensity: 0.6, exposure: 0.82 });
+  return B.finish({ music: 'memory', bounds: [-3.6, 3.6, -3.1, 3.1], ceiling: 3.1, background: new THREE.Color(0x0e1a24), portraitBg: new THREE.Color(0x1a2a38), envIntensity: 0.6, exposure: 0.82 });
 }
 
 export { Builder, M, TEX, canvasTex };

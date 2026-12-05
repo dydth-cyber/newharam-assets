@@ -5,6 +5,7 @@ import * as UI from './ui.js';
 import { playSortLine } from './mg_sortline.js';
 import { playIntro } from './intro.js';
 import { playGraph } from './mg_graph.js';
+import { playMusic, withMusic } from './audio.js';
 import { chapter3, CH3_SCENES } from './story_audrey3.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -239,7 +240,7 @@ async function sortLineScene(d) {
   await d.line('vernon', '오늘 마지막 날이라 했나? 짐 정리하게.', { cam: 'ots:tony:vernon', name: '감독관 버논' });
   d.cast.tony.setFace({});
   d.hide();
-  const r = await playSortLine();
+  const r = await withMusic('game', () => playSortLine());
   d.state.mg.sortline = { stars: Math.max(d.state.mg.sortline?.stars || 0, r.stars), accuracy: r.accuracy, score: r.score };
   d.save();
   d.place('audrey', 'conveyor', V(0, 0, -7));
@@ -495,7 +496,7 @@ async function ch2Center(d, from) {
     d.cam({ pos: V(1.6, 1.7, -3.6), look: V(3.2, 1.0, -8.2) });
     await d.narr('(단말 화면에 처리량, 작업 시간, 사고 기록 표가 줄줄이 떠오른다.)');
     d.hide();
-    const r = await playGraph();
+    const r = await withMusic('game', () => playGraph());
     s.mg.graph = { stars: Math.max(s.mg.graph?.stars || 0, r.stars), score: r.score, mistakes: r.mistakes };
     d.save();
     d.place('audrey', V(3.2, 0, -5.4), 'bitty'); d.cast.audrey.play('think');
@@ -574,13 +575,13 @@ async function ch2Town(d) {
   }
   const town = ['c2q1', 'c2q2', 'c2q3', 'c2q4', 'c2q7', 'c2q8', 'c2q10', 'c2q11', 'c2q12', 'c2q13'];
   const done = () => town.filter(q => s.quiz[q]?.done).length;
-  let blackout = !!s.flags.ch2_blackout; if (blackout) E.map.blackout();
+  let blackout = !!s.flags.ch2_blackout; if (blackout) { E.map.blackout(); playMusic('tension'); }
   const stop = follow(d);
   const after = async () => {
     UI.setObjective('옛 주거구역 수거하며 둘러보기', `${done()} / 10`);
     if (!blackout && done() >= 5) {
       blackout = true; s.flags.ch2_blackout = true; d.save(); UI.setExplore(false);
-      await UI.fade(true, 250); E.map.blackout(); await UI.fade(false, 250);
+      await UI.fade(true, 250); E.map.blackout(); playMusic('tension', { fade: 300 }); await UI.fade(false, 250);
       await UI.caption('14시 00분. 옛 주거구역의 불이 한꺼번에 꺼졌다.', 2400);
       d.look('audrey', null);
       await d.line(null, '…아이고, 선풍기까지 멈췄네. 타워 쪽은 오늘도 환하다던데.', { name: '부채질하는 이웃' });

@@ -7,6 +7,7 @@ import { buildRecycleCenter, buildColdRoom } from './maps.js';
 import { buildFarmHall, buildQCLine, buildArchive } from './maps3.js';
 import * as UI from './ui.js';
 import { playRatio } from './mg_ratio.js';
+import { playMusic, withMusic } from './audio.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const COMMON = ['idle', 'walk', 'talk', 'talk2', 'yes', 'no', 'think', 'point', 'look'];
@@ -161,8 +162,8 @@ async function liamIncident(d) {
   await d.line('audrey', '…어젯밤, 순환센터 철망 너머의 카메라 플래시.', { cam: 'close:audrey' });
   A.setFace({});
   // 줄이 끊어짐
-  d.hide();
-  UI.sfx('bad');
+  d.hide(); playMusic('tension', { fade: 400 });
+  UI.sfx('impact');
   const rig = map.rig; const y0 = rig.position.y; let t = 0, fell = false;
   d.cam({ pos: V(-1.6, 1.2, 5.4), look: V(0.6, 3.6, 1.2) });
   rig.rotation.z = 0.0;
@@ -173,7 +174,7 @@ async function liamIncident(d) {
   const from = L.root.position.clone(), to = V(0.9, 0, 2.3);
   await new Promise(res => { let k = 0; const hook = dt => { k += dt * 3.2; L.root.position.lerpVectors(from, to, Math.min(1, k)); rig.position.y = y0 - (y0 - 0.55) * Math.min(1, k * k); rig.rotation.z = Math.min(0.28, k * 0.28); rig.position.z = 1.2 - 0.2 * Math.min(1, k); if (k >= 1) { E.hooks.delete(hook); res(); } }; E.hooks.add(hook); });
   O.root.position.set(-1.0, 0, 3.0); O.faceTowards(L.root.position, true); O.play('kneeldown'); L.faceTowards(O.root.position, true); L.play('kneel');
-  UI.sfx('bad'); await UI.glitch(250);
+  UI.sfx('impact'); await UI.glitch(250);
   // 팔에서 불꽃
   const arm = L.vrm?.humanoid?.getNormalizedBoneNode('rightLowerArm');
   const sparkG = new THREE.Group(); const glow = new THREE.PointLight(0x6fd3ff, 6, 3, 2); sparkG.add(glow);
@@ -239,6 +240,7 @@ async function liamIncident(d) {
   await d.line('olivia', '리암 찾으러 가야 해요. …그 애, 나 때문에 다쳤어요.', { cam: 'close:olivia', anim: 'sad' });
   d.hide(); d.cast.olivia.play('run'); d.walk('olivia', V(-12, 0, -11), { speed: 4.2, anim: 'run' }).then(() => d.show('olivia', false));
   await wait(1200);
+  playMusic('day', { fade: 3000 });
   d.save();
 }
 
@@ -312,7 +314,7 @@ async function ch3QC(d) {
   await d.line('vernon', '자. 앉아. 기록은 네가 직접 찾아라. 나는 옆에서 본다.', { cam: 'two:vernon:audrey', name: '감독관 버논', anim: 'point' });
   d.hide();
   d.place('audrey', V(14.4, 0, -6.9), V(14.4, 1, -7.7)); A.play('typing');
-  const r = await playRatio('qc');
+  const r = await withMusic('game', () => playRatio('qc'));
   s.mg.ratio = { stars: Math.max(s.mg.ratio?.stars || 0, r.stars), score: r.score, mistakes: r.mistakes }; d.save();
   A.play('idle'); d.place('vernon', V(13.6, 0, -6.6), 'audrey'); d.faceEach('audrey', 'vernon');
   await d.line('audrey', '부품 묶음 A-0. 원래 기체: 돌봄 로봇 「도담」. 9년 전 회수. …제 코어와 기억 모듈의 일부입니다.', { cam: 'close:audrey' });
@@ -388,7 +390,7 @@ async function ch3Archive(d) {
   d.cam({ pos: V(10.6, 1.8, 1.6), look: V(13.5, 1.3, 0) });
   await d.narr('(비밀번호 「714029」. 화면이 초록빛으로 열렸다.)');
   d.hide();
-  const r = await playRatio('archive');
+  const r = await withMusic('game', () => playRatio('archive'));
   s.mg.ratio = { stars: Math.max(s.mg.ratio?.stars || 0, r.stars), score: r.score, mistakes: r.mistakes }; s.flags.ch3_arch_term = true; d.save();
   A.play('idle');
   await d.line('audrey', '부품 묶음 A-0. 원래 기체: 돌봄 로봇 「도담」. 회수 사유… 지워진 글자 위에 「오작동」.', { cam: 'close:audrey' });

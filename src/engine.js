@@ -1,5 +1,6 @@
 // 뉴하람 시 — 3D 엔진 핵심: 화면, 품질, 인물·동작 불러오기, 이동, 카메라, 조사 지점
 import * as THREE from 'three';
+import { footstep } from './audio.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { clipFor } from './motion.js';
@@ -356,6 +357,7 @@ export class Engine {
       const dx = fx * mz + rx * mx, dz = fz * mz + rz * mx;
       const speed = (running ? 5.2 : 2.6) * n;
       const p = pl.root.position; p.x += dx * speed * dt; p.z += dz * speed * dt;
+      this._stepD = (this._stepD || 0) + speed * dt; if (this._stepD > (running ? 1.55 : 1.05)) { this._stepD = 0; footstep(this.map?.surface); }
       this.collide(p);
       pl.turnGoal = Math.atan2(dx, dz);
       pl.play(running ? 'run' : 'walk', 0.2, 1, running ? 1.25 : 1.45);
