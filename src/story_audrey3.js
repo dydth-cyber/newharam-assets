@@ -507,8 +507,7 @@ async function ch3Summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow: AUDREY_FLOW_3, path: s.path, next: '4장 예고 보기',
+    flow: AUDREY_FLOW_3, path: s.path, next: '4장으로',
   });
-  await UI.titleCard('같은 꿈', '4장 · 준비 중', 2600);
   s.chapterStart = { ...s.bonds }; d.save('ch3-done');
 }

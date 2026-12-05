@@ -123,6 +123,22 @@ Object.assign(QUESTIONS, {
   c3q12: { unit: '사회 6-2 1-(1) 세계의 지형 경관', type: 'classify', npc: '해안 전시', ask: '해안 지형과 그곳의 생활 모습을 짝지어 주세요.', cats: ['갯벌', '모래 해안'], items: [], hint: '진흙이 넓게 드러나는 곳과 모래가 깔린 곳을 떠올려 봐.', explain: '갯벌에서는 양식업과 갯벌 체험을, 모래 해안에서는 해수욕장 같은 관광을 해요.' },
   c3q13: { unit: '과학 6-1-3 식물의 구조와 기능', type: 'figtap', npc: '현미경 체험 부스', ask: '현미경으로 본 식물 세포예요.', parts: [], hint: '세포벽은 가장 바깥의 두꺼운 테두리, 핵은 둥글고 진하게 보이는 부분이야.', explain: '식물 세포는 핵, 세포막, 세포벽 등으로 이루어져 있고, 세포벽은 세포막 바깥에서 세포의 모양을 유지해요.' },
   c3q14: { unit: '과학 6-1-3 식물의 구조와 기능', type: 'classify', npc: '꽃 가게 로봇', ask: '꽃의 각 부분이 하는 일을 짝지어 주세요.', cats: ['암술', '수술', '꽃잎', '꽃받침'], items: [['꽃가루받이가 일어나 씨를 만든다', 0], ['꽃가루를 만든다', 1], ['곤충을 끌어들이고 암술과 수술을 보호한다', 2], ['꽃잎을 받치고 보호한다', 3]], hint: '씨는 암술 아래쪽에서, 꽃가루는 수술 끝에서 만들어져.', explain: '암술(씨 만들기) · 수술(꽃가루 만들기) · 꽃잎(보호·곤충 끌기) · 꽃받침(꽃잎 받치기)' },
+
+  // ---------- 4장 · 같은 꿈 ----------
+  c4q1: { unit: '국어 6-2-1 작품 속 인물과 나', type: 'mc', npc: '골목 벽에 시를 쓰는 화가', ask: '이 시에서 같은 말을 되풀이한 까닭으로 가장 알맞은 것은?', passage: '', options: [], answer: 0, hint: '같은 말이 거듭 나오면 읽는 사람 마음에 무엇이 남을까?', explain: '같은 말을 되풀이하면 말하고 싶은 마음을 강조하고, 노래처럼 리듬(운율)이 생겨요.' },
+  c4q2: { unit: '국어 6-2-1 작품 속 인물과 나', type: 'order', npc: '헌책방 주인', ask: '', items: [], hint: '이야기는 인물과 배경 소개 → 사건이 커짐 → 갈등이 가장 높아짐 → 문제가 풀림 순서야.', explain: '발단(소개) → 전개(사건이 커짐) → 절정(갈등이 가장 높음) → 결말(문제가 해결됨)' },
+  c4q3: { unit: '국어 6-2-2 궁금한 점을 해결해요(면담)', type: 'mc', npc: '동네 신문 기자', ask: '', options: [], answer: 0, hint: '면담 목적과 관계있는지, 상대가 불편하지 않은지 따져 봐.', explain: '면담 질문은 목적과 관계있고, 상대를 존중하며, 자세한 대답을 들을 수 있게 만들어요.' },
+  c4q4: { unit: '국어 6-2-2 궁금한 점을 해결해요(면담)', type: 'mc', npc: '면담 숙제를 하는 아이', ask: '', options: [], answer: 0, hint: '면담 보고서에는 목적·대상·날짜·내용·알게 된 점·느낀 점이 들어가.', explain: '면담 보고서: 면담 목적, 대상, 날짜와 장소, 면담 내용, 알게 된 점과 느낀 점' },
+  c4q5: { unit: '수학 6-2-1 분수의 나눗셈', type: 'short', npc: '수리 맡기러 온 손님', ask: '', fields: [], unitLabel: '', hint: '', explain: '' },
+  c4q6: { unit: '수학 6-2-1 분수의 나눗셈', type: 'short', npc: '빵집 할머니', ask: '', fields: [], unitLabel: '', hint: '', explain: '' },
+  c4q7: { unit: '수학 6-2-2 공간과 입체', type: 'short', npc: '블록 장난감 가게', ask: '', fields: [], unitLabel: '개', hint: '', explain: '' },
+  c4q8: { unit: '수학 6-2-2 공간과 입체', type: 'net', npc: '건축 모형 전시', ask: '', nets: [], answer: 0, hint: '1층 모양이 바닥 전체야. 2층·3층에 칠해진 칸에만 위로 더 쌓여 있어.', explain: '층별로 본 모양을 겹쳐 각 자리에 몇 층까지 쌓였는지 세면 입체를 알 수 있어요.' },
+  c4q9: { unit: '사회 6-2 2-(1) 한반도의 미래와 통일', type: 'mc', npc: '실향민 할아버지', ask: '', options: [], answer: 0, hint: '전쟁과 분단의 흔적이 남은 곳이 사람들이 찾아오는 곳으로 바뀐 예를 찾아봐.', explain: '분단의 아픔이 담긴 곳을 평화와 화해를 생각하는 장소로 바꾸려는 노력이 이어지고 있어요.' },
+  c4q10: { unit: '사회 6-2 2-(1) 한반도의 미래와 통일', type: 'classify', npc: '통일 박물관 안내판', ask: '남북한이 함께한 노력을 분야별로 나눠 주세요.', cats: ['정치', '사회·문화', '경제'], items: [], hint: '정상끼리 만나 약속하면 정치, 사람과 문화가 오가면 사회·문화, 함께 물건을 만들고 길을 이으면 경제야.', explain: '정치(정상 회담·합의) · 사회·문화(이산가족 상봉·체육 교류) · 경제(공단·철도와 도로 연결)' },
+  c4q11: { unit: '사회 6-1 1-(1) 민주주의의 발전', type: 'mc', npc: '동네 역사관 해설사', ask: '', options: [], answer: 0, hint: '1987년 시민들은 "호헌 철폐, 독재 타도"를 외쳤어. 대통령을 누가 뽑게 해 달라고 했을까?', explain: '1987년 6월 민주 항쟁의 결과, 국민이 대통령을 직접 뽑는 대통령 직선제로 헌법이 바뀌었어요.' },
+  c4q12: { unit: '사회 6-1 1-(3) 경제 성장과 산업 변화', type: 'order', npc: '옛 공장 사진첩', ask: '', items: [], hint: '처음엔 손이 많이 가는 가벼운 물건, 다음엔 무거운 쇠와 배, 그다음엔 자동차와 전자 제품이야.', explain: '1960년대 경공업(섬유·가발·신발) → 1970년대 중화학 공업(철강·조선·석유 화학) → 1980년대 자동차·전자 산업' },
+  c4q13: { unit: '과학 6-2-2 지구와 달의 운동', type: 'mc', npc: '천체 관측소 관리인', ask: '', options: [], answer: 0, hint: '지구는 하루에 한 바퀴 스스로 돌아. 태양 빛을 받는 쪽과 못 받는 쪽이 생기지.', explain: '지구가 하루에 한 바퀴씩 서쪽에서 동쪽으로 자전하기 때문에 낮과 밤이 생겨요.' },
+  c4q14: { unit: '과학 6-2-2 지구와 달의 운동', type: 'mc', npc: '별을 보는 아이', ask: '', options: [], answer: 0, hint: '지구는 일 년에 한 바퀴 태양 둘레를 돌아. 밤에 바라보는 쪽 하늘이 달라지겠지?', explain: '지구가 태양 둘레를 일 년에 한 바퀴 공전해서, 계절마다 밤하늘에 보이는 별자리가 달라져요.' },
 });
 window.__NH = Object.assign(window.__NH || {}, { QUESTIONS, prep: (id) => prepareQuestion(QUESTIONS[id], id) });
 /* ---------- 실행기 ---------- */
@@ -163,7 +179,7 @@ export function runQuiz(id, { npcName } = {}) {
 
     // 형식별 화면
     const mcBlock = (opts, onPick) => { const wrap = document.createElement('div'); wrap.className = 'opts'; opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'opt'; b.innerHTML = `<span class="k">${'①②③④⑤'[i]}</span><span>${esc(o)}</span>`; b.onclick = () => { wrap.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); onPick(i); }; wrap.appendChild(b); }); return wrap; };
-    if (q.figure) { const f = document.createElement('div'); f.className = 'figwrap'; f.innerHTML = q.figure(); body.appendChild(f); }
+    if (q.figure) { const f = document.createElement('div'); f.className = 'figwrap'; f.innerHTML = q.figure(); queueMicrotask(() => body.prepend(f)); }
     if (q.type === 'mc') { body.appendChild(mcBlock(q.options, i => { state.pick = i; ready(true); })); ok.onclick = () => check(state.pick === q.answer); }
     else if (q.type === 'mc2') {
       state.picks = [];
@@ -286,6 +302,30 @@ export function checkSentence([a, b], q) {
   return null;
 }
 
+
+/* ---------- 쌓기나무 그림 ---------- */
+export function svgCubes(Hm, { s = 26 } = {}) {
+  const R = Hm.length, C = Hm[0].length, a = s * 0.866, b = s * 0.5;
+  const P = (c, r, k) => [(c - r) * a, (c + r) * b - k * s];
+  const polys = [];
+  const cells = []; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) cells.push([r, c]);
+  cells.sort((x, y) => (x[0] + x[1]) - (y[0] + y[1]) || x[1] - y[1]);
+  for (const [r, c] of cells) for (let k = 0; k < Hm[r][c]; k++) {
+    const f = (pts, cl) => polys.push(`<polygon class="${cl}" points="${pts.map(([x, y, z]) => P(x, y, z).map(v => v.toFixed(1)).join(',')).join(' ')}"/>`);
+    f([[c, r + 1, k], [c + 1, r + 1, k], [c + 1, r + 1, k + 1], [c, r + 1, k + 1]], 'lf');
+    f([[c + 1, r, k], [c + 1, r + 1, k], [c + 1, r + 1, k + 1], [c + 1, r, k + 1]], 'rt');
+    f([[c, r, k + 1], [c + 1, r, k + 1], [c + 1, r + 1, k + 1], [c, r + 1, k + 1]], 'top');
+  }
+  const maxH = Math.max(...Hm.flat());
+  const x0 = -R * a - 4, x1 = C * a + 4, y0 = -maxH * s - 4, y1 = (R + C) * b + 4;
+  return `<svg class="cubes" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(y1 - y0).toFixed(1)}" width="${Math.round((x1 - x0) * 1.15)}">${polys.join('')}</svg>`;
+}
+export function topViewTable(Hm) { return `<div style="display:flex;flex-direction:column;align-items:center;width:100%"><table class="tgrid">${Hm.map(row => `<tr>${row.map(v => v ? `<td>${v}</td>` : '<td class="e"></td>').join('')}</tr>`).join('')}</table><p style="text-align:center;font-size:13px;opacity:.75;margin:6px 0 0">위에서 본 모양 · 칸의 수 = 그 자리에 쌓은 쌓기나무 개수</p></div>`; }
+export function layerViews(Hm) {
+  const maxH = Math.max(...Hm.flat());
+  return `<div class="layers">${Array.from({ length: maxH }, (_, k) => `<figure><table class="lgrid">${Hm.map(row => `<tr>${row.map(v => `<td class="${v > k ? 'on' : ''}"></td>`).join('')}</tr>`).join('')}</table><figcaption>${k + 1}층</figcaption></figure>`).join('')}</div>`;
+}
+
 /* ---------- 문항 변형: 풀 때마다 숫자·도형·보기 순서가 바뀜 ---------- */
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -300,6 +340,119 @@ function mixOptions(p) { const idx = shuffle(p.options.map((_, i) => i)); p.opti
 function makeOptions(right, wrongs) { const o = shuffle([right, ...wrongs]); return { options: o, answer: o.indexOf(right) }; }
 
 const GEN = {
+
+  c4q1(q) {
+    const P = [
+      '골목에 불이 꺼져도\n괜찮아, 괜찮아\n옆집 창문이 나를 비추니까\n괜찮아, 괜찮아',
+      '할머니 빵 냄새가 골목을 깨운다\n아침이다, 아침이다\n수리점 셔터가 덜컹 올라간다\n아침이다, 아침이다',
+      '네가 떠난 자리에도\n봄이 온다, 봄이 온다\n작은 화분에 새싹이 돋는다\n봄이 온다, 봄이 온다',
+    ];
+    q.passage = pick(P);
+    Object.assign(q, makeOptions('말하고 싶은 마음을 강조하고 노래처럼 리듬을 만들려고', sample(['시의 줄 수를 늘려 길게 보이려고', '읽는 사람이 내용을 헷갈리게 하려고', '어려운 낱말을 쉽게 바꾸려고', '시의 제목을 숨기려고'], 3)));
+  },
+  c4q2(q) {
+    const S = [
+      ['「두 번째 책장」', ['산골 마을에 책을 좋아하는 소녀 하린이 살았다.', '마을 도서관이 문을 닫는다는 소식에 하린은 책을 모으기 시작했다.', '태풍이 몰아친 밤, 모아 둔 책이 모두 젖을 위기에 처했다.', '마을 사람들이 함께 책을 말려 작은 도서관을 다시 열었다.']],
+      ['「멈춘 시계탑」', ['바닷가 도시에 낡은 시계탑을 지키는 시계공 노인이 있었다.', '시청이 시계탑을 허물고 주차장을 만들겠다고 발표했다.', '철거 날, 노인은 시계탑 꼭대기에 올라가 내려오지 않았다.', '시민들이 시계탑을 지키자는 서명을 모아 시계탑은 다시 움직였다.']],
+      ['「여름의 라디오」', ['할머니 댁에 내려간 준우는 다락에서 고장 난 라디오를 발견했다.', '라디오를 고치려고 동네 수리점을 오가며 수리공 아저씨와 친해졌다.', '태풍으로 마을 전기가 끊기자, 고친 라디오만이 대피 방송을 들을 수 있었다.', '준우의 라디오 덕분에 마을 사람들이 무사히 대피했다.']],
+    ];
+    const [t, ev] = pick(S);
+    q.ask = `${t}의 줄거리 카드가 섞였어요. 발단 → 전개 → 절정 → 결말 순서로 놓으세요. (두 칸을 차례로 누르면 자리가 바뀌어요.)`;
+    q.items = ev;
+  },
+  c4q3(q) {
+    const BAD = ['선생님은 월급을 얼마나 받으세요?', '집 주소가 어디세요?', '그 일은 왜 그렇게 못하셨어요?', '이 동네가 싫지 않으세요? 싫으시죠?'];
+    const OK = ['그 일을 시작하게 된 까닭은 무엇인가요?', '일하면서 가장 보람 있었던 때는 언제인가요?', '이 일을 하려면 어떤 준비가 필요한가요?', '동네가 예전과 어떻게 달라졌나요?'];
+    if (Math.random() < 0.5) { q.ask = '동네 가게 주인을 면담하려고 해요. 면담 질문으로 알맞지 않은 것은?'; Object.assign(q, makeOptions(pick(BAD), sample(OK, 3))); }
+    else { q.ask = '동네 가게 주인을 면담하려고 해요. 면담 질문으로 가장 알맞은 것은?'; Object.assign(q, makeOptions(pick(OK), sample(BAD, 3))); }
+  },
+  c4q4(q) {
+    const IN = ['면담한 목적', '면담한 날짜와 장소', '면담한 사람(대상)', '면담하며 알게 된 점', '면담하고 느낀 점'];
+    const OUT = ['면담 대상의 휴대 전화 번호', '면담 대상이 원하지 않은 개인적인 이야기', '확인하지 않은 친구의 소문', '면담과 관계없는 내 하루 일과'];
+    if (Math.random() < 0.5) { q.ask = '면담 보고서에 들어갈 내용으로 알맞은 것은?'; Object.assign(q, makeOptions(pick(IN), sample(OUT, 3))); }
+    else { q.ask = '면담 보고서에 들어갈 내용으로 알맞지 않은 것은?'; Object.assign(q, makeOptions(pick(OUT), sample(IN, 3))); }
+  },
+  c4q5(q) {
+    const [a, b, c] = pick([[3, 4, 8], [1, 2, 6], [2, 3, 9], [3, 5, 10], [5, 6, 12], [3, 4, 12], [2, 5, 10], [7, 8, 16], [4, 5, 10]]);
+    const ans = a * c / b;
+    q.ask = `전선 ${a}/${b} m를 ${1}/${c} m씩 자르면 몇 도막이 될까?`;
+    q.fields = [['도막', ans]]; q.unitLabel = '도막';
+    q.hint = `${a}/${b} ÷ 1/${c} → 분모를 ${c}로 같게 만들어 봐. ${a * c / b}/${c} ÷ 1/${c} = ?`;
+    q.explain = `${a}/${b} ÷ 1/${c} = ${a * c / b}/${c} ÷ 1/${c} = ${ans} → ${ans}도막`;
+  },
+  c4q6(q) {
+    let p, d, n, num; do { d = pick([3, 4, 5, 6]); p = ri(2, d - 1); n = ri(2, 5); num = n * p; } while (gcd(p, d) > 1 || num % d === 0 || num < d);
+    const w = Math.floor(num / d), r = num % d, g = gcd(r, d);
+    q.ask = `밀가루 ${w}과 ${r / g}/${d / g} kg을 한 번에 ${p}/${d} kg씩 쓰면 빵을 몇 번 구울 수 있을까?`;
+    q.fields = [['횟수', n]]; q.unitLabel = '번';
+    q.hint = `대분수를 가분수로 바꿔 봐. ${w}과 ${r / g}/${d / g} = ${num}/${d}. 그다음 ${num}/${d} ÷ ${p}/${d} 은 분자끼리 나누면 돼.`;
+    q.explain = `${w}과 ${r / g}/${d / g} ÷ ${p}/${d} = ${num}/${d} ÷ ${p}/${d} = ${num} ÷ ${p} = ${n}번`;
+  },
+  c4q7(q) {
+    let Hm, sum; do { Hm = Array.from({ length: 3 }, () => Array.from({ length: 3 }, () => (Math.random() < 0.2 ? 0 : ri(1, 3)))); sum = Hm.flat().reduce((a, b) => a + b, 0); } while (sum < 9 || sum > 16 || Hm[2].every(v => !v));
+    q.ask = '진열대 모형을 위에서 본 모양에, 각 자리에 쌓인 쌓기나무 수를 적었어요. 똑같이 쌓으려면 쌓기나무가 모두 몇 개 필요할까?';
+    q.fields = [['쌓기나무', sum]];
+    q.figure = () => topViewTable(Hm);
+    q.hint = '칸에 적힌 수가 그 자리 기둥의 높이야. 모든 수를 더해 봐.';
+    q.explain = `${Hm.flat().filter(v => v).join(' + ')} = ${sum}개`;
+  },
+  c4q8(q) {
+    const R = 2, C = 3; let Hm;
+    do { Hm = Array.from({ length: R }, () => Array.from({ length: C }, () => ri(0, 3))); Hm[R - 1] = Hm[R - 1].map(v => Math.max(1, v)); } while (Math.max(...Hm.flat()) < 2 || Hm.flat().filter(v => v).length < 4);
+    const key = M => M.map(r => r.join('')).join('|');
+    const cands = [];
+    const mut = f => { const M = Hm.map(r => r.slice()); f(M); if (M.flat().every(v => v >= 0 && v <= 3) && M[R - 1].every(v => v >= 1)) cands.push(M); };
+    for (let c = 0; c < C; c++) { mut(M => M[R - 1][c]++); mut(M => M[R - 1][c]--); mut(M => { M[0][c] = M[0][c] ? 0 : 2; }); }
+    mut(M => M.forEach(r => r.reverse()));
+    const seen = new Set([key(Hm)]); const wrong = [];
+    for (const M of shuffle(cands)) { if (seen.has(key(M))) continue; seen.add(key(M)); wrong.push(M); if (wrong.length === 2) break; }
+    const opts = shuffle([Hm, ...wrong]);
+    q.ask = '건축 모형을 층별로 위에서 본 모양이에요. 이 모양대로 쌓은 입체를 골라 보세요.';
+    q.figure = () => layerViews(Hm);
+    q.nets = opts.map(M => svgCubes(M)); q.answer = opts.indexOf(Hm);
+    q.explain = `각 자리 높이: 뒷줄 ${Hm[0].join(', ')} / 앞줄 ${Hm[1].join(', ')} (0은 빈자리). 쌓기나무는 모두 ${Hm.flat().reduce((a, b) => a + b, 0)}개예요.`;
+  },
+  c4q9(q) {
+    const R = ['비무장 지대(DMZ) 둘레에 누구나 걸을 수 있는 평화의 길을 만들었다', '임진각에 평화누리 공원을 만들어 평화를 바라는 행사를 연다', '전쟁 때 끊긴 철길의 역(도라산역)을 남북을 잇는 꿈의 장소로 가꾸었다'];
+    const W = ['옛 궁궐을 복원해 관광객에게 개방했다', '바닷가에 새 공항을 지어 외국과 오가게 했다', '도시 한가운데 높은 전망 타워를 세웠다', '오래된 시장을 허물고 대형 마트를 지었다'];
+    q.ask = '분단의 아픔이 담긴 곳을 평화의 장소로 바꾼 예로 알맞은 것은?';
+    Object.assign(q, makeOptions(pick(R), sample(W, 3)));
+  },
+  c4q10(q) {
+    const P = [['남북 정상이 만나 정상 회담을 열었다', 0], ['남북한이 서로 존중하기로 한 합의서를 발표했다', 0], ['헤어진 이산가족이 만나는 상봉 행사를 열었다', 1], ['국제 경기 대회에서 남북 선수단이 함께 입장했다', 1], ['남북 예술단이 서로 오가며 공연을 했다', 1], ['개성 공단에서 남북이 함께 물건을 만들었다', 2], ['끊어진 남북 철도와 도로를 다시 잇는 공사를 했다', 2]];
+    q.items = [...sample(P.filter(x => x[1] === 0), 2), ...sample(P.filter(x => x[1] === 1), 2), ...sample(P.filter(x => x[1] === 2), 2)];
+  },
+  c4q11(q) {
+    if (Math.random() < 0.5) {
+      q.ask = '1987년 6월 민주 항쟁의 결과로 알맞은 것은?';
+      Object.assign(q, makeOptions('국민이 대통령을 직접 뽑는 대통령 직선제로 헌법이 바뀌었다', ['대통령을 체육관에서 대표들이 뽑게 되었다', '지방 자치 제도가 처음 없어졌다', '국회가 문을 닫았다']));
+    } else {
+      q.ask = '시민들이 "호헌 철폐, 독재 타도"를 외치며 대통령 직선제를 요구한 사건은?';
+      Object.assign(q, makeOptions('6월 민주 항쟁 (1987년)', sample(['4·19 혁명 (1960년)', '5·18 민주화 운동 (1980년)', '3·1 운동 (1919년)'], 3)));
+      q.explain = '1987년 6월 민주 항쟁으로 국민이 대통령을 직접 뽑는 대통령 직선제로 헌법이 바뀌었어요.';
+    }
+  },
+  c4q12(q) {
+    const L = pick(['섬유·가발·신발 공장에서 많은 사람이 손으로 물건을 만드는 사진', '옷감을 짜는 방직 공장과 가발 공장 사진']);
+    const Hv = pick(['큰 제철소와 배를 만드는 조선소 사진', '석유 화학 공장과 제철소의 높은 굴뚝 사진']);
+    const A = pick(['자동차 조립 공장과 텔레비전·전자 제품 공장 사진', '수출용 자동차가 배에 실리고 컬러텔레비전이 만들어지는 사진']);
+    q.ask = '옛 공장 사진첩의 사진이 섞였어요. 우리나라 산업이 발달한 순서대로 놓으세요. (두 칸을 차례로 누르면 자리가 바뀌어요.)';
+    q.items = [L, Hv, A];
+  },
+  c4q13(q) {
+    if (Math.random() < 0.5) {
+      q.ask = '낮과 밤이 생기는 까닭으로 알맞은 것은?';
+      Object.assign(q, makeOptions('지구가 하루에 한 바퀴씩 자전하기 때문에', ['지구가 일 년에 한 바퀴씩 공전하기 때문에', '태양이 지구 둘레를 하루에 한 바퀴 돌기 때문에', '달이 태양 빛을 가리기 때문에']));
+    } else {
+      q.ask = '하루 동안 태양이 동쪽에서 떠서 서쪽으로 지는 것처럼 보이는 까닭은?';
+      Object.assign(q, makeOptions('지구가 서쪽에서 동쪽으로 자전하기 때문에', ['지구가 동쪽에서 서쪽으로 자전하기 때문에', '태양이 실제로 하늘을 가로질러 움직이기 때문에', '지구가 태양 둘레를 공전하기 때문에']));
+      q.explain = '지구가 서쪽에서 동쪽으로 자전하므로, 태양은 동쪽에서 떠서 서쪽으로 지는 것처럼 보여요.';
+    }
+  },
+  c4q14(q) {
+    q.ask = q.ask || '계절에 따라 밤하늘에 보이는 별자리가 달라지는 까닭으로 알맞은 것은?';
+    Object.assign(q, makeOptions('지구가 태양 둘레를 일 년에 한 바퀴씩 공전하기 때문에', ['지구가 하루에 한 바퀴씩 자전하기 때문에', '별자리가 계절마다 스스로 자리를 옮기기 때문에', '여름에는 별빛이 더 약해지기 때문에']));
+  },
 
   c3q1(q) {
     const ADS = ['"이 영양제만 먹으면 100% 키가 큰다!"', '"이 운동화만 신으면 누구나 달리기 1등!"', '"이 학습 앱 하나면 성적이 무조건 오른다!"', '"이 물만 마시면 감기에 절대 걸리지 않는다!"'];

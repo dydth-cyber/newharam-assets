@@ -66,7 +66,7 @@ const CHARS = [
   { id: 'olivia', name: '올리비아', role: '14살, 기록하는 아이', q: '사람과 로봇의 우정도 진짜일까?', ready: false },
   { id: 'riam', name: '리암', role: '정체를 숨긴 안드로이드 학생', q: '시켜서 하는 친절도 진짜 친절일까?', ready: false },
 ];
-const CHAPTERS = [{ scene: 'opening', label: '오프닝' }, { scene: 'ch1-start', label: '1장' }, { scene: 'ch2-start', label: '2장' }, { scene: 'ch3-start', label: '3장' }];
+const CHAPTERS = [{ scene: 'opening', label: '오프닝' }, { scene: 'ch1-start', label: '1장' }, { scene: 'ch2-start', label: '2장' }, { scene: 'ch3-start', label: '3장' }, { scene: 'ch4-start', label: '4장' }];
 function selectScreen() {
   return new Promise(res => {
     const t = UI.h('div', 'select'); document.body.appendChild(t);
@@ -86,7 +86,7 @@ function selectScreen() {
         // 체험 모드: 장을 골라서 들어가기
         const pick = await new Promise(r => {
           const box = UI.h('div', 'resume');
-          const cont = sv && sv.scene !== 'opening' && sv.scene !== 'ch3-done';
+          const cont = sv && sv.scene !== 'opening' && sv.scene !== 'ch4-done';
           box.innerHTML = `<div class="rcard"><b>체험 모드 · 어디서부터 볼까요?</b><div class="rbtns">${cont ? '<button class="btn" data-s="">이어서 하기</button>' : ''}${CHAPTERS.map(c => `<button class="btn ghost" data-s="${c.scene}">${c.label}</button>`).join('')}</div><button class="btn ghost rclose" data-x="1">돌아가기</button></div>`;
           t.appendChild(box);
           box.querySelectorAll('button').forEach(x => x.onclick = () => { UI.sfx('ok'); box.remove(); r(x.dataset.x ? null : x.dataset.s); });
@@ -98,10 +98,10 @@ function selectScreen() {
       if (sv && sv.scene !== 'opening') {
         fresh = await new Promise(r => {
           const box = UI.h('div', 'resume');
-          const last = sv.scene === 'ch3-done';
-          box.innerHTML = `<div class="rcard"><b>${last ? '지금까지 나온 이야기를 모두 마쳤어요' : sv.scene === 'done' ? '1장을 마쳤어요' : '저장된 기록이 있어요'}</b><div class="rbtns">${last ? '<button class="btn" data-f="2">3장 다시 하기</button>' : `<button class="btn" data-f="0">${sv.scene === 'done' ? '2장 시작하기' : '이어서 하기'}</button>`}<button class="btn ghost" data-f="1">처음부터 다시 하기</button></div></div>`;
+          const last = sv.scene === 'ch4-done';
+          box.innerHTML = `<div class="rcard"><b>${last ? '지금까지 나온 이야기를 모두 마쳤어요' : sv.scene === 'done' ? '1장을 마쳤어요' : '저장된 기록이 있어요'}</b><div class="rbtns">${last ? '<button class="btn" data-f="2">4장 다시 하기</button>' : `<button class="btn" data-f="0">${sv.scene === 'done' ? '2장 시작하기' : '이어서 하기'}</button>`}<button class="btn ghost" data-f="1">처음부터 다시 하기</button></div></div>`;
           t.appendChild(box);
-          box.querySelectorAll('button').forEach(x => x.onclick = () => { box.remove(); if (x.dataset.f === '2') { sv.scene = 'ch3-start'; sv.chapterStart = { ...sv.bonds }; } r(x.dataset.f === '1'); });
+          box.querySelectorAll('button').forEach(x => x.onclick = () => { box.remove(); if (x.dataset.f === '2') { sv.scene = 'ch4-start'; sv.chapterStart = { ...sv.bonds }; } r(x.dataset.f === '1'); });
         });
       }
       if (fresh) saveData.chars[id] = blankChar();
