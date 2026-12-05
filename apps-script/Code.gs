@@ -143,8 +143,8 @@ function studentLogin(code, no, pw) {
 
 /* ---------- 저장 + 오답 ---------- */
 const CHAR_NAMES = { audrey: '오드리', tony: '토니', olivia: '올리비아', riam: '리암' };
-const MG_NAMES = { sortline: '분류 라인', graph: '그래프 조립', ratio: '부품 추적', interview: '마음을 여는 면담', heatrun: '폭염 수거 달리기', dodge: '흔들리는 온실', rhythm: '라디오 리듬 수리' };
-const MG_CH = { sortline: 1, graph: 2, heatrun: 2, ratio: 3, dodge: 3, interview: 4, rhythm: 4 };
+const MG_NAMES = { sortline: '분류 라인', graph: '그래프 조립', ratio: '부품 추적', interview: '마음을 여는 면담', heatrun: '폭염 수거 달리기', dodge: '흔들리는 온실', rhythm: '라디오 리듬 수리', power: '전력 분배기', firewall: '기억 방화벽' };
+const MG_CH = { sortline: 1, graph: 2, heatrun: 2, ratio: 3, dodge: 3, interview: 4, rhythm: 4, power: 5, firewall: 5 };
 const CH_LABEL = n => (n === 1 ? '오프닝·1장' : n + '장');
 const qChapter_ = q => { const m = String(q).match(/^c(\d+)q/); return m ? Number(m[1]) : 1; };
 function sceneLabel_(sc) {
@@ -163,7 +163,7 @@ function saveGame(code, no, pw, json, outbox) {
     const chars = data.chars || {}; const prog = [], mg = [], q = [0, 0];
     Object.keys(chars).forEach(id => { const ch = chars[id];
       prog.push((CHAR_NAMES[id] || id) + ' ' + sceneLabel_(ch.scene));
-      Object.keys(ch.mg || {}).forEach(k => mg.push((MG_NAMES[k] || k) + ' ★' + (ch.mg[k].stars || 0)));
+      Object.keys(ch.mg || {}).forEach(k => mg.push((ch.mg[k].name || MG_NAMES[k] || k) + ' ★' + (ch.mg[k].stars || 0)));
       Object.keys(ch.quiz || {}).forEach(k => { if (ch.quiz[k].done) q[0]++; if (ch.quiz[k].correct) q[1]++; }); });
     const sv = sheet_('saves'); const row = saveRow_(s.code, s.no) || sv.getLastRow() + 1;
     sv.getRange(row, 1, 1, 9).setValues([[s.code, s.no, s.name, now, prog.join(', '), mg.join(', '), q[0], q[1], json]]);
@@ -178,7 +178,7 @@ function saveGame(code, no, pw, json, outbox) {
     Object.keys(chars).forEach(id => { const ch = chars[id]; const at = sceneChapter_(ch.scene);
       const per = {};
       Object.keys(ch.quiz || {}).forEach(k => { const n = qChapter_(k); const p = per[n] || (per[n] = { solved: 0, first: 0, wrong: 0, stars: [] }); const e = ch.quiz[k]; if (e.done) p.solved++; if (e.correct) p.first++; p.wrong += e.wrong != null ? e.wrong : Math.max(0, (e.attempts || 0) - (e.correct ? 1 : 0) - (e.done && !e.correct ? 0 : 0)); });
-      Object.keys(ch.mg || {}).forEach(k => { const n = MG_CH[k] || 1; const p = per[n] || (per[n] = { solved: 0, first: 0, wrong: 0, stars: [] }); p.stars.push((MG_NAMES[k] || k) + ' ★' + (ch.mg[k].stars || 0)); });
+      Object.keys(ch.mg || {}).forEach(k => { const n = ch.mg[k].ch || MG_CH[k] || 1; const p = per[n] || (per[n] = { solved: 0, first: 0, wrong: 0, stars: [] }); p.stars.push((ch.mg[k].name || MG_NAMES[k] || k) + ' ★' + (ch.mg[k].stars || 0)); });
       Object.keys(per).forEach(nk => { const n = Number(nk), p = per[n];
         const status = at >= n + 0.5 || (n === 1 && at >= 1.5) ? '완료' : '진행 중';
         const vals = [s.code, c.name, s.no, s.name, CHAR_NAMES[id] || id, CH_LABEL(n), status, p.solved, p.first, p.wrong, p.stars.join(', '), now];

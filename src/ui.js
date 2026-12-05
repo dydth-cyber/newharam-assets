@@ -281,7 +281,7 @@ function openMenu() {
       <label>글자 크기 <input type="range" id="fsz" min="0.9" max="1.3" step="0.05" value="${settings.fontScale}"></label>
       <label>배경 음악 <input type="range" id="vbgm" min="0" max="1" step="0.05" value="${audioSettings.bgm}"></label>
       <label>효과음 <input type="range" id="vsfx" min="0" max="1" step="0.05" value="${audioSettings.sfx}"></label>
-      <p class="credit">음악: 「뉴하람 시」를 위해 새로 작곡 · 효과음: Kenney (CC0)</p>
+      <p class="credit">음악: 「뉴하람 시」를 위해 새로 작곡 + CC0 곡(Ondrosik, Tsorthan Grove, TokyoGeisha, TinyWorlds) · 환경음·효과음: Freesound CC0 녹음, Kenney (CC0), earshot</p>
       <label>그래픽 품질
         <select id="qual"><option value="low">가벼움</option><option value="mid">보통</option><option value="high">좋음</option></select></label>
       <p class="mhint">그래픽 품질은 다시 접속하면 적용돼요.</p>

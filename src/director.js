@@ -1,7 +1,7 @@
 // 연출가: 인물 배치, 카메라 컷, 대사, 선택, 유대, 저장
 import { THREE, loadCharacter, loadRobot, progress, releaseCharacters } from './engine.js';
 import * as UI from './ui.js';
-import { playMusic } from './audio.js';
+import { playMusic , playAmbience } from './audio.js';
 import { runQuiz } from './quiz.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -25,7 +25,7 @@ export class Director {
     const keep = new Set(Object.entries(cast).filter(([, sp]) => !sp.robot).map(([id, sp]) => sp.model || id)); keep.add('audrey');
     await releaseCharacters(keep);
     const map = await builder();
-    if (map.music !== undefined) playMusic(map.music); this.E.setMap(map); this.cast = {}; this.markers = [];
+    if (map.music !== undefined) playMusic(map.music); playAmbience(map.ambience || null); this.E.setMap(map); this.cast = {}; this.markers = [];
     for (const [id, spec] of Object.entries(cast)) {
       const actor = spec.robot ? await loadRobot(spec.robot, spec.name, spec.tint) : await loadCharacter(spec.model || id);
       actor.displayName = spec.name || actor.name;
@@ -117,9 +117,9 @@ export class Director {
   has(k) { return !!this.state.flags[k]; }
 
   /* ----- 문항 ----- */
-  async quiz(qid, npcName) {
+  async quiz(qid, npcName, ctx) {
     this.hide();
-    const r = await runQuiz(qid, { npcName });
+    const r = await runQuiz(qid, { npcName, ctx });
     const prev = this.state.quiz[qid];
     this.state.quiz[qid] = { correct: prev?.correct || r.correct, attempts: (prev?.attempts || 0) + r.attempts, wrong: (prev?.wrong || 0) + (r.wrongs?.length || 0), done: true };
     if (r.wrongs?.length && this.onWrong) r.wrongs.forEach(w => this.onWrong({ q: qid, at: Date.now(), ans: w.ans, n: w.n, ...r.info }));

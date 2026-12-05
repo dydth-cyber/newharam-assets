@@ -487,7 +487,7 @@ export async function buildOldTown(opts = {}) {
   });
   const nightfall = dusk ? (k => { L.hemi.intensity = 0.75 - 0.4 * k; L.sun.intensity = 1.35 - 1.0 * k; L.sun.color.setHex(0xffa060).lerp(new THREE.Color(0x8fa4d8), k); }) : null;
   if (dusk) Object.assign(B.points, { painter: V(-2, 0, 5.6), bookseller: V(17.6, 0, 6.0), reporter: V(-8, 0, -5.4), kid: V(6.4, 0, 5.4), customer: V(-11.6, 0, 5.4), baker: V(-22.8, 0, 6.0), toyshop: V(33, 0, 5.5), model: V(10, 0, -5.6), refugee: V(2, 0, -5.4), museum: V(-14.5, 0, -5.6), guide: V(24, 0, -5.4), album: V(21.2, 0, -5.8), shopDoor: V(-9, 0, 6.6) });
-  return B.finish({ music: dusk ? 'memory' : 'day', bounds: [-38, 38, -7.2, 7.2], background: B.bgColor, fog: new THREE.Fog(dusk ? 0xc98a6c : 0xd9c7a8, dusk ? 35 : 45, dusk ? 160 : 175), blackout, nightfall, portraitBg: new THREE.Color(0x4a3a2c), envIntensity: dusk ? 0.3 : 0.4, exposure: dusk ? 0.9 : 0.8 });
+  return B.finish({ ambience: dusk ? 'citynight' : null, music: dusk ? 'memory' : 'day', bounds: [-38, 38, -7.2, 7.2], background: B.bgColor, fog: new THREE.Fog(dusk ? 0xc98a6c : 0xd9c7a8, dusk ? 35 : 45, dusk ? 160 : 175), blackout, nightfall, portraitBg: new THREE.Color(0x4a3a2c), envIntensity: dusk ? 0.3 : 0.4, exposure: dusk ? 0.9 : 0.8 });
 }
 
 /* ----- 옛 주거구역 · 해질녘 (4장): 가로등, 골목 시, 노점(빵·헌책), 진열장, 역사관 ----- */

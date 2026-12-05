@@ -9,6 +9,7 @@ import { playHeatRun } from './mg_heatrun.js';
 import { playMusic, withMusic } from './audio.js';
 import { chapter3, CH3_SCENES } from './story_audrey3.js';
 import { chapter4, CH4_SCENES } from './story_audrey4.js';
+import { chapter5, CH5_SCENES } from './story_audrey5.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const COMMON = ['idle', 'walk', 'talk', 'talk2', 'yes', 'no', 'think', 'point', 'look'];
@@ -26,7 +27,7 @@ export async function runAudrey(d) {
   s.bonds ??= { tony: 20, bitty: 40, olivia: 0 };
   s.chapterStart ??= { ...s.bonds };
   if (s.scene === 'done') s.scene = 'ch2-start'; // 1장을 마친 기록
-  const order = ['opening', 'ch1-start', 'ch1-radio', 'ch1-line', 'ch1-explore', 'ch1-evening', 'ch1-summary', 'ch2-start', 'ch2-center', 'ch2-town', 'ch2-bitty', 'ch2-night', 'ch2-summary', 'ch2-done', ...CH3_SCENES, ...CH4_SCENES];
+  const order = ['opening', 'ch1-start', 'ch1-radio', 'ch1-line', 'ch1-explore', 'ch1-evening', 'ch1-summary', 'ch2-start', 'ch2-center', 'ch2-town', 'ch2-bitty', 'ch2-night', 'ch2-summary', 'ch2-done', ...CH3_SCENES, ...CH4_SCENES, ...CH5_SCENES];
   let at = order.indexOf(s.scene); if (at < 0) at = 0;
   if (at <= 0) {
     if (!s.flags.introSeen) { await playIntro(); s.flags.introSeen = true; d.save(); }
@@ -36,6 +37,7 @@ export async function runAudrey(d) {
   if (at <= 12) { await chapter2(d, order[Math.max(7, at)]); at = 13; }
   if (at <= order.indexOf('ch3-summary')) await chapter3(d);
   if (order.indexOf(s.scene) <= order.indexOf('ch4-summary')) await chapter4(d);
+  if (order.indexOf(s.scene) <= order.indexOf('ch5-summary')) await chapter5(d);
 }
 
 /* ================= 오프닝 ================= */

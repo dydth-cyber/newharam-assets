@@ -1,4 +1,4 @@
-// 소리: 효과음(Kenney CC0) + 배경 음악(이 게임을 위해 새로 작곡한 곡)
+// 소리: 효과음(Kenney CC0, earshot) + 배경 음악(새로 작곡한 곡 + CC0 곡) + 장소 환경음(CC0 현장 녹음)
 import { ASSET_BASE } from './engine.js';
 
 const S = (() => { try { return JSON.parse(localStorage.getItem('nh-audio') || '{}'); } catch { return {}; } })();
@@ -8,8 +8,8 @@ export const audioSettings = S;
 
 let ctx = null, sfxGain = null;
 const buffers = new Map(), loading = new Map();
-const SFX_FILES = ['tick', 'ok', 'good', 'bad', 'choice', 'up', 'down', 'whoosh', 'glitch', 'open', 'title', 'win', 'door', 'impact', 'spark', 'step_c1', 'step_c2', 'step_c3', 'step_c4', 'step_g1', 'step_g2', 'step_g3', 'step_g4'];
-const VOL = { tick: 0.25, whoosh: 0.35, step_c1: 0.35, step_c2: 0.35, step_c3: 0.35, step_c4: 0.35, step_g1: 0.3, step_g2: 0.3, step_g3: 0.3, step_g4: 0.3, title: 0.6, glitch: 0.6 };
+const SFX_FILES = ['tick', 'ok', 'good', 'bad', 'choice', 'up', 'down', 'whoosh', 'glitch', 'open', 'title', 'win', 'door', 'impact', 'spark', 'step_c1', 'step_c2', 'step_c3', 'step_c4', 'step_g1', 'step_g2', 'step_g3', 'step_g4', 'thunder', 'splash', 'gate', 'servo', 'keypad', 'alarm'];
+const VOL = { tick: 0.25, whoosh: 0.35, step_c1: 0.35, step_c2: 0.35, step_c3: 0.35, step_c4: 0.35, step_g1: 0.3, step_g2: 0.3, step_g3: 0.3, step_g4: 0.3, title: 0.6, glitch: 0.6, thunder: 0.8, splash: 0.5, gate: 0.6, servo: 0.5, keypad: 0.5, alarm: 0.5 };
 
 function ensureCtx() {
   if (ctx) return ctx;
@@ -42,7 +42,7 @@ let stepK = 0;
 export function footstep(surface = 'c') { stepK = (stepK + 1 + (Math.random() * 2 | 0)) % 4; playSfx(`step_${surface === 'grass' ? 'g' : 'c'}${stepK + 1}`, { vol: 0.8 }); }
 
 /* ---------- 배경 음악 (두 곡을 겹쳐 부드럽게 바꿈) ---------- */
-export const TRACKS = { theme: '불빛의 약속', day: '순환하는 도시', tension: '들켜버린 마음', memory: '기억의 조각', game: '작업 라인' };
+export const TRACKS = { plaza: 'Calm Before the Storm (Ondrosik, CC0)', firewall: 'Electric City (Tsorthan Grove, CC0)', recall: 'Dream 2 (TokyoGeisha, CC0)', drain: 'For Ivanka 1 (Ondrosik, CC0)', stealth: 'Narrow Corridors (TinyWorlds, CC0)', theme: '불빛의 약속', day: '순환하는 도시', tension: '들켜버린 마음', memory: '기억의 조각', game: '작업 라인' };
 const players = [new Audio(), new Audio()]; players.forEach(a => { a.loop = true; a.preload = 'auto'; a.volume = 0; });
 let cur = -1, curName = null, pendingMusic = null, fadeRaf = 0, duck = 1;
 export function playMusic(name, { fade = 1600 } = {}) {
@@ -69,10 +69,27 @@ export function currentMusic() { return curName; }
 // 대화·문제 풀이 때 음악을 살짝 줄이기
 export function duckMusic(on) { duck = on ? 0.55 : 1; if (cur >= 0 && curName) players[cur].volume = S.bgm * duck; }
 export function setVolumes({ bgm, sfx }) {
-  if (bgm != null) { S.bgm = bgm; if (cur >= 0 && curName) players[cur].volume = bgm * duck; }
+  if (bgm != null) { S.bgm = bgm; if (cur >= 0 && curName) players[cur].volume = bgm * duck; try { setAmbienceVolume(); } catch {} }
   if (sfx != null) { S.sfx = sfx; if (sfxGain) sfxGain.gain.value = sfx; }
   saveS();
 }
 // 다른 탭으로 가면 음악 멈춤
 document.addEventListener('visibilitychange', () => { if (cur < 0 || !curName) return; if (document.hidden) players[cur].pause(); else players[cur].play().catch(() => {}); });
 export async function withMusic(name, fn) { const prev = curName; playMusic(name, { fade: 800 }); try { return await fn(); } finally { if (prev) playMusic(prev, { fade: 1500 }); } }
+
+/* ---------- 장소 환경음 (따로 한 겹, 음악 아래에 깔림) ---------- */
+const amb = [new Audio(), new Audio()]; amb.forEach(a => { a.loop = true; a.preload = 'auto'; });
+let ambCur = -1, ambName = null, ambRaf = 0, ambPending = null;
+const AMB_VOL = 0.75;
+export function playAmbience(name, { fade = 2000 } = {}) {
+  if (name === ambName) return;
+  const prev = ambCur >= 0 ? amb[ambCur] : null; ambName = name || null;
+  let next = null;
+  if (name) { ambCur = (ambCur + 1) % 2; next = amb[ambCur]; next.src = `${ASSET_BASE}audio/amb/${name}.ogg`; next.currentTime = 0; next.volume = 0; next.play().catch(() => { ambPending = name; ambName = null; }); }
+  cancelAnimationFrame(ambRaf); const t0 = performance.now(), v0 = prev ? prev.volume : 0;
+  const step = () => { const k = Math.min(1, (performance.now() - t0) / fade); if (prev) prev.volume = Math.max(0, v0 * (1 - k)); if (next) next.volume = Math.min(1, S.bgm * AMB_VOL * k); if (k < 1) ambRaf = requestAnimationFrame(step); else if (prev && prev !== next) prev.pause(); };
+  step();
+}
+addEventListener('pointerdown', () => { if (ambPending) { const n = ambPending; ambPending = null; playAmbience(n); } }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (ambCur < 0 || !ambName) return; if (document.hidden) amb[ambCur].pause(); else amb[ambCur].play().catch(() => {}); });
+export function setAmbienceVolume() { if (ambCur >= 0 && ambName) amb[ambCur].volume = S.bgm * AMB_VOL; }

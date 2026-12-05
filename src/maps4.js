@@ -130,5 +130,5 @@ export async function buildRooftop() {
   const lamp = new THREE.PointLight(0xfff0d0, 3, 5, 2); lamp.position.set(5.6, 2.3, 3.3); B.group.add(lamp);
   B.box(0.5, 0.3, 0.5, M(0x8a949c, { metalness: 0.6 }), 6.8, 2.72, 5.0);
   Object.assign(B.points, { spawn: V(5.6, 0, 2.8), keeper: V(3.2, 0, -1.2), kid: V(-2.4, 0, -4.4), olivia: V(-1.2, 0, -5.0), edge: V(-1.2, 0, -5.2), center: V(0, 0, 0) });
-  return B.finish({ music: 'memory', bounds: [-7.6, 7.6, -5.6, 5.6], background: new THREE.Color(0x050a16), fog: new THREE.Fog(0x0a1220, 30, 120), portraitBg: new THREE.Color(0x0e1626), envIntensity: 0.25, exposure: 1.0 });
+  return B.finish({ ambience: 'citynight', music: 'memory', bounds: [-7.6, 7.6, -5.6, 5.6], background: new THREE.Color(0x050a16), fog: new THREE.Fog(0x0a1220, 30, 120), portraitBg: new THREE.Color(0x0e1626), envIntensity: 0.25, exposure: 1.0 });
 }
