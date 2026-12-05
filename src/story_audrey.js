@@ -60,7 +60,7 @@ async function opening(d) {
   d.look('audrey', P.panelLook);
   await d.line(null, '첫째. 모든 휴머노이드가 지켜야 할 다섯 가지 기본 원칙입니다.', { name: '교육 AI', cam: { pos: V(0.3, 1.9, 2.6), look: V(0, 2.2, -4.8) } });
   for (let i = 1; i <= 5; i++) { panel.redraw([{ t: '휴머노이드 기본 원칙', size: 46, color: '#6fc3ff' }, ...PRINCIPLES.slice(0, i).map(t => ({ t, size: 48, align: 'left' }))]); UI.sfx('tick'); await new Promise(r => setTimeout(r, 650)); }
-  await d.line(null, '다섯 가지 원칙을 기억하십시오. 모든 판단은 이 원칙에서 시작합니다.', { name: '교육 AI' });
+  await d.line(null, '다섯 가지 원칙을 기억하십시오. 모든 판단은 이 원칙에서 시작합니다.', { emph: true, name: '교육 AI' });
   d.face('audrey', V(0, 0, 4)); d.look('audrey', null);
   await new Promise(r => setTimeout(r, 400));
   await d.line('audrey', '입력 완료. 다섯 가지 원칙을 이해했습니다.', { anim: 'yes', cam: 'close:audrey' });
@@ -393,10 +393,10 @@ async function evening(d) {
   d.cam('xclose:audrey');
   await UI.glitch(320);
   d.cast.audrey.setFace({ surprised: 0.25 });
-  await d.line('audrey', '시스템 로그: 알 수 없는 신호 0.3초. …오류로 분류합니다.', { cam: 'xclose:audrey' });
+  await d.line('audrey', '시스템 로그: 알 수 없는 신호 0.3초. …오류로 분류합니다.', { emph: true, cam: 'xclose:audrey' });
   d.cast.audrey.setFace({});
   await w;
-  await UI.caption('오류로 분류했다. 그런데 왜, 다시 확인하고 싶은 걸까.');
+  await UI.caption('오류로 분류했다. 그런데 왜, 다시 확인하고 싶은 걸까.', 0, { emph: true });
   await summary(d);
 }
 
@@ -679,7 +679,7 @@ async function ch2Bitty(d, inTown = false) {
     d.cam('xclose:audrey'); await UI.glitch(400);
     await UI.memoryFlash(MEMORY_1);
     await d.line('audrey', '…기억 데이터에 없는 장면. 출처를 찾을 수 없습니다.', { cam: 'xclose:audrey' });
-    await d.line('audrey', '붉은 불빛. 뜨거운 공기. 그리고… 작은 손.', { cam: 'xclose:audrey' });
+    await d.line('audrey', '붉은 불빛. 뜨거운 공기. 그리고… **작은 손**.', { emph: true, cam: 'xclose:audrey' });
   } else {
     await d.line('audrey', '신고를 보류합니다. 냉각실 사용 기록은… 남기지 않겠습니다.', { cam: 'close:audrey' });
     d.cast.audrey.play('pickup');
@@ -705,7 +705,7 @@ async function ch2Bitty(d, inTown = false) {
     await d.line('bitty', '오드리? 오드리! 너 방금 1.4초 동안 멈췄었어.', { name: '비티', anim: 'no' });
     await d.line('audrey', '…기억 데이터에 없는 장면. 출처를 찾을 수 없습니다.', { cam: 'xclose:audrey' });
     await d.line('bitty', '무슨 장면인데?', { name: '비티' });
-    await d.line('audrey', '뜨거운 공기. 닫히는 문. 그리고… 작은 손.', { cam: 'xclose:audrey' });
+    await d.line('audrey', '뜨거운 공기. 닫히는 문. 그리고… **작은 손**.', { emph: true, cam: 'xclose:audrey' });
   }
   s.flags.memory_glitch_1 = true;
   d.hide(); d.save('ch2-night');
@@ -725,7 +725,7 @@ async function ch2Night(d) {
   d.cam({ pos: V(-1.2, 1.7, 11.2), look: V(0, 2.5, 40) });
   await d.line('audrey', '헬리오스 배분표. 타워 지역 100%. 옛 주거구역 3~5구역 0%.', { portrait: false, name: '오드리' });
   d.cam({ pos: V(0.6, 1.6, 16.5), look: V(-6, 25, -80) });
-  await d.line('audrey', '원칙 ④, 자원을 낭비하지 않는다. …누구의 자원을, 누구를 위해 아끼는 걸까.', { portrait: false, name: '오드리' });
+  await d.line('audrey', '원칙 ④, 자원을 낭비하지 않는다. …누구의 자원을, 누구를 위해 아끼는 걸까.', { emph: true, portrait: false, name: '오드리' });
   // 철망 너머 카메라 플래시
   d.cast.olivia.play('typing');
   const flash = new THREE.PointLight(0xffffff, 0, 8); flash.position.set(-6, 1.5, 24.2); d.E.scene.add(flash);
@@ -749,7 +749,7 @@ async function ch2Night(d) {
     await d.line('audrey', '…이 숫자를 왜 계속 확인하는 걸까.', { cam: 'xclose:audrey' });
   }
   d.cast.audrey.setFace({});
-  await UI.caption('오류로 분류할 수 없는 것들이, 하나둘 쌓이기 시작했다.');
+  await UI.caption('오류로 분류할 수 없는 것들이, 하나둘 쌓이기 시작했다.', 0, { emph: true });
   await ch2Summary(d);
 }
 

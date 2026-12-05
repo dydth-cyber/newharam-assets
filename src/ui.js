@@ -114,13 +114,21 @@ addEventListener('pointerdown', onAdvance); addEventListener('keydown', onAdvanc
 export function waitTap() { return new Promise(r => { advanceFn = () => { advanceFn = null; r(); }; }); }
 
 let sayId = 0, saying = false;
-export async function say(speaker, text, { actor = null } = {}) {
+// 중요한 대사: **낱말** 은 강조색으로. 글자를 하나씩 보여 줄 때도 강조가 유지되게 HTML로 만든다.
+function richSlice(text, n) {
+  const parts = text.split('**'); let out = '', left = n;
+  for (let k = 0; k < parts.length && left > 0; k++) { const t = parts[k].slice(0, left); left -= t.length; out += k % 2 ? `<b class="key">${esc(t)}</b>` : esc(t); }
+  return out;
+}
+export async function say(speaker, text, { actor = null, emph = false } = {}) {
   const myId = ++sayId; saying = true; duckMusic(true);
   const dlg = $('#dlg'), tx = $('#dtext'), nm = $('#dname'), nx = $('#dnext');
   ui.root.classList.add('talking');
   dlg.classList.add('show'); dlg.classList.toggle('noname', !speaker); dlg.classList.toggle('noface', !actor);
+  dlg.classList.remove('emph'); if (emph) { void dlg.offsetWidth; dlg.classList.add('emph'); }
   nm.textContent = speaker || ''; tx.textContent = ''; nx.classList.remove('show');
-  log.push({ speaker, text });
+  const plain = text.replaceAll('**', '');
+  log.push({ speaker, text: plain, emph });
   // 얼굴 초상 위치
   const E = ui.engine;
   if (actor && actor.vrm) {
@@ -130,16 +138,22 @@ export async function say(speaker, text, { actor = null } = {}) {
   } else E.portrait = null;
   // 한 글자씩
   let skip = false; advanceFn = () => { skip = true; };
-  for (let i = 1; i <= text.length && !skip; i++) { tx.textContent = text.slice(0, i); if (i % 3 === 0) sfx('tick'); await wait(1000 / settings.textSpeed); }
-  tx.textContent = text; nx.classList.add('show');
+  const rich = emph || text.includes('**'); const speed = settings.textSpeed * (emph ? 0.6 : 1);
+  if (emph) sfx('choice');
+  for (let i = 1; i <= plain.length && !skip; i++) { if (rich) tx.innerHTML = richSlice(text, i); else tx.textContent = plain.slice(0, i); if (i % 3 === 0) sfx('tick'); await wait(1000 / speed); }
+  if (rich) tx.innerHTML = richSlice(text, plain.length); else tx.textContent = plain;
+  // 중요한 대사는 다 나온 뒤 잠깐 머물러야 넘어갈 수 있음 (훑어 넘기지 않게)
+  if (emph) { advanceFn = () => {}; await wait(Math.min(2200, 700 + plain.length * 25)); }
+  nx.classList.add('show');
   await waitTap(); sfx('whoosh');
   saying = false;
   // 다음 대사가 곧바로 이어지지 않으면 대화창을 닫음 (마지막 말이 남아 있지 않게)
   setTimeout(() => { if (sayId === myId && !saying) hideDialog(); }, 220);
 }
 export function hideDialog() { duckMusic(false); $('#dlg').classList.remove('show'); ui.root.classList.remove('talking'); ui.engine.portrait = null; }
-export async function caption(text, ms = 0) {
-  hideDialog(); const c = $('#caption'); c.textContent = text; c.classList.add('show');
+export async function caption(text, ms = 0, { emph = false } = {}) {
+  hideDialog(); const c = $('#caption'); c.textContent = text; c.classList.toggle('emph', emph); c.classList.add('show');
+  if (emph && ms) ms += 800;
   if (ms) await wait(ms); else { await wait(400); await waitTap(); }
   c.classList.remove('show'); await wait(300);
 }
@@ -258,7 +272,7 @@ function openMenu() {
   $('#logOpen', s).onclick = openLog; $('#mClose', s).onclick = closeModal;
 }
 function openLog() {
-  const s = openModal(`<h2>대화 기록</h2><div class="log">${log.slice(-80).map(l => `<p>${l.speaker ? `<b>${esc(l.speaker)}</b> ` : ''}${esc(l.text)}</p>`).join('') || '<p>아직 대화가 없어요.</p>'}</div><button class="btn" id="lClose">닫기</button>`, 'small');
+  const s = openModal(`<h2>대화 기록</h2><div class="log">${log.slice(-80).map(l => `<p${l.emph ? ' style="color:#ffd98a;font-weight:700"' : ''}>${l.speaker ? `<b>${esc(l.speaker)}</b> ` : ''}${esc(l.text)}</p>`).join('') || '<p>아직 대화가 없어요.</p>'}</div><button class="btn" id="lClose">닫기</button>`, 'small');
   const lg = $('.log', s); lg.scrollTop = lg.scrollHeight; $('#lClose', s).onclick = closeModal;
 }
 

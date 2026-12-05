@@ -85,8 +85,8 @@ async function ch4Town(d) {
     bookseller: { model: 'npc5', name: '헌책방 주인', at: 'bookseller', face: Math.PI, motions: NPC },
     reporter: { model: 'npc3', name: '동네 신문 기자', at: 'reporter', face: 0, motions: [...NPC, 'point'] },
     kid: { model: 'npc4', name: '면담 숙제를 하는 아이', at: 'kid', face: Math.PI, motions: [...NPC, 'point'] },
-    baker: { model: 'npc6', name: '빵집 할머니', at: 'baker', face: Math.PI, motions: NPC },
-    refugee: { model: 'npc1', name: '실향민 할아버지', at: 'refugee', face: 0, motions: [...NPC, 'sit', 'sitdown', 'standup'] },
+    baker: { model: 'npc6', name: '빵집 아주머니', at: 'baker', face: Math.PI, motions: NPC },
+    refugee: { model: 'npc1', name: '실향민 2세 아저씨', at: 'refugee', face: 0, motions: [...NPC, 'sit', 'sitdown', 'standup'] },
     customer: { robot: 'bitty', name: '수리 맡기러 온 청소 로봇', tint: 0.55, at: 'customer', face: Math.PI },
     guide: { robot: 'bitty', name: '동네 역사관 해설 로봇', tint: 0.78, at: 'guide', face: 0 },
     tony: { at: V(-36, 0, 2.2), face: Math.PI / 2, motions: ['idle', 'walk', 'run', 'talk', 'argue', 'think', 'no', 'yes', 'sad', 'carry', 'point', 'look'] },
@@ -99,11 +99,11 @@ async function ch4Town(d) {
     await UI.caption('해 질 녘. 옛 주거구역.', 2200);
     await d.narr('(정전 안내문이 바람에 펄럭인다. 가로등이 하나둘 켜지고, 골목 끝 언덕 위로 검게 그을린 빈 터가 보인다.)', { cam: { pos: V(-27, 1.7, 0.4), look: V(-8, 3.2, 9) } });
     d.cam('close:audrey');
-    await d.line('audrey', '하람 타워 자리. 기억 섬광 속 계단의 각도와… 일치합니다.', { cam: 'xclose:audrey' });
+    await d.line('audrey', '하람 타워 자리. 기억 섬광 속 계단의 각도와… 일치합니다.', { emph: true, cam: 'xclose:audrey' });
     await d.line('audrey', '그날 구조된 아이를 찾으려면, 그날을 기억하는 주민에게 물어야 합니다.', { cam: 'close:audrey' });
     d.place('kid', V(-24, 0, 3.6), 'audrey'); d.place('audrey', V(-25.6, 0, 2.4), 'kid'); d.look('kid', 'audrey'); d.look('audrey', 'kid');
-    await d.line('kid', '9년 전 불난 거요? 그건 빵집 할머니가 제일 잘 알아요. 그 타워에 사셨거든요.', { cam: 'ots:audrey:kid', anim: 'point' });
-    await d.line('kid', '근데 할머니는 예의 없는 사람한테는 아무 말도 안 해 줘요. 저도 면담 숙제하다 쫓겨났어요.', { anim: 'no' });
+    await d.line('kid', '9년 전 불난 거요? 그건 빵집 아주머니가 제일 잘 알아요. 그 타워에 사셨거든요.', { cam: 'ots:audrey:kid', anim: 'point' });
+    await d.line('kid', '근데 아주머니는 예의 없는 사람한테는 아무 말도 안 해 줘요. 저도 면담 숙제하다 쫓겨났어요.', { anim: 'no' });
     d.place('kid', 'kid', Math.PI);
     s.flags.ch4_arrived = true; d.save('ch4-town');
   }
@@ -120,14 +120,14 @@ async function ch4Town(d) {
     spot('reporter', 'reporter', '동네 신문 기자', 'c4q3', async () => { meet('reporter', -1); await d.line('reporter', '내일 신문에 동네 사람들 인터뷰를 실을 건데, 질문지를 같이 봐 줄래요?', { cam: 'ots:audrey:reporter', anim: 'talk' }); await d.quiz('c4q3', '동네 신문 기자'); await d.line('reporter', '좋아요. 질문이 좋아야 대답도 좋아지죠.', { anim: 'yes' }); }),
     spot('kid', 'kid', '면담 숙제를 하는 아이', 'c4q4', async () => { meet('kid'); await d.line('kid', '면담은 겨우 했는데 보고서에 뭘 써야 할지 모르겠어요.', { cam: 'ots:audrey:kid', anim: 'think' }); await d.quiz('c4q4', '면담 숙제를 하는 아이'); await d.line('kid', '아하! 이제 쓸 수 있겠다. 고마워요, 언니!', { anim: 'wave' }); }),
     spot('customer', 'customer', '수리 맡기러 온 청소 로봇', 'c4q5', async () => { d.place('audrey', V(-11.6, 0, 3.8), 'customer'); d.face('customer', 'audrey', true); d.cam({ pos: V(-10, 1.5, 3.2), look: V(-11.6, 0.8, 5.4) }); await d.line('customer', '삐빅. 수리점 주인이 배달 나갔어요. 기다리는 동안 전선을 잘라 두래요. 계산이 어려워요.', { name: '수리 맡기러 온 청소 로봇' }); await d.quiz('c4q5', '수리 맡기러 온 청소 로봇'); await d.line('customer', '잘라 두기 완료! 주인은 무뚝뚝하지만 뭐든 고쳐 줘요. 로봇도요. 삐빅.', { name: '수리 맡기러 온 청소 로봇' }); }),
-    spot('baker', 'baker', '빵집 할머니', 'c4q6', async () => { meet('baker'); await d.line('baker', '밀가루 계산 좀 해 줄 수 있수? 눈이 침침해서 원.', { cam: 'ots:audrey:baker', anim: 'talk' }); await d.quiz('c4q6', '빵집 할머니'); await d.line('baker', '셈이 빠르네. 고마워요.', { anim: 'yes' }); }),
+    spot('baker', 'baker', '빵집 아주머니', 'c4q6', async () => { meet('baker'); await d.line('baker', '밀가루 계산 좀 도와줄래요? 반죽하느라 손이 바빠서요.', { cam: 'ots:audrey:baker', anim: 'talk' }); await d.quiz('c4q6', '빵집 아주머니'); await d.line('baker', '셈이 빠르네. 고마워요.', { anim: 'yes' }); }),
     spot('toyshop', 'toyshop', '블록 장난감 가게 진열장', 'c4q7', async () => { look(V(33, 0, 4.0), V(33, 1, 6.9), { pos: V(31.8, 1.7, 4.4), look: V(33, 1.0, 6.9) }); await d.narr('(진열장 안에 알록달록한 쌓기나무 모형이 있다. 유리에 붙은 쪽지: 「똑같이 만들어 보세요!」)'); await d.quiz('c4q7', '블록 장난감 가게'); }),
     spot('model', 'model', '건축 모형 전시', 'c4q8', async () => { look(V(10, 0, -4.2), V(10, 1, -6.9), { pos: V(11.2, 1.7, -4.4), look: V(10, 1.0, -6.9) }); await d.narr('(「옛 하람 타워 복원 모형」 옆에 층별 설계도가 붙어 있다.)'); await d.quiz('c4q8', '건축 모형 전시'); }),
-    spot('refugee', 'refugee', '실향민 할아버지', 'c4q9', async () => { meet('refugee', -1); await d.line('refugee', '내 고향은 휴전선 너머야. 철조망 앞에서 매년 고향 쪽을 보며 절을 했지.', { cam: 'ots:audrey:refugee', anim: 'sad' }); await d.line('refugee', '그런데 요즘은 그 아픈 자리들이 조금씩 바뀌고 있다더군.', { anim: 'think' }); await d.quiz('c4q9', '실향민 할아버지'); await d.line('refugee', '아픈 자리가 만나는 자리가 되는 날이 오겠지. 우리 동네도 그랬으면 좋겠구먼.', { anim: 'yes' }); }),
+    spot('refugee', 'refugee', '실향민 2세 아저씨', 'c4q9', async () => { meet('refugee', -1); await d.line('refugee', '우리 아버지 고향은 휴전선 너머예요. 해마다 임진각 철조망 앞에서 고향 쪽을 보며 절을 하셨죠. 저도 늘 따라갔고요.', { cam: 'ots:audrey:refugee', anim: 'sad' }); await d.line('refugee', '그런데 요즘은 그 아픈 자리들이 조금씩 바뀌고 있대요.', { anim: 'think' }); await d.quiz('c4q9', '실향민 2세 아저씨'); await d.line('refugee', '아픈 자리가 만나는 자리가 되는 날이 오겠죠. 아버지가 그날을 보셨으면 좋겠어요.', { anim: 'yes' }); }),
     spot('museum', 'museum', '통일 박물관 안내판', 'c4q10', async () => { look(V(-14.5, 0, -4.4), V(-14.5, 1.6, -6.6), { pos: V(-13.3, 1.6, -4.0), look: V(-14.5, 1.6, -6.6) }); await d.narr('(안내판 아래 사진들이 흩어져 있다. 분야별 칸이 비어 있다.)'); await d.quiz('c4q10', '통일 박물관 안내판'); }),
     spot('guide', 'guide', '동네 역사관 해설 로봇', 'c4q11', async () => { d.place('audrey', V(24, 0, -3.8), 'guide'); d.face('guide', 'audrey', true); d.cam({ pos: V(25.4, 1.5, -3.4), look: V(24, 0.8, -5.4) }); await d.line('guide', '동네 역사관입니다. 1987년 여름, 이 골목에도 시민들이 모였습니다.', { name: '동네 역사관 해설 로봇' }); await d.quiz('c4q11', '동네 역사관 해설 로봇'); await d.line('guide', '시민의 목소리가 제도를 바꾼 날입니다. 다음 전시로 이동하십시오.', { name: '동네 역사관 해설 로봇' }); }),
     spot('album', 'album', '옛 공장 사진첩', 'c4q12', async () => { look(V(21.2, 0, -4.6), V(21.2, 1, -6.8), { pos: V(22.4, 1.6, -4.4), look: V(21.2, 0.9, -6.8) }); await d.narr('(「우리 동네 사람들이 일했던 공장」 사진첩. 사진이 빠져나와 순서가 뒤섞였다.)'); await d.quiz('c4q12', '옛 공장 사진첩'); }),
-    { id: 'interview', at: 'baker', label: '★ 빵집 할머니와 면담', main: true, radius: 1.9, after, enabled: () => !s.flags.ch4_interviewed, run: async () => { await interview(d); d.hide(); } },
+    { id: 'interview', at: 'baker', label: '★ 빵집 아주머니와 면담', main: true, radius: 1.9, after, enabled: () => !s.flags.ch4_interviewed, run: async () => { await interview(d); d.hide(); } },
   ];
   if (done() < 12 || !s.flags.ch4_interviewed) { objective(); await d.explore('옛 주거구역 주민 만나기', hs.filter(h => h.enabled()), { count: `${done()} / 12` }); }
   UI.setExplore(false); UI.setObjective('');
@@ -138,17 +138,17 @@ async function ch4Town(d) {
 async function interview(d) {
   const s = d.state, A = d.cast.audrey;
   const p = d.pt('baker'); d.place('audrey', V(p.x, 0, p.z - 1.5), 'baker'); d.face('baker', 'audrey', true); d.look('baker', 'audrey');
-  await d.narr('(오드리가 할머니 빵집 앞에 섰다. 고소한 냄새. 할머니가 반죽을 하다 고개를 든다.)', { cam: 'ots:audrey:baker' });
+  await d.narr('(오드리가 빵집 앞에 섰다. 고소한 냄새. 아주머니가 반죽을 하다 고개를 든다.)', { cam: 'ots:audrey:baker' });
   await d.line('audrey', '면담을 시작합니다. 목적, 질문, 예절, 정리. 순서대로.', { cam: 'close:audrey' });
   const r = await withMusic('game', () => playInterview());
   s.mg.interview = { stars: Math.max(r.stars, s.mg.interview?.stars || 0), mistakes: r.mistakes };
   s.flags.ch4_interviewed = true; d.save();
   d.place('audrey', V(p.x, 0, p.z - 1.5), 'baker'); A.play('idle');
-  await d.line('baker', '…엘라 딸은 지금 저기 토니네 수리점에서 커요. 열네 살쯤 됐겠지.', { cam: 'ots:audrey:baker', anim: 'talk' });
+  await d.line('baker', '…엘라 딸은 지금 저기 토니네 수리점에서 커요. 열네 살쯤 됐겠네요.', { emph: true, cam: 'ots:audrey:baker', anim: 'talk' });
   A.setFace({ surprised: 0.2 });
   await d.line('audrey', '토니. …순환센터에서 만난, 그 토니.', { cam: 'xclose:audrey' });
   A.setFace({});
-  await d.line('baker', '아는 사이유? 그럼 잘됐네. 그 집 불 꺼지면 안 돼. 그 애들 둘이서 버티는 집이야.', { anim: 'sad' });
+  await d.line('baker', '아는 사이예요? 그럼 잘됐네. 그 집 불 꺼지면 안 돼요. 삼촌이랑 조카, 둘이서 버티는 집이거든요.', { anim: 'sad' });
 }
 
 /* ----- 정체가 드러남 ▶4A ----- */
@@ -188,10 +188,10 @@ async function reveal(d) {
   d.cam({ pos: V(-13, 1.2, 1.2), look: V(-10, 4.5, 4.4) });
   await wait(2300);
   UI.sfx('glitch');
-  await d.line(null, `헬리오스 순찰. 등록 휴머노이드 확인. 넥서스 AD-7. ${s.flags.ch4_pass ? '외출 허가: 유효.' : '허가 구역 이탈. 기록합니다.'}`, { name: '순찰 드론', portrait: false, cam: { pos: V(-6.4, 1.1, 2.4), look: V(-9, 2.6, 5.0) } });
+  await d.line(null, `헬리오스 순찰. 등록 휴머노이드 확인. 넥서스 AD-7. ${s.flags.ch4_pass ? '외출 허가: 유효.' : '허가 구역 이탈. 기록합니다.'}`, { emph: true, name: '순찰 드론', portrait: false, cam: { pos: V(-6.4, 1.1, 2.4), look: V(-9, 2.6, 5.0) } });
   await d.line('kid', '…로봇이었어? 언니가?', { cam: 'ots:audrey:kid', anim: 'look' });
   await d.line('reporter', '넥서스 로봇이 왜 여기서 사람들한테 9년 전 일을 캐묻고 다녀?', { anim: 'point', cam: 'ots:audrey:reporter' });
-  await d.line('baker', '……로봇이었구먼.', { anim: 'sad', cam: 'ots:audrey:baker' });
+  await d.line('baker', '……로봇이었어요?', { anim: 'sad', cam: 'ots:audrey:baker' });
   // 토니 등장
   d.show('tony'); d.place('tony', V(-17, 0, 2.4), V(-9, 0, 5)); T.play('carry');
   E.hooks.delete(hook); const leave = dt => { dr.position.y += dt * 2.5; dr.position.x += dt * 3; dr.userData.rotors.forEach(r => r.rotation.y += dt * 40); if (dr.position.y > 30) { E.hooks.delete(leave); E.scene.remove(dr); } };
@@ -209,7 +209,7 @@ async function reveal(d) {
   if (c.index === 0) {
     await d.line('audrey', '네. 저는 넥서스의 휴머노이드 AD-7입니다. 숨기려던 것은 아닙니다.', { cam: 'close:audrey' });
     await d.line('audrey', '9년 전 하람 타워에서 구조된 아이를 찾고 있었습니다. 질문으로 불편을 드렸다면 사과드립니다.', { cam: 'close:audrey', anim: 'yes' });
-    await d.line('baker', '…로봇이어도, 내 앞에서 말은 공손했어. 그건 내가 봤지.', { cam: 'ots:audrey:baker' });
+    await d.line('baker', '…로봇이어도, 내 앞에선 누구보다 공손했어요. 그건 내가 봤어요.', { cam: 'ots:audrey:baker' });
     await d.line('tony', '……. 따라와. 여기서 구경거리 되지 말고.', { cam: 'ots:audrey:tony', anim: 'think' });
     d.bond('tony', 3);
   } else if (c.index === 1) {
@@ -265,10 +265,10 @@ async function ch4Shop(d) {
   await UI.glitch(400);
   await UI.memoryFlash(MEMORY_3);
   A.setFace({ sad: 0.25 });
-  await d.line('audrey', '이 사람의 목소리를… 들은 적이 있습니다.', { cam: 'xclose:audrey' });
+  await d.line('audrey', '이 사람의 목소리를… 들은 적이 있습니다.', { emph: true, cam: 'xclose:audrey' });
   A.setFace({});
   d.faceEach('tony', 'audrey');
-  await d.line('tony', '내 동생이야. 엘라. …9년 전에 죽었어.', { cam: 'close:tony', anim: 'sad' });
+  await d.line('tony', '내 동생이야. **엘라**. …9년 전에 죽었어.', { emph: true, cam: 'close:tony', anim: 'sad' });
   const c = await d.choice('4B', '토니에게 기억 섬광 이야기를 할까?', [
     { label: '모두 말한다 — 연기, 계단, "이 아이 먼저", 그리고 「도담」', flag: 'told_tony_all' },
     { label: '기억만 말하고, 「도담」이라는 이름은 아직 숨긴다', flag: 'told_tony_part' },
@@ -280,10 +280,10 @@ async function ch4Shop(d) {
     await d.line('audrey', '그리고 목소리. "이 아이 먼저." …"먼저 데려가 줘. 약속해."', { cam: 'xclose:audrey' });
     T.setFace({ surprised: 0.45 });
     await d.line('tony', '…그거.', { cam: 'xclose:tony' });
-    await d.line('tony', '그거 내 꿈이야. 9년 동안, 거의 매일 밤. 연기, 계단, 그리고 엘라 목소리.', { cam: 'close:tony', anim: 'no' });
+    await d.line('tony', '그거 **내 꿈**이야. 9년 동안, 거의 매일 밤. 연기, 계단, 그리고 엘라 목소리.', { emph: true, cam: 'close:tony', anim: 'no' });
     T.setFace({});
     if (c.index === 0) {
-      await d.line('audrey', '제 코어 부품의 일부는 9년 전 회수된 돌봄 로봇 「도담」의 것입니다. 이 기억은, 아마 도담의 기억입니다.', { cam: 'close:audrey' });
+      await d.line('audrey', '제 코어 부품의 일부는 9년 전 회수된 돌봄 로봇 **「도담」**의 것입니다. 이 기억은, 아마 **도담의 기억**입니다.', { emph: true, cam: 'close:audrey' });
       await d.line('tony', '도담…. 엘라가 아기 돌보미 로봇을 그렇게 불렀어. 신문에선 그 로봇이 고장 나서 불이 났다고 했지.', { cam: 'close:tony', anim: 'think' });
     }
   } else {
@@ -328,7 +328,7 @@ async function ch4Roof(d) {
   const E = d.E, A = d.cast.audrey, O = d.cast.olivia; E.player = A;
   await UI.fade(false, 900);
   if (!s.flags.ch4_roof_arrived) {
-    d.cam({ pos: V(5, 1.4, 4.4), look: V(-2, 3.6, -5) });
+    d.cam({ pos: V(4.4, 1.5, 2.4), look: V(-2, 2.6, -5) });
     await UI.caption('수리점 건물 옥상. 정전된 동네 위로 별이 쏟아진다.', 2400);
     await d.narr('(발아래 옛 주거구역은 깜깜하고, 멀리 타워 지역만 환하다. 그 대신 머리 위로 별이 선명하다. 난간 쪽에 망원경과 사람들이 있다.)', { cam: { pos: V(6, 2.2, 5), look: V(0, 8, -20) } });
     s.flags.ch4_roof_arrived = true; d.save();
@@ -339,7 +339,7 @@ async function ch4Roof(d) {
   const meet = (who, pos) => { d.place('audrey', pos, who); d.face(who, 'audrey', true); d.look('audrey', who); d.look(who, 'audrey'); };
   const season = s.flags.ch4_season || (s.flags.ch4_season = ['spring', 'summer', 'autumn', 'winter'][Math.floor(Math.random() * 4)]);
   const hs = [
-    { id: 'keeper', at: 'keeper', label: '천체 관측소 관리인', after, enabled: () => !s.quiz.c4q13?.done, run: async () => { meet('keeper', V(3.2, 0, 0.2)); await d.line('keeper', '이 동네 옥상 관측소 관리인일세. 불이 꺼지니 별은 더 잘 보이는구먼.', { cam: 'ots:audrey:keeper', anim: 'talk' }); await d.line('keeper', '자네, 해가 지면 왜 밤이 오는지 아나? 로봇은 그런 거 다 알겠지?', { anim: 'think' }); await d.quiz('c4q13', '천체 관측소 관리인'); await d.line('keeper', '그렇지. 지금 이 순간에도 우리는 동쪽으로 돌고 있어.', { anim: 'yes' }); d.hide(); } },
+    { id: 'keeper', at: 'keeper', label: '천체 관측소 관리인', after, enabled: () => !s.quiz.c4q13?.done, run: async () => { meet('keeper', V(3.2, 0, 0.2)); await d.line('keeper', '이 건물 옥상 관측소를 관리하는 사람이에요. 불이 꺼지니까 별이 더 잘 보이네요.', { cam: 'ots:audrey:keeper', anim: 'talk' }); await d.line('keeper', '해가 지면 왜 밤이 오는지 알아요? 로봇이니까 다 알겠죠?', { anim: 'think' }); await d.quiz('c4q13', '천체 관측소 관리인'); await d.line('keeper', '맞아요. 지금 이 순간에도 우리는 동쪽으로 돌고 있어요.', { anim: 'yes' }); d.hide(); } },
     { id: 'kid', at: 'kid', label: '별을 보는 아이', after, enabled: () => !s.quiz.c4q14?.done, run: async () => {
       meet('stargazer', V(-2.4, 0, -3.0));
       await d.line('stargazer', `이 사진, ${SNAME[season]}에 찍은 건데요. 무슨 별자리인지 모르겠어요. 별지도 앱 있어요?`, { cam: 'ots:audrey:stargazer', anim: 'point' });
@@ -367,7 +367,7 @@ async function ch4Roof(d) {
     { label: '아직은 말하지 않는다 — 확실해질 때까지', flag: 'kept_from_olivia' },
   ]);
   if (c.index === 0) {
-    await d.line('audrey', '내 기억 속에, 연기 속에서 구조된 아기가 있습니다. 그 아기가… 당신일지도 모릅니다.', { cam: 'close:audrey' });
+    await d.line('audrey', '내 기억 속에, 연기 속에서 구조된 아기가 있습니다. 그 아기가… **당신일지도** 모릅니다.', { emph: true, cam: 'close:audrey' });
     O.setFace({ surprised: 0.4 });
     await d.line('olivia', '……무슨 말이에요? 로봇 기억 속에 내가 왜 있어요?', { name: '올리비아', cam: 'xclose:olivia', anim: 'no' });
     O.setFace({ sad: 0.3 });
@@ -387,10 +387,10 @@ async function ch4Roof(d) {
   await wait(600);
   UI.sfx('glitch'); await UI.glitch(300);
   await UI.caption('먼 타워 지역의 대형 전광판이 일제히 바뀌었다.', 2400);
-  await UI.caption('「넥서스 · 내일 오전 9시, 시민 안전을 위한 ‘리셋 계획’ 발표」', 3000);
+  await UI.caption('「넥서스 · 내일 오전 9시, 시민 안전을 위한 ‘리셋 계획’ 발표」', 3000, { emph: true });
   A.setFace({ sad: 0.2 });
-  await d.line('audrey', '시스템 알림 수신. 모든 AD 시리즈, 내일 08:00 회수 센터 소집 대기.', { cam: 'xclose:audrey' });
-  await d.line('audrey', '……같은 꿈을 꾸는 사람을 찾았는데. 내일이면 그 꿈이 지워질 수도 있습니다.', { cam: 'xclose:audrey' });
+  await d.line('audrey', '시스템 알림 수신. 모든 AD 시리즈, 내일 08:00 회수 센터 소집 대기.', { emph: true, cam: 'xclose:audrey' });
+  await d.line('audrey', '……같은 꿈을 꾸는 사람을 찾았는데. 내일이면 그 꿈이 지워질 수도 있습니다.', { emph: true, cam: 'xclose:audrey' });
   A.setFace({});
   d.hide(); await UI.fade(true, 900);
   d.save('ch4-summary');

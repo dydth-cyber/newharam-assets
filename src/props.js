@@ -1,8 +1,8 @@
-// 배경 소품 (KayKit 무료 꾸러미, CC0) 불러오기
+// 배경 소품 (KayKit·Kenney·Quaternius 무료 꾸러미, 모두 CC0) 불러오기
 import { THREE, ASSET_BASE } from './engine.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-const PACKS = ['proto', 'space', 'city', 'furn', 'rest', 'cars', 'extra'];
+const PACKS = ['proto', 'space', 'city', 'furn', 'rest', 'cars', 'extra', 'deco'];
 let loading = null;
 export const PROPS = {};
 export function loadProps() {

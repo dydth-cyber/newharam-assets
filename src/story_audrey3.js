@@ -78,9 +78,9 @@ async function ch3Start(d) {
     await d.line('audrey', '…정지 사유를 설명할 수 없습니다.', { cam: 'close:audrey' });
     await d.line('vernon', 'B-3는 감사가 끝날 때까지 폐기 보류다. 증거물이니까.', { cam: 'close:vernon', name: '감독관 버논', anim: 'think' });
   }
-  await d.line('vernon', '본사는 이런 걸 \'감정 패턴\'이라고 부른다. 확인되면… 초기화 대상이지.', { cam: 'ots:audrey:vernon', name: '감독관 버논' });
+  await d.line('vernon', '본사는 이런 걸 \'감정 패턴\'이라고 부른다. 확인되면… **초기화** 대상이지.', { emph: true, cam: 'ots:audrey:vernon', name: '감독관 버논' });
   A.setFace({ sad: 0.15 });
-  await d.line('audrey', '초기화. 기억 데이터 전체 삭제를 뜻합니다.', { cam: 'xclose:audrey' });
+  await d.line('audrey', '초기화. 기억 데이터 전체 삭제를 뜻합니다.', { emph: true, cam: 'xclose:audrey' });
   A.setFace({});
   await d.line('vernon', '오후 4시에 본사 감사관이 온다. 그 전에 미래 수직농장 체험관에 재활용 화분 부품을 배달하고 와. 돌아오면 그때 얘기하지.', { cam: 'two:vernon:audrey', name: '감독관 버논', anim: 'point' });
   await d.line('audrey', '확인했습니다.', { cam: 'close:audrey', anim: 'yes' });
@@ -188,7 +188,7 @@ async function liamIncident(d) {
   await d.narr('(떨어진 화분 틀 아래, 전학생이 한쪽 무릎을 꿇고 있다. 찢어진 소매 사이로 푸른빛이 새어 나오고, 작은 불꽃이 튄다.)');
   A.setFace({ surprised: 0.3 });
   await UI.caption('신호 감지 · 휴머노이드 L-14 · 등록 정보: 비공개', 2600);
-  await d.line('audrey', '…나와 같은 종류의 신호.', { cam: 'xclose:audrey' });
+  await d.line('audrey', '…나와 같은 종류의 신호.', { emph: true, cam: 'xclose:audrey' });
   A.setFace({});
   await d.line('kidA', '야… 쟤 팔에서 빛 나…', { cam: { pos: V(-0.6, 1.6, 6.0), look: V(0.2, 1.0, 2.2) }, anim: 'look' });
   await d.line('kidB', '리암이… 로봇이었어?', { anim: 'no' });
@@ -317,9 +317,9 @@ async function ch3QC(d) {
   const r = await withMusic('game', () => playRatio('qc'));
   s.mg.ratio = { stars: Math.max(s.mg.ratio?.stars || 0, r.stars), score: r.score, mistakes: r.mistakes }; d.save();
   A.play('idle'); d.place('vernon', V(13.6, 0, -6.6), 'audrey'); d.faceEach('audrey', 'vernon');
-  await d.line('audrey', '부품 묶음 A-0. 원래 기체: 돌봄 로봇 「도담」. 9년 전 회수. …제 코어와 기억 모듈의 일부입니다.', { cam: 'close:audrey' });
+  await d.line('audrey', '부품 묶음 A-0. 원래 기체: 돌봄 로봇 **「도담」**. 9년 전 회수. …제 코어와 기억 모듈의 일부입니다.', { emph: true, cam: 'close:audrey' });
   d.cast.vernon.setFace({ surprised: 0.4 });
-  await d.line('vernon', 'A-0…? 그 번호는 9년 전 화재 때 봉인된 기체다. 그게 왜 네 안에…', { cam: 'close:vernon', name: '감독관 버논' });
+  await d.line('vernon', 'A-0…? 그 번호는 9년 전 화재 때 봉인된 기체다. 그게 왜 네 안에…', { emph: true, cam: 'close:vernon', name: '감독관 버논' });
   d.cast.vernon.setFace({});
   await d.narr('(버논이 화면을 끄고, 한참 동안 말없이 서 있었다.)', { cam: 'two:vernon:audrey' });
   await d.line('vernon', '…오늘 본 건 감사 보고서에 안 쓴다. 네 망설임 기록도 \'센서 지연\'으로 올리지.', { cam: 'close:vernon', name: '감독관 버논', anim: 'no' });
@@ -393,7 +393,7 @@ async function ch3Archive(d) {
   const r = await withMusic('game', () => playRatio('archive'));
   s.mg.ratio = { stars: Math.max(s.mg.ratio?.stars || 0, r.stars), score: r.score, mistakes: r.mistakes }; s.flags.ch3_arch_term = true; d.save();
   A.play('idle');
-  await d.line('audrey', '부품 묶음 A-0. 원래 기체: 돌봄 로봇 「도담」. 회수 사유… 지워진 글자 위에 「오작동」.', { cam: 'close:audrey' });
+  await d.line('audrey', '부품 묶음 A-0. 원래 기체: 돌봄 로봇 **「도담」**. 회수 사유… 지워진 글자 위에 「오작동」.', { emph: true, cam: 'close:audrey' });
   A.setFace({ sad: 0.2 });
   await d.line('audrey', '처음으로 규칙을 어기고 얻은 데이터. …그런데 이상합니다. 후회 패턴이 감지되지 않습니다.', { cam: 'xclose:audrey' });
   A.setFace({});
@@ -466,9 +466,9 @@ async function ch3Bitty(d) {
     { label: '아직은 혼자 간직한다', flag: 'kept_dodam' },
   ]);
   if (c.index === 0) {
-    await d.line('audrey', '내 코어의 일부는 9년 전 회수된 돌봄 로봇, 「도담」의 부품입니다. 기억 섬광은… 그 로봇의 기억일 가능성이 높습니다.', { cam: 'close:audrey' });
+    await d.line('audrey', '내 코어의 일부는 9년 전 회수된 돌봄 로봇, **「도담」**의 부품입니다. 기억 섬광은… 그 로봇의 기억일 가능성이 높습니다.', { emph: true, cam: 'close:audrey' });
     await d.line('bitty', '도담… 예쁜 이름이다.', { name: '비티' });
-    await d.line('bitty', '그럼 넌 누군가의 기억을 지키고 있는 거네. 삐릭. 그건 고장이 아니라… 맡은 거야.', { name: '비티', anim: 'thumbs' });
+    await d.line('bitty', '그럼 넌 누군가의 기억을 지키고 있는 거네. 삐릭. 그건 고장이 아니라… 맡은 거야.', { emph: true, name: '비티', anim: 'thumbs' });
     d.bond('bitty', 8);
   } else {
     await d.line('audrey', '…아직 정리되지 않은 데이터입니다.', { cam: 'close:audrey' });
@@ -478,13 +478,13 @@ async function ch3Bitty(d) {
   await UI.glitch(400);
   await UI.memoryFlash(s.flags.memory_ease ? MEMORY_2 : MEMORY_2.filter((_, i) => i !== 3));
   A.setFace({ sad: 0.25 });
-  await d.line('audrey', '연기. 계단. 그리고 "이 아이 먼저". …누구의 목소리입니까.', { cam: 'xclose:audrey' });
+  await d.line('audrey', '연기. 계단. 그리고 "이 아이 먼저". …누구의 목소리입니까.', { emph: true, cam: 'xclose:audrey' });
   if (s.flags.memory_ease) await d.line('audrey', '이번에는 더 선명합니다. 작은 손의 온도까지.', { cam: 'xclose:audrey' });
   A.setFace({});
   await d.line('bitty', '오드리, 또 멈췄어. …괜찮아?', { name: '비티', anim: 'no' });
   d.hide(); await UI.fade(true, 900);
   await UI.caption('같은 시각. 옛 주거구역의 작은 수리점.', 2400);
-  await UI.caption('토니가 땀에 젖은 채 잠에서 깼다. 연기, 계단, 그리고 누군가의 목소리.', 3200);
+  await UI.caption('토니가 땀에 젖은 채 잠에서 깼다. 연기, 계단, 그리고 누군가의 목소리.', 3200, { emph: true });
   d.save('ch3-summary');
 }
 

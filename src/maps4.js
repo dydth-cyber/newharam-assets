@@ -3,6 +3,7 @@ import { THREE, QUALITY } from './engine.js';
 import { loadProps } from './props.js';
 import { Builder, M, TEX, canvasTex } from './maps.js';
 import { skyDome, skylineRing } from './street.js';
+import { waterTank, acUnit, laundry, telescope, planter, stringLights } from './deco.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -86,27 +87,48 @@ export async function buildRooftop() {
   const roofs = []; for (let i = 0; i < 46; i++) { const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 26; roofs.push([Math.cos(a) * r, Math.sin(a) * r]); }
   const winM = new THREE.MeshBasicMaterial({ color: 0xffc77a });
   roofs.forEach(([x, z], i) => { const hgt = rnd(4, 10); B.box(rnd(4, 7), hgt, rnd(4, 7), M([0x3a3f4a, 0x2e333d, 0x444a55][i % 3], { roughness: 0.9 }), x, -12, z, { cast: false }); if (i % 3 === 0) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.6), winM); w.position.set(x, -12 + hgt * 0.6, z + 2.1); B.group.add(w); } });
-  // 난간
+  // 파라펫(낮은 벽) + 갓돌 + 난간
   const rail = M(0x8a93a0, { metalness: 0.5, roughness: 0.4 });
+  const wallM = M(0xffffff, { map: canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#7d848c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '30,30,35' : '200,200,205'},${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.fillStyle = 'rgba(40,30,20,.25)'; for (let x = 0; x < w; x += 23) g.fillRect(x, h * 0.6, 3, h * 0.4); }, [6, 1]), roughness: 0.9 });
+  const capM = M(0xa8aeb4, { roughness: 0.7 });
   B.batchStart();
-  for (const [w, d, x, z] of [[16, 0.15, 0, -6], [16, 0.15, 0, 6], [0.15, 12, -8, 0], [0.15, 12, 8, 0]]) { B.box(w, 0.6, d, M(0x6c7480), x, 0, z, { collide: true }); B.box(w, 0.06, d + 0.05, rail, x, 1.05, z); }
-  for (let x = -8; x <= 8; x += 1) for (const z of [-6, 6]) B.box(0.04, 1.05, 0.04, rail, x, 0, z, { cast: false });
-  for (let z = -6; z <= 6; z += 1) for (const x of [-8, 8]) B.box(0.04, 1.05, 0.04, rail, x, 0, z, { cast: false });
+  for (const [w, d, x, z] of [[16.3, 0.22, 0, -6], [16.3, 0.22, 0, 6], [0.22, 12, -8, 0], [0.22, 12, 8, 0]]) { B.box(w, 0.62, d, wallM, x, 0, z, { collide: true }); B.box(w + 0.08, 0.07, d + 0.12, capM, x, 0.62, z); B.box(w, 0.05, d * 0.3, rail, x, 1.12, z); }
+  for (let x = -8; x <= 8; x += 1.6) for (const z of [-6, 6]) B.box(0.04, 0.45, 0.04, rail, x, 0.69, z, { cast: false });
+  for (let z = -6; z <= 6; z += 1.6) for (const x of [-8, 8]) B.box(0.04, 0.45, 0.04, rail, x, 0.69, z, { cast: false });
+  // 바닥 배수 홈, 방수 이음매
+  B.box(15.6, 0.02, 0.18, M(0x4a5058), 0, 0, -5.75, { cast: false }); B.box(0.18, 0.02, 11.4, M(0x4a5058), -7.75, 0, 0, { cast: false });
   B.batchEnd();
-  // 물탱크, 실외기, 빨랫줄, 위성 안테나, 화분
-  B.cyl(1.1, 1.1, 2.0, M(0x4f7f9a, { metalness: 0.3, roughness: 0.5 }), -5.6, 0.6, -3.8, 20, { collide: true }); for (const [x, z] of [[-6.3, -4.4], [-4.9, -4.4], [-6.3, -3.2], [-4.9, -3.2]]) B.box(0.1, 0.6, 0.1, rail, x, 0, z);
-  for (const x of [4.4, 5.8]) { B.box(1.1, 0.8, 0.6, M(0xd0d4d8), x, 0, -5.4, { collide: true }); const f = new THREE.Mesh(new THREE.CircleGeometry(0.28, 16), M(0x37474f)); f.position.set(x, 0.42, -5.09); B.group.add(f); }
-  const lineMat = new THREE.LineBasicMaterial({ color: 0xcfd8dc }); { const pts = [V(-7.6, 1.9, 2), V(-2, 1.75, 2.3)]; B.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat)); for (const x of [-7.6, -2]) B.cyl(0.03, 0.03, 1.9, rail, x, 0, x < -5 ? 2 : 2.3, 6); }
-  for (const [x, c] of [[-6.6, 0xffffff], [-5.6, 0xffcdd2], [-4.4, 0xbbdefb], [-3.2, 0xfff9c4]]) { const cl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.7), new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.9 })); cl.position.set(x, 1.45, 2.1 + (x + 7.6) * 0.05); B.group.add(cl); }
-  { const g = new THREE.Group(); const dish = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, 0, 1.0), new THREE.MeshStandardMaterial({ color: 0xe0e0e0, side: THREE.DoubleSide, metalness: 0.4 })); dish.rotation.x = -2.2; dish.position.y = 1.2; const st = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.2, 8), rail); st.position.y = 0.6; g.add(dish, st); g.position.set(6.6, 0, 4.6); B.group.add(g); }
-  for (const [x, z] of [[-7.2, 5.2], [-6.4, 5.3], [7.2, -1], [7.2, 0.4]]) B.prop(Math.random() < 0.5 ? 'cactus_medium_B' : 'cactus_small_A', x, z, { hgt: 0.8 });
-  // 망원경(관측소 관리인 자리) + 의자 + 줄전구
-  { const g = new THREE.Group(); const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.1, 14), M(0xeceff1, { metalness: 0.4, roughness: 0.3 })); tube.rotation.z = 0.9; tube.position.set(0, 1.35, 0); g.add(tube); for (let k = 0; k < 3; k++) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.4, 6), M(0x424242)); const a = k / 3 * Math.PI * 2; leg.position.set(Math.cos(a) * 0.28, 0.65, Math.sin(a) * 0.28); leg.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(leg); } g.position.set(3.2, 0, -2.2); B.group.add(g); }
-  B.prop('chair_C', 1.8, 1.8, { hgt: 0.9, ry: -0.6 }); B.prop('table_small', 2.6, 2.6, { hgt: 0.55 });
-  const bulbM = new THREE.MeshBasicMaterial({ color: 0xffe0a3 }); for (let i = 0; i <= 14; i++) { const t = i / 14; const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), bulbM); b.position.set(-7.8 + t * 15.6, 2.4 - Math.sin(t * Math.PI) * 0.4, 5.6); B.group.add(b); }
+  // 물탱크 · 실외기 · 태양광 패널 · 위성 안테나
+  waterTank(B, -5.6, -3.6);
+  const fans = [acUnit(B, 4.3, -5.45), acUnit(B, 5.5, -5.45)];
+  B.updaters.push(dt => fans.forEach((f, i) => f.rotation.z += dt * (7 + i)));
+  const solar = M(0xffffff, { map: canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#132a4a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#6f8fb8'; g.lineWidth = 2; for (let x = 0; x <= w; x += w / 6) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += h / 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, 'rgba(255,255,255,.18)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }), metalness: 0.5, roughness: 0.25 });
+  for (const z of [-3.2, -1.6]) { const pg = new THREE.Group(); pg.position.set(5.6, 0, z); B.group.add(pg);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.04, 1.1), [rail, rail, solar, rail, rail, rail]); panel.position.y = 0.62; panel.rotation.x = -0.45; panel.castShadow = true; pg.add(panel);
+    for (const [px, pz, ph] of [[-0.85, -0.4, 0.86], [0.85, -0.4, 0.86], [-0.85, 0.4, 0.42], [0.85, 0.4, 0.42]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, ph, 0.05), rail); l.position.set(px, ph / 2, pz); pg.add(l); } }
+  B.colliders.push([4.6, 6.6, -3.9, -0.9]);
+  B.prop('satellite_dish', 6.8, 4.4, { hgt: 1.3, ry: -2.2, collide: true });
+  // 빨랫줄
+  laundry(B, V(-7.5, 1.85, 2.2), V(-2.2, 1.85, 2.5), [0xffffff, 0xf8bbd0, 0x90caf9, 0xfff59d, 0xc5e1a5]);
+  // 텃밭 상자 + 화분
+  for (const [x, z, name] of [[-7.2, -0.6, 'crate_lettuce'], [-7.2, 0.4, 'crate_tomatoes'], [-6.3, -0.6, 'crate_carrots']]) B.prop(name, x, z, { hgt: 0.42, ry: Math.PI / 2, collide: true });
+  for (const [x, z, c, pl] of [[-7.2, 5.3, 0xb5673d, 'bush'], [-6.4, 5.35, 0x8d6e63, 'flower_red'], [7.2, -0.6, 0xa0522d, 'cactus_medium_B'], [7.25, 0.4, 0xc0703f, 'bush']]) planter(B, x, z, { color: c, plant: pl, ph: 0.55 });
+  // 관측 자리: 망원경, 접이식 의자, 작은 탁자(보온병·별자리 책)
+  telescope(B, 3.2, -2.2, -0.6);
+  B.prop('chair_A', 1.6, 1.6, { hgt: 0.95, ry: -0.7 }); B.prop('chair_B', 3.0, 2.9, { hgt: 0.95, ry: 2.5 });
+  B.prop('table_round_A_decorated', 2.4, 2.3, { hgt: 0.75, collide: true });
+  // 줄전구 두 줄
+  stringLights(B, V(-7.8, 2.5, 5.6), V(7.8, 2.5, 5.6), { n: 22, sag: 0.45 });
+  stringLights(B, V(-2.0, 2.4, 5.6), V(-2.0, 2.4, -5.8), { n: 16, sag: 0.4 });
+  for (const [x, z] of [[-7.8, 5.6], [7.8, 5.6], [-2.0, -5.8]]) B.cyl(0.03, 0.035, 2.5, rail, x, 0, z, 8);
   const glow = new THREE.PointLight(0xffd28a, 6, 9, 2); glow.position.set(0, 2.2, 4.6); B.group.add(glow);
-  // 문 (계단실)
-  B.box(2.4, 2.6, 2.0, M(0x5f6874), 6.2, 0, 4.6, { collide: true }); B.box(0.9, 2.0, 0.05, M(0x37474f), 5.6, 0, 3.58);
+  // 계단실 (문, 비상등, 환기구)
+  const hut = M(0xffffff, { map: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6b737c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.fillStyle = 'rgba(30,20,10,.18)'; g.fillRect(0, h - 30, w, 30); }), roughness: 0.9 });
+  B.box(2.4, 2.6, 2.0, hut, 6.2, 0, 4.6, { collide: true }); B.box(2.6, 0.12, 2.2, capM, 6.2, 2.6, 4.6);
+  B.box(1.0, 2.05, 0.05, M(0x3e4a56, { metalness: 0.5, roughness: 0.4 }), 5.6, 0, 3.58); B.box(0.04, 0.04, 0.08, M(0xd0d0d0, { metalness: 0.8 }), 5.95, 1.0, 3.54);
+  B.sign(['비상구'], 0.42, 0.16, 5.6, 2.28, 3.57, 0, { w: 256, h: 96, size: 52, bg: '#1b5e20', fg: '#ffffff' });
+  const lamp = new THREE.PointLight(0xfff0d0, 3, 5, 2); lamp.position.set(5.6, 2.3, 3.3); B.group.add(lamp);
+  B.box(0.5, 0.3, 0.5, M(0x8a949c, { metalness: 0.6 }), 6.8, 2.72, 5.0);
   Object.assign(B.points, { spawn: V(5.6, 0, 2.8), keeper: V(3.2, 0, -1.2), kid: V(-2.4, 0, -4.4), olivia: V(-1.2, 0, -5.0), edge: V(-1.2, 0, -5.2), center: V(0, 0, 0) });
   return B.finish({ music: 'memory', bounds: [-7.6, 7.6, -5.6, 5.6], background: new THREE.Color(0x050a16), fog: new THREE.Fog(0x0a1220, 30, 120), portraitBg: new THREE.Color(0x0e1626), envIntensity: 0.25, exposure: 1.0 });
 }

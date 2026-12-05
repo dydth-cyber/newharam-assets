@@ -130,7 +130,7 @@ Object.assign(QUESTIONS, {
   c4q3: { unit: '국어 6-2-2 궁금한 점을 해결해요(면담)', type: 'mc', npc: '동네 신문 기자', ask: '', options: [], answer: 0, hint: '면담 목적과 관계있는지, 상대가 불편하지 않은지 따져 봐.', explain: '면담 질문은 목적과 관계있고, 상대를 존중하며, 자세한 대답을 들을 수 있게 만들어요.' },
   c4q4: { unit: '국어 6-2-2 궁금한 점을 해결해요(면담)', type: 'mc', npc: '면담 숙제를 하는 아이', ask: '', options: [], answer: 0, hint: '면담 보고서에는 목적·대상·날짜·내용·알게 된 점·느낀 점이 들어가.', explain: '면담 보고서: 면담 목적, 대상, 날짜와 장소, 면담 내용, 알게 된 점과 느낀 점' },
   c4q5: { unit: '수학 6-2-1 분수의 나눗셈', type: 'short', npc: '수리 맡기러 온 손님', ask: '', fields: [], unitLabel: '', hint: '', explain: '' },
-  c4q6: { unit: '수학 6-2-1 분수의 나눗셈', type: 'short', npc: '빵집 할머니', ask: '', fields: [], unitLabel: '', hint: '', explain: '' },
+  c4q6: { unit: '수학 6-2-1 분수의 나눗셈', type: 'short', npc: '빵집 아주머니', ask: '', fields: [], unitLabel: '', hint: '', explain: '' },
   c4q7: { unit: '수학 6-2-2 공간과 입체', type: 'short', npc: '블록 장난감 가게', ask: '', fields: [], unitLabel: '개', hint: '', explain: '' },
   c4q8: { unit: '수학 6-2-2 공간과 입체', type: 'net', npc: '건축 모형 전시', ask: '', nets: [], answer: 0, hint: '1층 모양이 바닥 전체야. 2층·3층에 칠해진 칸에만 위로 더 쌓여 있어.', explain: '층별로 본 모양을 겹쳐 각 자리에 몇 층까지 쌓였는지 세면 입체를 알 수 있어요.' },
   c4q9: { unit: '사회 6-2 2-(1) 한반도의 미래와 통일', type: 'mc', npc: '실향민 할아버지', ask: '', options: [], answer: 0, hint: '전쟁과 분단의 흔적이 남은 곳이 사람들이 찾아오는 곳으로 바뀐 예를 찾아봐.', explain: '분단의 아픔이 담긴 곳을 평화와 화해를 생각하는 장소로 바꾸려는 노력이 이어지고 있어요.' },
@@ -344,7 +344,7 @@ const GEN = {
   c4q1(q) {
     const P = [
       '골목에 불이 꺼져도\n괜찮아, 괜찮아\n옆집 창문이 나를 비추니까\n괜찮아, 괜찮아',
-      '할머니 빵 냄새가 골목을 깨운다\n아침이다, 아침이다\n수리점 셔터가 덜컹 올라간다\n아침이다, 아침이다',
+      '빵집 냄새가 골목을 깨운다\n아침이다, 아침이다\n수리점 셔터가 덜컹 올라간다\n아침이다, 아침이다',
       '네가 떠난 자리에도\n봄이 온다, 봄이 온다\n작은 화분에 새싹이 돋는다\n봄이 온다, 봄이 온다',
     ];
     q.passage = pick(P);

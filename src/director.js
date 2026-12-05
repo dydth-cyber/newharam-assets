@@ -94,9 +94,9 @@ export class Director {
     if (o.look && A) this.look(id, o.look);
     if (o.cam) this.cam(o.cam, o.smooth !== true);
     const name = o.name || A?.displayName || id || '';
-    await UI.say(name, text, { actor: o.portrait === false ? null : (A?.vrm ? A : null) });
+    await UI.say(name, text, { actor: o.portrait === false ? null : (A?.vrm ? A : null), emph: !!o.emph });
   }
-  async narr(text, o = {}) { if (o.cam) this.cam(o.cam); await UI.say('', text); }
+  async narr(text, o = {}) { if (o.cam) this.cam(o.cam); await UI.say('', text, { emph: !!o.emph }); }
   hide() { UI.hideDialog(); }
 
   /* ----- 선택 ----- */

@@ -2,6 +2,7 @@
 import { THREE, QUALITY } from './engine.js';
 import { loadProps, prop } from './props.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { stall, bakeryStall, bookStall, vitrine, cubeStack, stringLights, planter } from './deco.js';
 import { skyDome, roadMaterials, pavingMaterial, streetDetails, car, nexusTruck, skylineRing, barricade } from './street.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -485,47 +486,64 @@ export async function buildOldTown(opts = {}) {
     bittyFall: V(4, 0, 1.0), center: V(0, 0, 0),
   });
   const nightfall = dusk ? (k => { L.hemi.intensity = 0.75 - 0.4 * k; L.sun.intensity = 1.35 - 1.0 * k; L.sun.color.setHex(0xffa060).lerp(new THREE.Color(0x8fa4d8), k); }) : null;
-  if (dusk) Object.assign(B.points, { painter: V(-2, 0, 5.6), bookseller: V(19.2, 0, 5.4), reporter: V(-8, 0, -5.4), kid: V(6.4, 0, 5.4), customer: V(-11.6, 0, 5.4), baker: V(-24.5, 0, 5.6), toyshop: V(33, 0, 5.5), model: V(10, 0, -5.6), refugee: V(2, 0, -5.4), museum: V(-14.5, 0, -5.6), guide: V(24, 0, -5.4), album: V(21.2, 0, -5.8), shopDoor: V(-9, 0, 6.6) });
+  if (dusk) Object.assign(B.points, { painter: V(-2, 0, 5.6), bookseller: V(17.6, 0, 6.0), reporter: V(-8, 0, -5.4), kid: V(6.4, 0, 5.4), customer: V(-11.6, 0, 5.4), baker: V(-22.8, 0, 6.0), toyshop: V(33, 0, 5.5), model: V(10, 0, -5.6), refugee: V(2, 0, -5.4), museum: V(-14.5, 0, -5.6), guide: V(24, 0, -5.4), album: V(21.2, 0, -5.8), shopDoor: V(-9, 0, 6.6) });
   return B.finish({ music: dusk ? 'memory' : 'day', bounds: [-38, 38, -7.2, 7.2], background: B.bgColor, fog: new THREE.Fog(dusk ? 0xc98a6c : 0xd9c7a8, dusk ? 35 : 45, dusk ? 160 : 175), blackout, nightfall, portraitBg: new THREE.Color(0x4a3a2c), envIntensity: dusk ? 0.3 : 0.4, exposure: dusk ? 0.9 : 0.8 });
 }
 
-/* ----- 옛 주거구역 · 해질녘 (4장): 가로등, 골목 시, 헌책방, 빵집, 역사관 ----- */
+/* ----- 옛 주거구역 · 해질녘 (4장): 가로등, 골목 시, 노점(빵·헌책), 진열장, 역사관 ----- */
+function framedSign(B, lines, w, h, x, y, z, ry, opts) {
+  const f = B.box(w + 0.16, h + 0.16, 0.08, M(0x3b2a1e, { roughness: 0.6 }), 0, 0, 0, { cast: false });
+  f.position.set(x - Math.sin(ry) * 0.03, y, z - Math.cos(ry) * 0.03); f.rotation.y = ry;
+  return B.sign(lines, w, h, x + Math.sin(ry) * 0.02, y, z + Math.cos(ry) * 0.02, ry, opts);
+}
 function dressDusk(B, poles) {
   // 가로등 불빛 (몇 개만 진짜 빛, 나머지는 빛나는 전구)
   const bulbM = new THREE.MeshBasicMaterial({ color: 0xffd9a0 });
   poles.forEach((x, i) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), bulbM); b.position.set(x + 0.6, 7.7, -4.5); B.group.add(b); if (i % 2 === 0) { const l = new THREE.PointLight(0xffc27a, 14, 14, 1.8); l.position.set(x + 0.6, 7.2, -4.0); B.group.add(l); } });
   const warm = new THREE.PointLight(0xffb070, 10, 10, 2); warm.position.set(-9, 2.6, 5.4); B.group.add(warm); // 수리점 앞
-  // 골목 벽의 시
-  B.sign([{ t: '불이 꺼져도', size: 54, color: '#fff3e0' }, { t: '불이 꺼져도', size: 54, color: '#fff3e0' }, { t: '우리 골목은 서로를 비춘다', size: 44, color: '#ffe0b2' }], 3.2, 1.7, -2, 2.4, 7.62, Math.PI, { w: 1024, h: 540, bg: '#3b2f4a' });
-  for (const [x, c] of [[-3.4, 0xff8a65], [-0.6, 0x4fc3f7], [-2, 0xffd54f]]) B.box(0.18, 0.18, 0.04, M(c), x, 1.2, 7.6, { cast: false });
-  // 헌책방 좌판
-  B.box(2.2, 0.75, 0.9, M(0x6d4c41, { map: TEX.wood() }), 19.2, 0.12, 6.7, { collide: true });
-  for (let i = 0; i < 4; i++) B.prop(i % 2 ? 'book_set' : 'book_single', 18.4 + i * 0.55, 6.7, { hgt: 0.22, y: 0.87, ry: i * 0.4 });
-  B.sign([{ t: '헌책방 「두 번째 책장」', size: 44, color: '#fff8e1' }], 2.4, 0.5, 19.2, 3.0, 7.62, Math.PI, { w: 768, h: 160, bg: '#4e342e' });
-  // 할머니 빵집
-  B.box(2.0, 0.9, 0.8, M(0xf3e5d0), -24.5, 0.12, 6.8, { collide: true });
-  const breadM = M(0xc68642, { roughness: 0.7 }); for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), breadM); b.scale.set(1.4, 0.7, 1); b.position.set(-25.2 + i * 0.22, 1.1, 6.75 + (i % 2) * 0.12); B.group.add(b); }
-  B.sign([{ t: '할머니 빵집', size: 56, color: '#ffe082' }, { t: '갓 구운 밀가루 빵', size: 30, weight: 500 }], 2.4, 0.65, -24.5, 3.0, 7.62, Math.PI, { w: 768, h: 210, bg: '#5d4037' });
+  // 골목 벽의 시 (벽화 + 사다리 + 페인트 통)
+  framedSign(B, [{ t: '불이 꺼져도', size: 54, color: '#fff3e0' }, { t: '불이 꺼져도', size: 54, color: '#fff3e0' }, { t: '우리 골목은 서로를 비춘다', size: 44, color: '#ffe0b2' }], 3.2, 1.7, -2, 3.25, 7.6, Math.PI, { w: 1024, h: 540, bg: '#3b2f4a' });
+  const lad = new THREE.Group(); lad.position.set(-0.2, 0, 7.15); lad.rotation.x = -0.22; B.group.add(lad);
+  for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.4, 0.05), M(0xb0b7bd, { metalness: 0.6, roughness: 0.4 })); r.position.set(s * 0.22, 1.2, 0); r.castShadow = true; lad.add(r); }
+  for (let k = 0; k < 7; k++) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.03, 0.05), M(0xb0b7bd, { metalness: 0.6 })); r.position.set(0, 0.25 + k * 0.32, 0); lad.add(r); }
+  for (const [x, c] of [[-3.3, 0xff8a65], [-3.0, 0x4fc3f7], [-1.0, 0xffd54f]]) { const can = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.2, 18), M(0xc9ced2, { metalness: 0.6, roughness: 0.35 })); can.position.set(x, 0.22, 7.0); can.castShadow = true; B.group.add(can); const paint = new THREE.Mesh(new THREE.CircleGeometry(0.09, 18), M(c, { roughness: 0.3 })); paint.rotation.x = -Math.PI / 2; paint.position.set(x, 0.321, 7.0); B.group.add(paint); const drip = new THREE.Mesh(new THREE.CircleGeometry(0.18, 18), M(c, { roughness: 0.25 })); drip.rotation.x = -Math.PI / 2; drip.position.set(x + 0.15, 0.125, 6.9); B.group.add(drip); }
+  // 헌책방 노점
+  bookStall(B, 19.2, 6.75, Math.PI);
+  framedSign(B, [{ t: '헌책방 「두 번째 책장」', size: 44, color: '#fff8e1' }], 2.4, 0.5, 19.2, 3.35, 7.6, Math.PI, { w: 768, h: 160, bg: '#4e342e' });
+  // 하람 빵집 노점
+  bakeryStall(B, -24.5, 6.75, Math.PI);
+  framedSign(B, [{ t: '하람 빵집', size: 56, color: '#ffe082' }, { t: '갓 구운 밀가루 빵', size: 30, weight: 500 }], 2.4, 0.65, -24.5, 3.4, 7.6, Math.PI, { w: 768, h: 210, bg: '#5d4037' });
   // 블록 장난감 가게 진열장
-  B.box(1.8, 0.8, 0.7, M(0xffffff), 33, 0.12, 6.9, { collide: true });
-  const cubeCols = [0xef5350, 0x42a5f5, 0xffca28, 0x66bb6a]; const heights = [[3, 1, 2], [2, 2, 1], [1, 1, 1]];
-  heights.forEach((row, r) => row.forEach((hgt, c) => { for (let k = 0; k < hgt; k++) B.box(0.16, 0.16, 0.16, M(cubeCols[(r + c + k) % 4]), 32.7 + c * 0.17, 0.92 + k * 0.16, 6.7 + r * 0.17, { cast: false }); }));
-  B.sign([{ t: '블록 장난감 가게', size: 50, color: '#ffffff' }], 2.2, 0.5, 33, 3.0, 7.62, Math.PI, { w: 768, h: 160, bg: '#1e88e5' });
-  // 건축 모형 전시 (남쪽 창)
-  B.box(1.8, 0.8, 0.7, M(0xeeeeee), 10, 0.12, -6.9, { collide: true });
-  for (const [x, z, hgt] of [[9.6, -6.9, 2], [9.8, -6.9, 1], [10.2, -7.0, 3], [10.4, -6.8, 1]]) for (let k = 0; k < hgt; k++) B.box(0.18, 0.18, 0.18, M(0xd7ccc8), x, 0.92 + k * 0.18, z, { cast: false });
-  B.sign([{ t: '건축 모형 전시', size: 50, color: '#263238' }], 2.0, 0.45, 10, 2.9, -7.62, 0, { w: 640, h: 150, bg: '#cfd8dc', fg: '#263238' });
-  // 통일 박물관 안내판
-  B.box(0.12, 1.9, 0.12, M(0x455a64), -15.1, 0.12, -6.6); B.box(0.12, 1.9, 0.12, M(0x455a64), -13.9, 0.12, -6.6);
-  B.sign([{ t: '뉴하람 통일 박물관', size: 46, color: '#ffffff' }, { t: '남과 북이 함께한 발자취', size: 30, weight: 500 }, { t: '→ 100 m', size: 28, weight: 400 }], 1.5, 1.0, -14.5, 1.7, -6.54, 0, { w: 640, h: 420, bg: '#1b5e20' });
-  // 동네 역사관 + 사진첩 탁자
-  B.sign([{ t: '동네 역사관', size: 56, color: '#fff' }, { t: '우리 동네 100년', size: 32, weight: 500 }], 2.4, 0.7, 24, 3.0, -7.62, 0, { w: 768, h: 220, bg: '#6a1b9a' });
-  B.box(1.4, 0.75, 0.7, M(0x8d6e63, { map: TEX.wood() }), 21.2, 0.12, -6.8, { collide: true }); B.prop('book_set', 21.2, -6.8, { hgt: 0.16, y: 0.87 });
-  // 공원 쪽 벤치 옆 화분, 창문 불빛 몇 개
+  const toy = vitrine(B, 33, 6.95, Math.PI, { w: 1.7, d: 0.62 });
+  cubeStack(toy.g, [[3, 1, 2], [2, 2, 1], [1, 1, 1]], { s: 0.13, x: -0.35, y: toy.top });
+  cubeStack(toy.g, [[1, 2], [2, 3]], { s: 0.13, x: 0.42, y: toy.top });
+  framedSign(B, [{ t: '블록 장난감 가게', size: 50, color: '#ffffff' }], 2.2, 0.5, 33, 3.35, 7.6, Math.PI, { w: 768, h: 160, bg: '#1e88e5' });
+  // 건축 모형 전시 (옛 하람 타워 복원 모형)
+  const mdl = vitrine(B, 10, -6.95, 0, { w: 1.7, d: 0.62, glassH: 0.62 });
+  prop(mdl.g, 'building_E', -0.38, 0, { hgt: 0.52, y: mdl.top });
+  cubeStack(mdl.g, [[3, 2, 3], [2, 1, 1]], { s: 0.11, x: 0.38, y: mdl.top, colors: [0xd7ccc8, 0xbcaaa4, 0xefebe9] });
+  framedSign(B, [{ t: '건축 모형 전시', size: 50, color: '#263238' }], 2.0, 0.45, 10, 3.2, -7.6, 0, { w: 640, h: 150, bg: '#cfd8dc', fg: '#263238' });
+  // 통일 박물관 안내판 (지붕 달린 게시대)
+  const post = M(0x37474f, { metalness: 0.5, roughness: 0.4 });
+  for (const px of [-15.3, -13.7]) B.box(0.1, 2.3, 0.1, post, px, 0, -6.62, { cast: true });
+  B.box(1.9, 0.08, 0.36, post, -14.5, 2.3, -6.55); B.box(1.75, 1.15, 0.06, M(0x263238), -14.5, 1.12, -6.65);
+  B.sign([{ t: '뉴하람 통일 박물관', size: 46, color: '#ffffff' }, { t: '남과 북이 함께한 발자취', size: 30, weight: 500 }, { t: '→ 100 m', size: 28, weight: 400 }], 1.55, 0.98, -14.5, 1.69, -6.6, 0, { w: 640, h: 420, bg: '#1b5e20' });
+  // 동네 역사관 + 사진첩 탁자 (식탁보 + 펼친 앨범)
+  framedSign(B, [{ t: '동네 역사관', size: 56, color: '#fff' }, { t: '우리 동네 100년', size: 32, weight: 500 }], 2.4, 0.7, 24, 3.4, -7.6, 0, { w: 768, h: 220, bg: '#6a1b9a' });
+  const tbl = stall(B, 21.2, -6.85, 0, { w: 1.5, d: 0.7, a: '#6a1b9a', b: '#efe6f5', cover: 0xf4efe6 });
+  const album = new THREE.Group(); album.position.set(0, tbl.top + 0.02, 0.05); album.rotation.x = -0.12; tbl.g.add(album);
+  const photo = canvasTex(512, 320, (g, w, h) => { g.fillStyle = '#e9dfc9'; g.fillRect(0, 0, w, h); const shots = [['#8d7f6b', '#5d5244'], ['#7a8a8f', '#4e5d62'], ['#9c8c74', '#6b5d4a'], ['#7d7468', '#4c463f']]; shots.forEach(([a, b], k) => { const x = 20 + (k % 2) * 120 + (k >= 2 ? 0 : 0) + (k % 2 ? 0 : 0), y = 20 + Math.floor(k / 2) * 145; for (const ox of [0, 256]) { g.fillStyle = '#efe6d2'; g.fillRect(x + ox, y, 104, 130); const gr = g.createLinearGradient(0, y, 0, y + 110); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(x + ox + 6, y + 6, 92, 100); g.fillStyle = 'rgba(30,25,20,.6)'; g.fillRect(x + ox + 20, y + 50, 60, 40); } }); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(w / 2 - 2, 0, 4, h); });
+  for (const s2 of [-1, 1]) { const pg = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.52), new THREE.MeshStandardMaterial({ map: photo, roughness: 0.9 })); pg.geometry.attributes.uv.array.forEach((v, k, arr) => { if (k % 2 === 0) arr[k] = s2 < 0 ? v * 0.5 : 0.5 + v * 0.5; }); pg.rotation.set(-Math.PI / 2, 0, s2 * 0.06); pg.position.x = s2 * 0.212; album.add(pg); }
+  const cover = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.02, 0.56), M(0x5d2e46, { roughness: 0.6 })); cover.position.y = -0.012; album.add(cover);
+  // 창문 불빛 몇 개
   const winM = new THREE.MeshBasicMaterial({ color: 0xffd08a });
   for (const [x, y, z, ry] of [[-31, 4.8, 7.65, Math.PI], [-14, 5.6, 7.65, Math.PI], [5, 4.8, 7.65, Math.PI], [17, 6.4, 7.65, Math.PI], [-25, 5.0, -7.65, 0], [3, 6.2, -7.65, 0], [15, 4.9, -7.65, 0], [35, 5.6, -7.65, 0]]) { const w = B.plane(0.9, 0.7, winM, x, y, z, ry); w.castShadow = false; }
+  // 골목 위 줄전구 (빵집 쪽과 헌책방 쪽)
+  stringLights(B, V(-27.4, 2.9, 7.2), V(-21.6, 2.9, 7.2), { n: 12, sag: 0.25 });
+  stringLights(B, V(16.4, 2.9, 7.2), V(22.0, 2.9, 7.2), { n: 12, sag: 0.25 });
+  // 화분들
+  for (const [x, z, c] of [[-21.6, 7.05, 0xa0522d], [-27.5, 7.05, 0x8d6e63], [21.9, 7.05, 0x6d4c41], [-6.4, 7.0, 0xb5673d]]) planter(B, x, z, { color: c, plant: Math.random() < 0.5 ? 'bush' : 'flower_red', ph: 0.5 });
 }
-
 /* ================= 냉각실 ================= */
 export async function buildColdRoom() {
   await loadProps();
