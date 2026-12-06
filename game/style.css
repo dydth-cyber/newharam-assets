@@ -364,3 +364,5 @@ body:has(.tdash) #menuBtn,body:has(.title) #menuBtn,body:has(.select) #menuBtn{v
 .sh-cyl{border-radius:50%/22%}.sh-cone{clip-path:polygon(50% 0,100% 88%,50% 100%,0 88%)}.sh-sph{border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#7fa6c0)!important}
 .sh-prism{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}.sh-pyr{clip-path:polygon(50% 0,100% 100%,0 100%)}
 @media(max-width:900px){.mgm .mmq{top:52px;font-size:13px;padding:8px 12px}.mgm .mmbig{font-size:17px}.mmcard{min-width:0;padding:8px 10px;font-size:12px}.mmcard i{width:110px;height:36px}.mmslot{font-size:12px;padding:6px 8px;min-height:48px}.mmpiece{font-size:13px;min-height:42px;padding:6px 10px}.mgm .mmhint{font-size:12px;padding:6px 10px}}
+
+@media(max-height:430px){.mgm .mmq{top:44px;font-size:12px;padding:5px 10px;line-height:1.4}.mgm .mmq small{display:none}.mgm .mmui{bottom:8px;gap:5px}.mmslot{min-height:0;padding:4px 8px;font-size:11px;line-height:1.3}.mmslot small{display:none}.mmpiece{min-height:36px;font-size:12px;padding:4px 10px}.mmpiece .sh{width:20px;height:20px}.mgm .mmui:has(.mmslots) .mmhint{display:none}}

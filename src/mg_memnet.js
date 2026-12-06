@@ -68,9 +68,32 @@ export function playMemNet(E) {
     };
     requestAnimationFrame(loop);
     const camTo = (pos, lk) => { camTarget = { pos, look: lk }; };
+    // 문제 상자(위)와 아래 안내 사이 빈 공간에 [x0,x1]×[y0,y1]×[z0,z1] 내용이 다 들어오도록 카메라를 맞춘다
+    let curFit = null; const ro2 = new ResizeObserver(() => curFit?.()); ro2.observe($('#mQ')); ro2.observe($('#mUI'));
+    const fitView = (box, { tilt = 0.3, margin = 14 } = {}) => {
+      const wr = wrap.getBoundingClientRect(), q = $('#mQ').getBoundingClientRect(), u = $('#mUI').getBoundingClientRect();
+      const W = wr.width, H = wr.height;
+      const top = (q.height ? q.bottom - wr.top : 50) + margin, bot = (u.height ? u.top - wr.top : H) - margin;
+      const c = cam.clone(); c.aspect = W / H; c.fov = cam.fov; c.updateProjectionMatrix();
+      const pts = []; for (const x of [box[0], box[1]]) for (const y of [box[2], box[3]]) for (const z of [box[4], box[5]]) pts.push(V(x, y, z));
+      const proj = (pos, lk) => { c.position.copy(pos); c.lookAt(lk); c.updateMatrixWorld(); let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9; for (const p of pts) { const v = p.clone().project(c); const sx = (v.x + 1) / 2 * W, sy = (1 - v.y) / 2 * H; mnx = Math.min(mnx, sx); mxx = Math.max(mxx, sx); mny = Math.min(mny, sy); mxy = Math.max(mxy, sy); } return { mnx, mxx, mny, mxy }; };
+      const cx = (box[0] + box[1]) / 2, cz = (box[4] + box[5]) / 2; let best = null;
+      const at = (d, ly) => ({ pos: V(cx, ly + d * tilt, cz + d), lk: V(cx, ly, cz) });
+      for (let d = 5; d <= 30 && !best; d += 0.25) {
+        let ly = (box[2] + box[3]) / 2;
+        for (let k = 0; k < 8; k++) { // 내용 가운데를 빈 공간 가운데로: 내용이 아래에 있으면 바라보는 점을 낮춘다
+          const r = proj(at(d, ly).pos, at(d, ly).lk); const dc = (r.mny + r.mxy) / 2 - (top + bot) / 2;
+          const wpp = (2 * Math.hypot(d, d * tilt) * Math.tan(c.fov * Math.PI / 360)) / H; ly -= dc * wpp;
+        }
+        const r = proj(at(d, ly).pos, at(d, ly).lk);
+        if (r.mny >= top - 1 && r.mxy <= bot + 1 && r.mnx >= margin && r.mxx <= W - margin) best = at(d, ly);
+      }
+      if (!best) best = at(14, (box[2] + box[3]) / 2);
+      camTo(best.pos, best.lk);
+    };
     // 화면 좌표 → 3D 고르기
     const ray = new THREE.Raycaster(); ray.params.Line = { threshold: 0.12 };
-    const pickAt = (ev, list) => { const r = glc.getBoundingClientRect(); const m = new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(m, cam); const hit = ray.intersectObjects(list, true)[0]; if (!hit) return null; let o = hit.object; while (o && !o.userData.part) o = o.parent; return o; };
+    const pickAt = (ev, list) => { const r = glc.getBoundingClientRect(); const m = new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(m, cam); const hits = ray.intersectObjects(list, true); if (!hits.length) return null; const partOf = h => { let o = h.object; while (o && !o.userData.part) o = o.parent; return o; }; let o = partOf(hits[0]); if (o?.userData.part === 'height' && hits[0].point.y < 0.3) { const b = hits.find(h => partOf(h)?.userData.part === 'base'); if (b) o = partOf(b); } return o; };
 
     /* ---------- 1단계: 탱크 펼치기 (말리는 옆면) ---------- */
     // 넓이 W, 높이 H인 직사각형을 k(0~1)만큼 둥글게 만다. k=1이면 반지름 r의 원기둥 둘레를 감는다 (W가 둘레보다 짧으면 틈, 길면 겹침)
@@ -94,7 +117,7 @@ export function playMemNet(E) {
         const ghost = add(new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, hh, 48, 1, true), new THREE.MeshBasicMaterial({ color: GHOST, wireframe: true, transparent: true, opacity: 0.25 }))); ghost.position.set(0, hh / 2 + base, 0);
         const disc = (y) => { const m = add(new THREE.Mesh(new THREE.CircleGeometry(rr, 48), glowMat(0xb6d7ea, 0.95))); m.rotation.x = -Math.PI / 2; m.position.set(0, y, 0); return m; };
         const bot = disc(base + 0.002); const top = disc(base + hh); top.rotation.x = Math.PI / 2; top.visible = false;
-        camTo(V(0, 3.4 + hh * 0.3, 7.8), V(0, hh / 2, 0));
+        curFit = () => fitView([-rr * 1.6, rr * 1.6, 0, Math.max(hh, 1.2) + 0.2, -rr, rr], { tilt: 0.42 }); setTimeout(() => curFit?.(), 0);
         ask(`<b>기억 조각 · 배터리 저장소 탱크</b><br>밑면의 반지름 <b>${r} m</b>, 높이 <b>${Hh} m</b>인 원기둥 탱크예요. 옆면이 될 직사각형 조각을 골라 말아 보세요. <small>(원주율 3.14)</small>`);
         const right = { w: C, h: Hh }, wrongs = shuffle([{ w: 2 * r, h: Hh }, { w: f2(r * PI), h: Hh }, { w: C, h: f2(Hh / 2) }, { w: f2(4 * r * PI), h: Hh }]).slice(0, 2);
         const cards = shuffle([right, ...wrongs]);
@@ -137,7 +160,7 @@ export function playMemNet(E) {
       const part = (o, id) => { o.userData.part = id; return o; };
       const baseDisc = part(new THREE.Mesh(new THREE.CircleGeometry(cr, 48), glowMat(0x6d8fa6, 0.55)), 'base'); baseDisc.rotation.x = -Math.PI / 2; baseDisc.position.y = 0.06; coneG.add(baseDisc);
       const apex = part(new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), glowMat(0xff8a65, 1)), 'apex'); apex.position.y = ch + 0.05; coneG.add(apex);
-      const tube = (a, b, rad, col, id) => { const d = b.clone().sub(a); const m = part(new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, d.length(), 10), glowMat(col, 1)), id); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return m; };
+      const tube = (a, b, rad, col, id) => { const d = b.clone().sub(a); const m = part(new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, d.length(), 10), glowMat(col, 1)), id); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); const fat = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, d.length ? 1 : 1, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); fat.scale.y = m.geometry.parameters.height; m.add(fat); return m; };
       coneG.add(tube(V(0, ch + 0.05, 0), V(cr * 0.7071, 0.06, cr * 0.7071), 0.05, 0x4fc3f7, 'slant'));
       coneG.add(tube(V(0, ch + 0.05, 0), V(0, 0.06, 0), 0.035, 0xffd54f, 'height'));
       // 구
@@ -145,7 +168,7 @@ export function playMemNet(E) {
       const sph = new THREE.Mesh(new THREE.SphereGeometry(sr, 40, 28), glowMat(0x8fb3c9, 0.45)); sph.position.y = sr + 0.1; sphG.add(sph);
       const ctr = part(new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), glowMat(0xff8a65, 1)), 'center'); ctr.position.y = sr + 0.1; sphG.add(ctr);
       const rad = tube(V(0, sr + 0.1, 0), V(sr * 0.94, sr + 0.1 + sr * 0.34, 0), 0.045, 0x4fc3f7, 'radius'); sphG.add(rad);
-      camTo(V(0, 3.0, 8.2), V(0, 1.25, 0));
+      const fit2 = () => fitView([-1.9 - cr - 0.2, 2.1 + sr + 0.3, -0.1, ch + 0.35, -cr, cr]); curFit = fit2;
       const pickables = [baseDisc, apex, ...coneG.children.filter(c => c.userData.part === 'slant' || c.userData.part === 'height'), ctr, rad];
       const NAME = { apex: '원뿔의 꼭짓점', slant: '모선', height: '원뿔의 높이', base: '원뿔의 밑면', center: '구의 중심', radius: '구의 반지름' };
       const EXPL = { apex: '원뿔에서 뾰족한 점이 원뿔의 꼭짓점이에요.', slant: '원뿔의 꼭짓점과 밑면 둘레의 한 점을 이은 선분이 모선이에요. 모선은 셀 수 없이 많고 길이가 모두 같아요.', height: '원뿔의 꼭짓점에서 밑면에 수직으로 내린 선분의 길이가 높이예요.', base: '원뿔에서 평평한 원 모양의 면이 밑면이에요. 밑면은 1개예요.', center: '구에서 가장 안쪽에 있는 점이 구의 중심이에요.', radius: '구의 중심에서 구의 겉면의 한 점을 이은 선분이 구의 반지름이에요.' };
@@ -154,13 +177,14 @@ export function playMemNet(E) {
       for (const id of order) {
         ask(`<b>기억 조각 · 저장소 지붕(원뿔)과 물탱크(구)</b><br><span class="mmbig">${esc(NAME[id])}</span>${(NAME[id].charCodeAt(NAME[id].length - 1) - 0xac00) % 28 ? '을' : '를'} 눌러 보세요.`);
         ui(`<p class="mmhint" id="mHint">도형을 직접 눌러요. 천천히 돌아가요.</p>`);
+        fit2();
         let miss = 0;
         await new Promise(res => {
           const onTap = ev => { const o = pickAt(ev, pickables); if (!o) return; const got = o.userData.part;
             if (got === id) { glc.removeEventListener('pointerdown', onTap); sfx('good'); flash('good', '맞아요!'); o.traverse(m => { if (m.material) { m.material.emissiveIntensity = 1.4; } }); $('#mHint').innerHTML = EXPL[id]; setTimeout(res, 1700); }
             else { mistakes++; miss++; hud(); sfx('bad'); flash('bad', `그건 ${NAME[got]}이에요`); $('#mHint').innerHTML = miss === 1 ? `${NAME[got]}을(를) 눌렀어요. ` + EXPL[id] : EXPL[id] + ' 색이 있는 선과 점을 잘 봐요.'; } };
           glc.addEventListener('pointerdown', onTap);
-          window.__MGM = { solve: () => { glc.removeEventListener('pointerdown', onTap); res(); } };
+          window.__MGM = { solve: () => { glc.removeEventListener('pointerdown', onTap); res(); }, target: id, probe: name => { const o = pickables.find(p => p.userData.part === name); if (!o) return null; const w = new THREE.Vector3(); o.getWorldPosition(w); const v = w.project(cam); const r = glc.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; } };
         });
       }
       spinning = false; tick = null;
@@ -212,7 +236,7 @@ export function playMemNet(E) {
         const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.85, 48), new THREE.MeshBasicMaterial({ color: GLOW, transparent: true, opacity: 0.7 })); ring.rotation.x = -Math.PI / 2; ring.position.y = -0.63; g.add(ring);
         add(g); slotObj[k] = { g, ring, ghost };
       }
-      camTo(V(0, 3.1, 8.6), V(0, 1.3, -0.6));
+      curFit = () => fitView([-3.5, 3.5, -0.05, 1.55, -1.4, 0.2], { tilt: 0.32 }); setTimeout(() => curFit?.(), 0);
       const layout = shuffle(kinds); // 왼쪽부터 슬롯 순서(=단서 카드 순서)
       layout.forEach((k, i) => slotObj[k].g.position.x = -2.6 + i * 2.6);
       const clue = Object.fromEntries(kinds.map(k => [k, pick(CLUE[k])]));
@@ -253,7 +277,7 @@ export function playMemNet(E) {
       const glow = new THREE.PointLight(0xff7a3d, 0, 18, 1.4); glow.position.set(slotObj.cyl.g.position.x, 1.2, 0.2); add(glow);
       const st = performance.now();
       tick = (dt, t) => { const q = Math.min(1, (performance.now() - st) / 3000); glow.intensity = 60 * q + Math.sin(t * 9) * 6 * q; sm.opacity = 0.85 + 0.15 * q; scene.fog.far = 34 - 10 * q; };
-      camTo(V(0, 2.2, 6.4), V(0, 1.4, -1));
+      curFit = null; camTo(V(0, 2.2, 6.4), V(0, 1.4, -1));
       await wait(3200);
       steps++; hud();
     }
@@ -273,7 +297,7 @@ export function playMemNet(E) {
       const again = await panel(`<small>기억 복원</small><h1 class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></h1><p>틀린 횟수 <b>${mistakes}</b></p>
         <p class="gfound">되살린 것: <b>원기둥 배터리 탱크 · 원뿔 지붕 · 구 물탱크가 있던 하람 타워 아래층 저장소</b></p>
         <div class="mgbtns"><button class="btn ghost" data-o="0">다시 하기</button><button class="btn" data-o="1">기억을 재생한다</button></div>`);
-      alive = false; ro.disconnect(); clear(); R.dispose(); wrap.remove(); delete window.__MGM; if (E) E.paused = false;
+      alive = false; ro.disconnect(); ro2.disconnect(); clear(); R.dispose(); wrap.remove(); delete window.__MGM; if (E) E.paused = false;
       if (again === 0) { resolve(await playMemNet(E)); return; }
       resolve({ stars, mistakes });
     })();
