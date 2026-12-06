@@ -9,7 +9,8 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 /* ================= 토니 수리점 (밤, 따뜻한 조명) ================= */
-export async function buildWorkshop() {
+export async function buildWorkshop({ mode = 'night' } = {}) {
+  const dawn = mode === 'dawn';
   await loadProps();
   const B = new Builder();
   B.light(0xffe2c2, 0x4a382a, 0.95, 0xffc890, 0.8, V(2, 6, 4), V(0, 0, 0), 8);
@@ -26,7 +27,8 @@ export async function buildWorkshop() {
   for (let x = -4; x <= 4; x += 2) B.box(0.18, 0.22, 8, M(0x5d4030), x, H - 0.22, 0, { cast: false });
   // 유리문 (바깥 골목 불빛)
   B.box(2.4, 2.5, 0.05, new THREE.MeshStandardMaterial({ color: 0x9ec7d8, transparent: true, opacity: 0.3, roughness: 0.05 }), 0, 0, 4.02);
-  const street = new THREE.PointLight(0xffb070, 4, 7, 2); street.position.set(0, 2.2, 5); B.group.add(street);
+  const street = new THREE.PointLight(dawn ? 0x9cc3ff : 0xffb070, dawn ? 7 : 4, dawn ? 9 : 7, 2); street.position.set(0, 2.2, 5); B.group.add(street);
+  if (dawn) { const shaft = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.6), new THREE.MeshBasicMaterial({ color: 0xbfd8ff, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide })); shaft.position.set(0, 1.3, 2.6); shaft.rotation.x = -0.75; B.group.add(shaft); }
   // 작업대
   const bench = M(0x7a5638, { map: TEX.wood(), roughness: 0.7 });
   B.box(3.4, 0.92, 1.1, bench, -2.6, 0, -3.25, { collide: true });
@@ -69,7 +71,7 @@ export async function buildWorkshop() {
   B.prop('chair_C', -3.6, -2.3, { hgt: 0.85, ry: Math.PI * 0.85 }); B.prop('chair_stool', 1.4, -2.6, { hgt: 0.6 }); B.prop('rug_oval_A', 0, 0.6, { s: 1.5, cast: false });
   for (const [x, z] of [[2.9, -3.45], [3.4, -3.1]]) B.prop('Box_B', x, z, { hgt: 0.45, collide: true });
   Object.assign(B.points, { door: V(0, 0, 3.2), tony: V(-2.4, 0, -2.4), audrey: V(0.4, 0, 0.8), stairs: V(4.2, 1.2, 2.0), olivia: V(4.2, 1.0, 1.7), rec: V(-2.4, 0.96, -3.1), photo: V(1.6, 1.9, -3.85), center: V(0, 0, 0) });
-  return B.finish({ music: 'memory', bounds: [-4.7, 4.7, -3.7, 3.7], ceiling: 3.2, background: new THREE.Color(0x1a120d), portraitBg: new THREE.Color(0x2a1d15), envIntensity: 0.35, exposure: 0.95, rec, photo });
+  return B.finish({ music: dawn ? 'dawn' : 'memory', ambience: dawn ? 'morning' : undefined, bounds: [-4.7, 4.7, -3.7, 3.7], ceiling: 3.2, background: new THREE.Color(0x1a120d), portraitBg: new THREE.Color(0x2a1d15), envIntensity: 0.35, exposure: 0.95, rec, photo });
 }
 
 /* ================= 옥상 (밤, 별이 보이는 곳) ================= */

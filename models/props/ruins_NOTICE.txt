@@ -1,0 +1,2 @@
+ruins.glb: Quaternius & Kenney models (column, rocks, stump, tree_dark, obelisk, firetruck, digger, fence) via npm @netforge/asset-library-files
+License: CC0 1.0

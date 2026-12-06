@@ -8,7 +8,7 @@ export const audioSettings = S;
 
 let ctx = null, sfxGain = null;
 const buffers = new Map(), loading = new Map();
-const SFX_FILES = ['tick', 'ok', 'good', 'bad', 'choice', 'up', 'down', 'whoosh', 'glitch', 'open', 'title', 'win', 'door', 'impact', 'spark', 'step_c1', 'step_c2', 'step_c3', 'step_c4', 'step_g1', 'step_g2', 'step_g3', 'step_g4', 'thunder', 'splash', 'gate', 'servo', 'keypad', 'alarm', 'rescue', 'warn'];
+const SFX_FILES = ['tick', 'ok', 'good', 'bad', 'choice', 'up', 'down', 'whoosh', 'glitch', 'open', 'title', 'win', 'door', 'impact', 'spark', 'step_c1', 'step_c2', 'step_c3', 'step_c4', 'step_g1', 'step_g2', 'step_g3', 'step_g4', 'thunder', 'splash', 'gate', 'servo', 'keypad', 'alarm', 'rescue', 'warn', 'coin', 'lose'];
 const VOL = { tick: 0.25, whoosh: 0.35, step_c1: 0.35, step_c2: 0.35, step_c3: 0.35, step_c4: 0.35, step_g1: 0.3, step_g2: 0.3, step_g3: 0.3, step_g4: 0.3, title: 0.6, glitch: 0.6, thunder: 0.8, splash: 0.5, gate: 0.6, servo: 0.5, keypad: 0.5, alarm: 0.5, rescue: 0.7, warn: 0.5 };
 
 function ensureCtx() {
@@ -42,7 +42,7 @@ let stepK = 0;
 export function footstep(surface = 'c') { stepK = (stepK + 1 + (Math.random() * 2 | 0)) % 4; playSfx(`step_${surface === 'grass' ? 'g' : 'c'}${stepK + 1}`, { vol: 0.8 }); }
 
 /* ---------- 배경 음악 (두 곡을 겹쳐 부드럽게 바꿈) ---------- */
-export const TRACKS = { flood: 'The Eye Which Watches (StumpyStrust, CC0)', drone: 'Energetic Electro Tune (TinyWorlds, CC0)', shelter: 'A Bedtime Confession (Ondrosik, CC0)', resolve: 'Ending Scene (nene, CC0)', plaza: 'Calm Before the Storm (Ondrosik, CC0)', firewall: 'Electric City (Tsorthan Grove, CC0)', recall: 'Dream 2 (TokyoGeisha, CC0)', drain: 'For Ivanka 1 (Ondrosik, CC0)', stealth: 'Narrow Corridors (TinyWorlds, CC0)', theme: '불빛의 약속', day: '순환하는 도시', tension: '들켜버린 마음', memory: '기억의 조각', game: '작업 라인' };
+export const TRACKS = { dawn: 'Drifting Piano (HoliznaCC0, CC0)', ruins: 'Sad Scene Music (SeKa, CC0)', truth: 'Fragile Memories (Ondrosik, CC0)', memspace: 'The Beach Where Dreams Die (Chloe Wolfe, CC0)', memrun: 'Danger Escape (Fupi, CC0)', noon: 'Labirint (Ondrosik, CC0)', flood: 'The Eye Which Watches (StumpyStrust, CC0)', drone: 'Energetic Electro Tune (TinyWorlds, CC0)', shelter: 'A Bedtime Confession (Ondrosik, CC0)', resolve: 'Ending Scene (nene, CC0)', plaza: 'Calm Before the Storm (Ondrosik, CC0)', firewall: 'Electric City (Tsorthan Grove, CC0)', recall: 'Dream 2 (TokyoGeisha, CC0)', drain: 'For Ivanka 1 (Ondrosik, CC0)', stealth: 'Narrow Corridors (TinyWorlds, CC0)', theme: '불빛의 약속', day: '순환하는 도시', tension: '들켜버린 마음', memory: '기억의 조각', game: '작업 라인' };
 const players = [new Audio(), new Audio()]; players.forEach(a => { a.loop = true; a.preload = 'auto'; a.volume = 0; });
 let cur = -1, curName = null, pendingMusic = null, fadeRaf = 0, duck = 1;
 export function playMusic(name, { fade = 1600 } = {}) {

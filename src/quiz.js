@@ -43,6 +43,16 @@ function worldMap(el, { markers = [], meridian = false, onPick }) {
 }
 
 /* ---------- 식물 세포 그림 ---------- */
+function svgCone() {
+  return `<svg viewBox="0 0 320 300" class="fig cone"><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#4b6377"/><stop offset=".55" stop-color="#9fb6c8"/><stop offset="1" stop-color="#5b7286"/></linearGradient></defs>
+  <path d="M160 40 L60 230 A100 30 0 0 0 260 230 Z" fill="url(#cg)" stroke="#e3edf5" stroke-width="2"/>
+  <path d="M60 230 A100 30 0 0 1 260 230" fill="none" stroke="#e3edf5" stroke-width="2" stroke-dasharray="6 5" opacity=".7"/>
+  <g data-part="base" class="fp"><ellipse cx="160" cy="230" rx="100" ry="30" fill="rgba(255,213,79,.06)" stroke="transparent" stroke-width="18"/><text x="282" y="262" class="fl">ㄷ</text></g>
+  <g data-part="height" class="fp"><line x1="160" y1="44" x2="160" y2="230" stroke="#ffd54f" stroke-width="3" stroke-dasharray="7 5"/><line x1="160" y1="44" x2="160" y2="230" stroke="transparent" stroke-width="20"/><rect x="160" y="216" width="12" height="12" fill="none" stroke="#ffd54f" stroke-width="2"/><text x="168" y="150" class="fl">ㄹ</text></g>
+  <g data-part="slant" class="fp"><line x1="160" y1="40" x2="260" y2="230" stroke="#4fc3f7" stroke-width="4"/><line x1="160" y1="40" x2="260" y2="230" stroke="transparent" stroke-width="22"/><text x="222" y="128" class="fl">ㄴ</text></g>
+  <g data-part="apex" class="fp"><circle cx="160" cy="40" r="9" fill="#ff8a65"/><circle cx="160" cy="40" r="22" fill="transparent"/><text x="128" y="34" class="fl">ㄱ</text></g>
+  <circle cx="160" cy="230" r="4" fill="#fff"/></svg>`;
+}
 function svgCell() {
   let ch = ''; const cps = [[95, 70], [250, 60], [300, 150], [120, 190], [215, 205], [70, 130]];
   cps.forEach(([x, y], i) => ch += `<ellipse cx="${x}" cy="${y}" rx="16" ry="9" transform="rotate(${i * 37} ${x} ${y})" class="cp" data-part="chloro"/>`);
@@ -174,6 +184,16 @@ Object.assign(QUESTIONS, {
   c6q10: { unit: '사회 6-2 3-(1) 세계의 인구 분포', type: 'mc', npc: '구호 단체 지도', ask: '', options: [], answer: 0, hint: '', explain: '' },
   c6q11: { unit: '과학 6-1-2 물체의 운동', type: 'short', npc: '구급차 운전사', ask: '', fields: [], unitLabel: '', hint: '', explain: '' },
   c6q12: { unit: '과학 6-1-2 물체의 운동', type: 'classify', npc: '교통정리 로봇', ask: '속력과 관련된 안전장치를 알맞게 나눠 주세요.', cats: ['속력을 줄이게 하는 장치', '부딪힐 때 몸을 지키는 장치'], items: [], hint: '속력을 줄이거나, 사고가 났을 때 몸을 지켜 주는 장치를 찾아봐.', explain: '과속 방지 턱·속도 제한 표지판·과속 단속 카메라는 속력을 줄이게 하고, 안전띠·에어백은 충돌 때 사람을 보호해요.' },
+  c7q1: { unit: '국어 6-2-4 소중한 우리말', type: 'classify', npc: '도담의 제작 기록을 읽는 연구원', ask: '고유어와 그 뜻을 알맞게 이어 주세요.', cats: [], items: [], hint: '하나씩 소리 내어 읽고, 어떤 모습이 떠오르는지 떠올려 봐.', explain: '' },
+  c7q2: { unit: '국어 6-2-4 소중한 우리말', type: 'mc', npc: '외래어가 가득한 넥서스 안내문', ask: '', options: [], answer: 0, hint: '뜻이 같은 우리말이 있는지 떠올려 봐.', explain: '' },
+  c7q3: { unit: '국어 6-2-6 시와 이야기로 표현해요', type: 'tapword', npc: '엘라의 일기장 속 시', ask: '', segs: [], hint: '', explain: '' },
+  c7q4: { unit: '국어 6-2-6 시와 이야기로 표현해요', type: 'mc', npc: '이야기 바꿔 쓰기 공책', ask: '', options: [], answer: 0, hint: '이야기의 인물·사건·배경·시점 가운데 무엇을 바꾸었는지 살펴봐.', explain: '' },
+  c7q5: { unit: '수학 6-2-6 원기둥, 원뿔, 구', type: 'figtap', npc: '배터리 저장소 도면', ask: '저장소 지붕의 원뿔 부분 도면이에요.', parts: [], hint: '꼭짓점은 뾰족한 점, 모선은 꼭짓점과 밑면 둘레의 한 점을 이은 선분, 높이는 꼭짓점에서 밑면에 수직인 선분이야.', explain: '원뿔에서 뾰족한 점이 원뿔의 꼭짓점, 꼭짓점과 밑면 둘레의 한 점을 이은 선분이 모선, 꼭짓점에서 밑면에 수직으로 내린 선분의 길이가 높이예요.' },
+  c7q6: { unit: '수학 6-2-6 원기둥, 원뿔, 구', type: 'mc', npc: '탱크 덮개를 만드는 기술자', ask: '', options: [], answer: 0, hint: '옆면을 말아서 밑면을 한 바퀴 감싼다고 생각해 봐.', explain: '' },
+  c7q7: { unit: '사회 6-2 2-(3) 세계 속의 무역', type: 'mc', npc: '수입 배터리를 나르는 물류 로봇', ask: '', options: [], answer: 0, hint: '우리나라는 천연자원이 부족하고, 기술력으로 만든 제품을 많이 팔아.', explain: '' },
+  c7q8: { unit: '사회 6-2 2-(3) 세계 속의 무역', type: 'mc', npc: '넥서스 수입 기록을 조사하는 세관 직원', ask: '', options: [], answer: 0, hint: '', explain: '' },
+  c7q9: { unit: '과학 6-2-2 물질의 연소', type: 'mc', npc: '화재 조사관', ask: '', options: [], answer: 0, hint: '', explain: '' },
+  c7q10: { unit: '과학 6-2-2 물질의 연소', type: 'classify', npc: '현장의 소방대원', ask: '불을 끄는 방법을, 그 방법으로 없어지는 연소 조건과 이어 주세요.', cats: ['탈 물질 없애기', '산소 막기', '온도 낮추기'], items: [], hint: '연소에는 탈 물질, 산소, 발화점 이상의 온도가 모두 필요해. 어느 것을 없애는지 생각해 봐.', explain: '연소의 세 조건 가운데 하나라도 없으면 불이 꺼져요. 가스 밸브 잠그기·나무 치우기는 탈 물질을, 모래·소화 덮개·뚜껑은 산소를, 물 뿌리기는 온도를 없애요.' },
 });
 window.__NH = Object.assign(window.__NH || {}, { QUESTIONS, prep: (id) => prepareQuestion(QUESTIONS[id], id) });
 /* ---------- 정답을 글자로 (선생님 오답 기록용) ---------- */
@@ -304,7 +324,7 @@ export function runQuiz(id, { npcName, ctx } = {}) {
       let k = 0; state.picks = [];
       const draw = () => {
         const p = q.parts[k];
-        body.innerHTML = `<p class="subask">${k + 1}) <b>${esc(p.name)}</b>${(p.name.charCodeAt(p.name.length - 1) - 0xac00) % 28 ? '을' : '를'} 눌러 보세요.</p><div class="figwrap figtap">${svgCell()}</div><p class="mpick" id="fpick">그림을 눌러 고르세요.</p>`;
+        body.innerHTML = `<p class="subask">${k + 1}) <b>${esc(p.name)}</b>${(p.name.charCodeAt(p.name.length - 1) - 0xac00) % 28 ? '을' : '를'} 눌러 보세요.</p><div class="figwrap figtap">${q.svg ? q.svg() : svgCell()}</div><p class="mpick" id="fpick">그림을 눌러 고르세요.</p>`;
         body.querySelectorAll('[data-part]').forEach(el => el.addEventListener('click', ev => { ev.stopPropagation(); body.querySelectorAll('.psel').forEach(x => x.classList.remove('psel')); el.classList.add('psel'); state.picks[k] = el.dataset.part; $('#fpick', body).textContent = '골랐어요.'; sfx('tick'); ready(true); }));
         ready(false);
       };
@@ -885,7 +905,74 @@ const GEN = {
   },
   c6q12(q) {
     q.items = shuffle([...sample(['과속 방지 턱', '속도 제한 표지판', '과속 단속 카메라', '어린이 보호 구역 표시'], 3).map(t => [t, 0]), ...sample(['안전띠', '에어백', '자전거 헬멧', '어린이 카시트'], 3).map(t => [t, 1])]);
+  },  c7q1(q) {
+    const W = [['도담도담', '어린아이가 탈 없이 잘 자라는 모양'], ['윤슬', '햇빛이나 달빛에 비치어 반짝이는 잔물결'], ['마루', '하늘이나 산 따위의 꼭대기'], ['미리내', '은하수'], ['너울', '바다의 크고 사나운 물결'], ['아람', '탐스러운 가을 햇살을 받아 저절로 충분히 익은 열매']];
+    const pick3 = [W[0], ...sample(W.slice(1), 2)]; q.cats = shuffle(pick3.map(w => w[1]));
+    q.items = shuffle(pick3.map(w => [w[0], q.cats.indexOf(w[1])]));
+    q.explain = pick3.map(w => `'${w[0]}'은(는) ${w[1]}`).join(', ') + '을(를) 뜻하는 고유어예요. 돌봄 로봇의 이름 \'도담\'도 \'도담도담\'에서 왔어요.';
   },
+  c7q2(q) {
+    const T = pick([['오늘의 미션은 안전 체크입니다', '미션', '임무', ['체크', '안전', '오늘']], ['리셋 스케줄을 확인하세요', '스케줄', '일정', ['리셋', '확인', '하세요']], ['고객 케어 센터로 문의하세요', '케어', '돌봄', ['고객', '센터', '문의']], ['새 매뉴얼을 꼭 읽으세요', '매뉴얼', '설명서', ['새', '꼭', '읽으세요']]]);
+    q.ask = `넥서스 안내문: "${T[0]}" — 밑줄 친 외래어 '${T[1]}'을(를) 알맞은 우리말로 바꾼 것은?`;
+    const others = ['임무', '일정', '돌봄', '설명서', '보고서', '연습'].filter(w => w !== T[2]);
+    Object.assign(q, makeOptions(T[2], sample(others, 3)));
+    q.explain = `'${T[1]}'은(는) '${T[2]}'(으)로 바꾸어 쓸 수 있어요. 우리말로 바꾸면 누구나 더 쉽게 알아들을 수 있어요.`;
+  },
+  c7q3(q) {
+    const P = pick([
+      { ask: '엘라의 시예요. 비유하는 표현(무엇을 다른 것에 빗대어 나타낸 말)이 쓰인 줄을 모두 눌러 고르세요.', segs: [['우리 아기 볼은 잘 익은 복숭아', true], ['작은 손이 내 손가락을 꼭 잡는다', false], ['너의 웃음은 아침 햇살 같아서', true], ['오늘도 창가에 앉아 너를 본다', false]], hint: '\'~같이\', \'~처럼\', \'~은(는) ~이다\'처럼 다른 것에 빗댄 줄을 찾아봐.', explain: '볼을 복숭아에, 웃음을 햇살에 빗대어 표현했어요. 비유하는 표현을 쓰면 대상의 모습이나 느낌을 더 생생하게 전할 수 있어요.' },
+      { ask: '엘라의 시예요. 같은 말을 되풀이해 운율(말의 가락)을 느끼게 하는 줄을 모두 눌러 고르세요.', segs: [['자장자장 우리 아기', true], ['토닥토닥 잠이 든다', true], ['창밖에는 별이 떴다', false], ['내일은 바다에 가자', false]], hint: '흉내 내는 말이나 같은 말을 되풀이한 줄을 찾아봐.', explain: '\'자장자장\', \'토닥토닥\'처럼 같은 말을 되풀이하면 읽을 때 리듬, 곧 운율이 느껴져요.' },
+      { ask: '엘라의 시예요. 비유하는 표현이 쓰인 줄을 모두 눌러 고르세요.', segs: [['도담이는 커다란 우산', true], ['비가 와도 아기를 지킨다', false], ['아기는 작은 새싹처럼 자라고', true], ['나는 그 옆에서 노래한다', false]], hint: '사람이나 사물을 다른 것에 빗댄 줄을 찾아봐.', explain: '도담을 우산에, 아기를 새싹에 빗대었어요. 지켜 주는 모습과 자라는 모습이 더 잘 떠올라요.' },
+    ]);
+    q.ask = P.ask; q.segs = shuffle(P.segs); q.hint = P.hint; q.explain = P.explain;
+  },
+  c7q4(q) {
+    const T = pick([
+      ['원래 이야기: 엄마가 아기를 맡기고 이웃을 구하러 들어간다. — 바꿔 쓴 이야기: 같은 일을 도담의 눈으로 다시 쓴다.', '시점', ['배경', '인물의 이름', '사건의 결말']],
+      ['원래 이야기: 폭염이 이어지던 여름밤에 일이 일어났다. — 바꿔 쓴 이야기: 같은 일이 눈 내리는 겨울밤에 일어난다.', '배경', ['시점', '인물', '제목만']],
+      ['원래 이야기: 불이 나서 모두 대피했다. — 바꿔 쓴 이야기: 미리 경고를 고쳐서 불이 나지 않았다.', '사건', ['배경', '시점', '인물의 생김새']],
+      ['원래 이야기: 돌봄 로봇이 아기를 지켰다. — 바꿔 쓴 이야기: 옆집 소방관이 아기를 지켰다.', '인물', ['시점', '배경', '시간의 흐름']],
+    ]);
+    q.ask = `올리비아의 바꿔 쓰기 공책: ${T[0]} 무엇을 바꾸어 쓴 것일까?`;
+    Object.assign(q, makeOptions(T[1], T[2]));
+    q.explain = `이야기를 바꿔 쓸 때는 인물, 사건, 배경, 시점 가운데 하나를 바꿀 수 있어요. 이 공책에서는 '${T[1]}'을(를) 바꾸었어요.`;
+  },
+  c7q5(q) {
+    q.svg = svgCone;
+    q.parts = shuffle([{ id: 'apex', name: '원뿔의 꼭짓점' }, { id: 'slant', name: '모선' }, { id: 'height', name: '높이' }, { id: 'base', name: '밑면' }]).slice(0, 2);
+  },
+  c7q6(q) {
+    const r = ri(2, 6), h = ri(5, 12), c = +(2 * r * 3.14).toFixed(2);
+    const mode = pick(['what', 'len']);
+    if (mode === 'what') {
+      q.ask = `반지름 ${r} m, 높이 ${h} m인 원기둥 모양 탱크의 덮개 전개도를 그려요. 옆면(직사각형)의 가로는 무엇과 같을까?`;
+      Object.assign(q, makeOptions('밑면의 둘레', ['원기둥의 높이', '밑면의 지름', '밑면의 반지름']));
+      q.explain = `원기둥의 옆면을 말면 밑면을 한 바퀴 감싸므로, 옆면의 가로는 밑면의 둘레(${r} × 2 × 3.14 = ${c} m)와 같고, 세로는 높이(${h} m)와 같아요.`;
+    } else {
+      q.ask = `반지름 ${r} m, 높이 ${h} m인 원기둥 모양 탱크의 전개도에서 옆면의 가로는 몇 m일까? (원주율 3.14)`;
+      Object.assign(q, makeOptions(`${c} m`, [`${+(r * 3.14).toFixed(2)} m`, `${h} m`, `${2 * r} m`]));
+      q.explain = `옆면의 가로 = 밑면의 둘레 = 지름 × 원주율 = ${2 * r} × 3.14 = ${c} m예요.`;
+    }
+  },
+  c7q7(q) {
+    if (Math.random() < 0.5) { q.ask = '우리나라 무역의 특징으로 알맞은 것은?'; Object.assign(q, makeOptions(pick(['석유 같은 천연자원을 많이 수입한다', '반도체·자동차 같은 기술 제품을 많이 수출한다']), ['천연자원이 풍부해 석유를 많이 수출한다', '다른 나라와 거의 무역을 하지 않는다', '농산물만 수출하고 공업 제품은 수입만 한다'])); q.explain = '우리나라는 천연자원이 부족해 석유·철광석 등을 수입하고, 기술력으로 만든 반도체·자동차·선박 등을 많이 수출해요.'; }
+    else { q.ask = '나라와 나라 사이에 무역을 하는 까닭으로 가장 알맞은 것은?'; Object.assign(q, makeOptions('나라마다 자연환경과 기술이 달라 잘 만드는 물건이 다르기 때문', ['모든 나라가 같은 물건만 만들기 때문', '무역을 하면 세금을 낼 필요가 없기 때문', '다른 나라 물건이 언제나 더 싸기 때문'])); q.explain = '나라마다 자연환경, 자원, 기술이 달라 더 잘 만들 수 있는 물건이 달라요. 그래서 서로 필요한 것을 사고팔아요.'; }
+  },
+  c7q8(q) {
+    const r = Math.random();
+    if (r < 0.4) { q.ask = '넥서스는 배터리를 수입할 때 내는 이 돈을 아끼려고 값싼 부품을 골랐어요. 다른 나라 물건을 들여올 때 매기는 세금을 무엇이라고 할까?'; Object.assign(q, makeOptions('관세', ['소득세', '재산세', '부가 가치세'])); q.hint = '나라의 경계(세관)를 지날 때 내는 세금이야.'; q.explain = '관세는 다른 나라에서 들여오는 물건에 매기는 세금이에요. 나라는 관세로 자기 나라 산업을 보호하기도 해요.'; }
+    else if (r < 0.7) { q.ask = '나라들이 무역에서 서로 경쟁하는 모습으로 알맞은 것은?'; Object.assign(q, makeOptions('자기 나라 산업을 보호하려고 수입 물건에 관세를 높게 매긴다', ['모든 나라가 같은 값에 물건을 팔기로 한다', '다른 나라 물건은 무조건 사지 않는다', '무역 기록을 남기지 않는다'])); q.hint = '자기 나라 물건이 더 잘 팔리도록 하는 방법을 생각해 봐.'; q.explain = '나라들은 무역에서 이익을 얻으려고 경쟁해요. 자기 나라 산업을 보호하려고 관세를 높이거나 수입을 제한하기도 하고, 그래서 갈등이 생기기도 해요.'; }
+    else { const k = ri(2, 4) * 10, v = ri(3, 9) * 100; q.ask = `배터리 한 상자의 값이 ${v}만 원이고 관세가 ${k} %라면, 관세는 얼마일까?`; Object.assign(q, makeOptions(`${v * k / 100}만 원`, [`${k}만 원`, `${v + k}만 원`, `${v * k / 10}만 원`])); q.hint = `${k} %는 ${k}/100이야.`; q.explain = `${v}만 원 × ${k}/100 = ${v * k / 100}만 원이에요. 관세가 붙으면 수입 물건의 값이 비싸져요.`; }
+  },
+  c7q9(q) {
+    if (Math.random() < 0.55) { q.ask = '화재 조사관: "탄 물질을 넣은 병에 석회수를 부었더니 뿌옇게 흐려졌어요." 이것으로 알 수 있는 것은?'; Object.assign(q, makeOptions('연소 후 이산화 탄소가 생겼다', ['연소 후 물이 생겼다', '연소 후 산소가 늘었다', '연소 후 질소가 생겼다'])); q.hint = '석회수를 뿌옇게 만드는 기체를 떠올려 봐.'; q.explain = '이산화 탄소는 석회수를 뿌옇게 흐리게 해요. 그래서 물질이 연소하면 이산화 탄소가 생긴다는 것을 알 수 있어요.'; }
+    else { q.ask = '화재 조사관: "탄 자리 위에 대어 둔 푸른색 염화 코발트 종이가 붉게 변했어요." 이것으로 알 수 있는 것은?'; Object.assign(q, makeOptions('연소 후 물이 생겼다', ['연소 후 이산화 탄소가 생겼다', '연소 후 산소가 생겼다', '불꽃이 파란색이었다'])); q.hint = '염화 코발트 종이는 무엇에 닿으면 붉게 변할까?'; q.explain = '푸른색 염화 코발트 종이는 물에 닿으면 붉게 변해요. 그래서 물질이 연소하면 물이 생긴다는 것을 알 수 있어요.'; }
+  },
+  c7q10(q) {
+    const M = [['가스 밸브를 잠근다', 0], ['불이 옮겨붙지 않게 주변의 나무를 치운다', 0], ['촛불의 심지를 자른다', 0], ['모래를 덮는다', 1], ['소화 덮개를 씌운다', 1], ['알코올램프 뚜껑을 덮는다', 1], ['물을 뿌린다', 2], ['소화기로 차가운 분말을 뿌려 식힌다', 2]];
+    q.items = shuffle([sample(M.filter(m => m[1] === 0), 1)[0], sample(M.filter(m => m[1] === 1), 1)[0], sample(M.filter(m => m[1] === 2), 1)[0], sample(M, 1)[0]].filter((v, i, a) => a.indexOf(v) === i));
+  },
+
 };
 export function prepareQuestion(base, id, ctx) {
   const q = JSON.parse(JSON.stringify(base, (k, v) => typeof v === 'function' ? undefined : v));
