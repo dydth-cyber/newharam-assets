@@ -203,7 +203,7 @@ Object.assign(QUESTIONS, {
   c8q7: { unit: '사회 6-2 3-(2) 지구촌의 문제와 지속가능한 미래', type: 'mc', npc: '환경 단체 부스', ask: '', options: [], answer: 0, hint: '지금 세대뿐 아니라 미래 세대까지 생각해 봐.', explain: '' },
   c8q8: { unit: '사회 6-2 3-(2) 지구촌의 문제와 지속가능한 미래', type: 'classify', npc: '국제 구호 단체 홍보원', ask: '지구촌 문제를 해결하는 단체를 알맞게 나눠 주세요.', cats: ['국제기구(나라들이 함께 만듦)', '비정부 기구(시민들이 만듦)'], items: [], hint: '나라들이 모여 만든 곳인지, 시민들이 스스로 만든 곳인지 따져 봐.', explain: '국제기구는 여러 나라가 함께 만든 조직(국제 연합, 유니세프, 세계 보건 기구 등)이고, 비정부 기구는 시민들이 스스로 만든 단체(그린피스, 국경 없는 의사회, 세이브 더 칠드런 등)예요.' },
   c8q9: { unit: '과학 6-2-4 과학과 나의 진로', type: 'classify', npc: '미래 직업 전시 로봇', ask: '미래 사회 문제와, 그 문제를 푸는 데 도움이 되는 과학 기술을 이어 주세요.', cats: [], items: [], hint: '문제의 원인을 줄이거나 해결해 주는 기술을 찾아봐.', explain: '' },
-  c8q10: { unit: '과학 6-2-4 과학과 나의 진로', type: 'mc', npc: '견학 온 6학년 친구들', ask: '', options: [], answer: 0, hint: '그 일을 할 때 어떤 과학 지식이나 기술이 쓰이는지 떠올려 봐.', explain: '' },
+  c8q10: { unit: '과학 6-2-4 과학과 나의 진로', type: 'mc', npc: '견학 온 학생', ask: '', options: [], answer: 0, hint: '그 일을 할 때 어떤 과학 지식이나 기술이 쓰이는지 떠올려 봐.', explain: '' },
 });
 window.__NH = Object.assign(window.__NH || {}, { QUESTIONS, prep: (id) => prepareQuestion(QUESTIONS[id], id) });
 /* ---------- 정답을 글자로 (선생님 오답 기록용) ---------- */

@@ -71,12 +71,12 @@ async function ch8Start(d) {
     librarian: { model: 'npc4', name: '자료집을 나누어 주는 사서', at: 'librarian', face: -Math.PI / 2, motions: NPC },
     reporter: { model: 'npc1', name: '생중계 기자', at: 'reporter', face: Math.PI, motions: [...NPC, 'point'] },
     newspaper: { model: 'npc3', name: '학교 신문부 학생', at: 'newspaper', face: Math.PI, motions: NPC },
-    shopkeeper: { model: 'npc6', name: '매점 주인', at: 'shopkeeper', face: 0, motions: NPC },
+    shopkeeper: { model: 'npc6', name: '매점 직원', at: 'shopkeeper', face: 0, motions: NPC },
     farmer: { model: 'npc5', name: '도시 농부', at: 'farmer', face: 0.3, motions: NPC },
-    envStaff: { model: 'npc1', name: '환경 단체 활동가', at: 'envBooth', face: -Math.PI / 2, motions: NPC },
-    ngo: { model: 'npc4', name: '국제 구호 단체 홍보원', at: 'ngo', face: -Math.PI / 2, motions: [...NPC, 'point'] },
+    envStaff: { robot: 'bitty', name: '환경 단체 안내 로봇', tint: 0.35, at: 'envBooth', face: -Math.PI / 2 },
+    ngo: { robot: 'bitty', name: '국제 구호 단체 홍보 로봇', tint: 0.55, at: 'ngo', face: -Math.PI / 2 },
     jobsRobot: { robot: 'bitty', name: '미래 직업 전시 로봇', tint: 0.18, at: 'jobsRobot', y: 0.4, face: Math.PI },
-    kids: { model: 'npc2', name: '견학 온 6학년 학생', at: 'kids', face: Math.PI * 0.8, motions: NPC },
+    kids: { model: 'npc2', name: '견학 온 학생', at: 'kids', face: Math.PI * 0.8, motions: NPC },
   };
   if (bittyHere(s)) cast.bitty = { robot: 'bitty', name: '비티', at: 'bitty', face: Math.PI };
   const map = await d.setMap(buildHall, cast);
@@ -108,7 +108,7 @@ async function ch8Start(d) {
       spot('ideaBoard', 'ideaBoard', '시민 아이디어 게시판', 'c8q2', async () => { X.look(V(-12.4, 0, 6.4), V(-12.4, 1.8, 5.0), { pos: V(-11.0, 1.7, 7.6), look: V(-12.4, 1.8, 5.0) }); await d.narr('(포스트잇이 빼곡하다. "옥상 태양광 같이 달아요!" "로봇과 함께 하는 돌봄" "어린이 의회도 열어요")'); await d.quiz('c8q2', '시민 아이디어 게시판'); }),
       spot('reporter', 'reporter', '생중계 기자', 'c8q3', async () => { X.meetAt('reporter', V(-3.0, 0, 10.6)); d.cam('ots:audrey:reporter'); await d.line('reporter', '오늘 공청회는 생중계돼요. 말로 전할 것과 화면 자막으로 띄울 것을 나눠야 하거든요. 도와줄래요?', { anim: 'talk' }); await d.quiz('c8q3', '공청회 생중계 기자'); await d.line('reporter', '말은 바로 와닿고, 글은 남아요. 둘 다 필요해요.', { anim: 'yes' }); }),
       spot('newspaper', 'newspaper', '학교 신문부 학생', 'c8q4', async () => { X.meetAt('newspaper', V(-8.0, 0, 14.8)); d.cam('ots:audrey:newspaper'); await d.line('newspaper', '하람초 신문부예요! 오늘 일을 기사로 쓸 건데, 제목을 못 정하겠어요. 읽는 건 우리 학교 친구들이에요.', { anim: 'talk' }); await d.quiz('c8q4', '학교 신문부 학생'); await d.line('newspaper', '기사 나오면 언니한테도 한 부 줄게요!', { anim: 'wave' }); }),
-      spot('shopkeeper', 'shopkeeper', '매점 주인', 'c8q5', async () => { X.meetAt('shopkeeper', V(12.2, 0, 12.8)); d.cam('ots:audrey:shopkeeper'); await d.line('shopkeeper', '오늘 손님이 많을 거라 주스를 큰 통으로 받았어요. 작은 병에 나눠 담아야 하는데, 몇 병이 나오려나.', { anim: 'think' }); await d.quiz('c8q5', '매점 주인'); await d.line('shopkeeper', '하나 가져가요. 로봇은 못 마신다고? …그럼 토니 씨 줘요.', { anim: 'yes' }); }),
+      spot('shopkeeper', V(12.2, 0, 12.6), '매점 직원', 'c8q5', async () => { X.meetAt('shopkeeper', V(12.2, 0, 12.8)); d.cam('ots:audrey:shopkeeper'); await d.line('shopkeeper', '오늘 손님이 많을 거라 주스를 큰 통으로 받았어요. 작은 병에 나눠 담아야 하는데, 몇 병이 나오려나.', { anim: 'think' }); await d.quiz('c8q5', '매점 직원'); await d.line('shopkeeper', '하나 가져가요. 로봇은 못 마신다고? …그럼 토니 씨 줘요.', { anim: 'yes' }); }),
     ];
     if (X.done() < QS.length) { X.objective(); await d.explore('공청회 전 로비 둘러보기', hs.filter(h => h.enabled()), { count: `${X.done()} / ${QS.length}` }); }
     UI.setExplore(false); UI.setObjective('');
@@ -124,10 +124,10 @@ async function ch8Start(d) {
   const hs = [
     { id: 'prep', at: V(-2.6, 0, 15.0), label: '★ 증언 준비 (쉼터 소파)', main: true, radius: 1.8, after, enabled: () => !s.flags.ch8_prepared, run: async () => { await prepare(d); d.hide(); } },
     spot('farmer', 'farmer', '도시 농부', 'c8q6', async () => { X.meetAt('farmer', V(7.4, 0, 12.2)); d.cam('ots:audrey:farmer'); await d.line('farmer', '옛 주거구역 옥상 텃밭 하는 사람이에요. 퇴비를 자루에 나눠서 오늘 오신 분들께 드리려고요.', { anim: 'talk' }); await d.quiz('c8q6', '퇴비를 나누는 도시 농부'); await d.line('farmer', '남는 건 남는 대로 쓸 데가 있어요. 버리는 건 없어요.', { anim: 'yes' }); }),
-    spot('env', 'envBooth', '환경 단체 부스', 'c8q7', async () => { X.meetAt('envStaff', V(11.2, 0, 8.6)); d.cam('ots:audrey:envStaff'); await d.line('envStaff', '타워 전력 7, 주거 3. 그렇게 나누는 게 정말 "미래"일까요? 우리 아이들이 살 도시도 생각해야죠.', { anim: 'talk' }); await d.quiz('c8q7', '환경 단체 부스'); }),
-    spot('ngo', 'ngo', '국제 구호 단체 홍보원', 'c8q8', async () => { X.meetAt('ngo', V(9.9, 0, 10.8)); d.cam('ots:audrey:ngo'); await d.line('ngo', '다른 나라 도시에서도 비슷한 일이 있었어요. 지구촌 문제는 여러 단체가 함께 풀어요. 어떤 단체가 있는지 알아요?', { anim: 'talk' }); await d.quiz('c8q8', '국제 구호 단체 홍보원'); await d.line('ngo', '정부가 아닌 시민들이 모인 단체도 큰일을 해요. 오늘 이 회의처럼요.', { anim: 'point' }); }),
+    spot('env', 'envBooth', '환경 단체 부스', 'c8q7', async () => { X.meetAt('envStaff', V(11.2, 0, 8.6)); d.cam('ots:audrey:envStaff'); await d.line('envStaff', '환경 단체 안내 로봇입니다. 타워 전력 7, 주거 3. 그렇게 나누는 것이 정말 "미래"인지, 다음 세대가 살 도시도 생각해 달라고 단체 사람들이 부탁했습니다. 삐.', { name: '환경 단체 안내 로봇' }); await d.quiz('c8q7', '환경 단체 부스'); }),
+    spot('ngo', 'ngo', '국제 구호 단체 홍보원', 'c8q8', async () => { X.meetAt('ngo', V(9.9, 0, 10.8)); d.cam('ots:audrey:ngo'); await d.line('ngo', '국제 구호 단체 홍보 로봇입니다. 다른 나라 도시에서도 비슷한 일이 있었습니다. 지구촌 문제는 여러 단체가 함께 풉니다. 어떤 단체가 있는지 압니까?', { name: '국제 구호 단체 홍보 로봇' }); await d.quiz('c8q8', '국제 구호 단체 홍보원'); await d.line('ngo', '정부가 아닌 시민들이 모인 단체도 큰일을 합니다. 오늘 이 회의처럼요. 삐릭.', { name: '국제 구호 단체 홍보 로봇' }); }),
     spot('jobs', 'jobsRobot', '미래 직업 전시 로봇', 'c8q9', async () => { X.meetAt('jobsRobot', V(5.2, 0, 8.4)); d.cam('ots:audrey:jobsRobot'); await d.line('jobsRobot', '안녕하세요. 미래 직업 안내 로봇입니다. 미래의 문제와 그 문제를 푸는 기술을 이어 보세요. 삐.', { name: '미래 직업 전시 로봇' }); await d.quiz('c8q9', '미래 직업 전시 로봇'); await d.line('jobsRobot', '…당신도 로봇입니까? 오늘 무엇을 하러 왔습니까?', { name: '미래 직업 전시 로봇' }); await d.line('audrey', '말하러 왔습니다. 제가 본 것을.', { cam: 'close:audrey' }); }),
-    spot('kids', 'kids', '견학 온 6학년 학생', 'c8q10', async () => { X.meetAt('kids', V(1.8, 0, 9.0)); d.cam('ots:audrey:kids'); await d.line('kids', '우리 반 견학 왔어요! 숙제가 "과학이 쓰이는 직업 조사"인데, 언니는 무슨 일 해요?', { anim: 'wave' }); await d.quiz('c8q10', '견학 온 6학년 학생'); await d.line('kids', '나중에 로봇 고치는 사람 될래요. 아니면… 로봇이랑 같이 일하는 사람!', { anim: 'yes' }); }),
+    spot('kids', 'kids', '견학 온 학생', 'c8q10', async () => { X.meetAt('kids', V(1.8, 0, 9.0)); d.cam('ots:audrey:kids'); await d.line('kids', '우리 반 견학 왔어요! 숙제가 "과학이 쓰이는 직업 조사"인데, 언니는 무슨 일 해요?', { anim: 'wave' }); await d.quiz('c8q10', '견학 온 학생'); await d.line('kids', '나중에 로봇 고치는 사람 될래요. 아니면… 로봇이랑 같이 일하는 사람!', { anim: 'yes' }); }),
   ];
   if (X.done() < QS.length || !s.flags.ch8_prepared) { X.objective(s.flags.ch8_prepared ? '' : '★ 증언 준비'); await d.explore('공청회 준비', hs.filter(h => h.enabled()), { count: `${X.done()} / ${QS.length}` }); }
   UI.setExplore(false); UI.setObjective('');
@@ -208,7 +208,7 @@ async function ch8Hearing(d) {
     tony: { at: V(-2.0, 0, -15.6), face: Math.PI, motions: TONY },
     olivia: { name: '올리비아', at: V(-1.2, 0, -15.9), face: Math.PI, motions: OLIVIA },
     victor: { model: 'victor_gang', name: '빅터 강', at: V(-5.2, 0, -18.4), y: 0.8, face: 0, motions: ['idle', 'talk', 'think', 'point', 'no', 'look'] },
-    chair: { model: 'npc6', name: '시의회 의장', at: V(5.6, 0, -18.6), y: 0.8, face: -0.3, motions: [...NPC, 'point'] },
+    chair: { model: 'npc6', name: '공청회 진행자', at: V(5.6, 0, -18.6), y: 0.8, face: -0.3, motions: [...NPC, 'point'] },
     heckler: { model: 'npc1', name: '객석의 시민', at: 'heckler', face: Math.PI, motions: [...NPC, 'point'] },
     witness: { ...witness, at: 'witness', face: Math.PI, motions: NPC },
   };

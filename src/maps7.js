@@ -104,6 +104,25 @@ export async function buildRuins() {
   // 둘레 울타리
   for (let x = -30; x <= 30; x += 4) { B.prop('fence', x, -15.5, { hgt: 1.2 }); B.prop('fence', x, 15.5, { hgt: 1.2 }); }
   B.colliders.push([-40, 40, -17, -15.2], [-40, 40, 15.2, 17]);
+  // 넥서스 안내문 (울타리에 세운 큰 안내판 — 7장 문항 c7q2 자리)
+  {
+    const tex = canvasTex(1024, 640, (g, w, h) => {
+      g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#0d2a4a'; g.fillRect(0, 0, w, 150);
+      g.fillStyle = '#4fc3f7'; g.fillRect(0, 150, w, 10);
+      g.fillStyle = '#fff'; g.font = '900 78px "Noto Sans KR",sans-serif'; g.textBaseline = 'middle'; g.fillText('NEXUS', 48, 78);
+      g.font = '700 44px "Noto Sans KR",sans-serif'; g.fillStyle = '#b3e5fc'; g.fillText('안내문', 330, 82);
+      const L = ['오늘의 미션은 안전 체크입니다', '리셋 스케줄을 확인하세요', '고객 케어 센터로 문의하세요', '세이프티 존 밖으로 나가지 마세요'];
+      g.fillStyle = '#1d2a36'; g.font = '700 50px "Noto Sans KR",sans-serif';
+      L.forEach((t, i) => { g.fillStyle = '#ff7043'; g.fillRect(48, 222 + i * 100, 14, 44); g.fillStyle = '#1d2a36'; g.fillText(t, 84, 246 + i * 100); });
+      g.fillStyle = 'rgba(120,70,20,.18)'; for (let i = 0; i < 40; i++) g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 30, 2 + Math.random() * 8);
+      g.fillStyle = '#c62828'; g.font = '800 34px "Noto Sans KR",sans-serif'; g.fillText('출입 통제 구역 · 넥서스 리스크 매니지먼트 팀', 48, 610);
+    });
+    const post = M(0x37474f, { metalness: 0.5, roughness: 0.5 });
+    B.box(0.12, 2.6, 0.12, post, -7.3, 0, -15.1); B.box(0.12, 2.6, 0.12, post, -4.7, 0, -15.1);
+    B.box(2.8, 1.8, 0.08, M(0x263238), -6, 0.75, -15.14);
+    B.plane(2.68, 1.68, M(0xffffff, { map: tex, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 }), -6, 1.65, -15.09);
+  }
 
   // 추모 자리: 오벨리스크 + 꽃 + 사진·쪽지
   const mem = V(15.5, 0, 0.4);

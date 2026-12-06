@@ -5,6 +5,7 @@ import { THREE } from './engine.js';
 import { loadProps, loadPack } from './props.js';
 import { Builder, M, canvasTex } from './maps.js';
 import { stall, planter, stringLights } from './deco.js';
+import { addSeatedCrowd } from './crowd.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -43,11 +44,21 @@ export async function buildHall({ mode = 'day' } = {}) {
 
   // ---------- 로비 부스 (왼쪽: 읽고 쓰는 곳 / 오른쪽: 지구촌·미래 / 앞쪽: 매점·농부) ----------
   // 사서: 자료집 탁자 + 책장
-  B.prop('shelf_B_large_decorated', -15.4, 8.0, { hgt: 2.2, ry: Math.PI / 2, collide: true });
-  B.prop('shelf_B_large_decorated', -15.4, 10.4, { hgt: 2.2, ry: Math.PI / 2, collide: true });
+  // 실제 크기 책장 2개(높이 2 m) + 자료집 더미
+  const bookcase = (x, z) => {
+    const wood = M(0x7a5233, { roughness: 0.75 });
+    B.box(0.36, 2.0, 1.1, wood, x, 0, z, { collide: true });
+    const cols = [0x1565c0, 0xc62828, 0x2e7d32, 0xf9a825, 0x6a1b9a, 0x00838f, 0xef6c00, 0x5d4037];
+    for (let r = 0; r < 4; r++) { const y = 0.12 + r * 0.47; let zz = z - 0.5;
+      while (zz < z + 0.48) { const w = 0.035 + Math.random() * 0.03, hh = 0.26 + Math.random() * 0.12; if (zz + w > z + 0.5) break;
+        const bk = new THREE.Mesh(new THREE.BoxGeometry(0.22, hh, w), M(cols[(Math.random() * cols.length) | 0], { roughness: 0.8 })); bk.position.set(x + 0.17, y + hh / 2, zz + w / 2); bk.rotation.x = Math.random() < 0.1 ? 0.25 : 0; B.group.add(bk); zz += w + 0.004; } }
+  };
+  bookcase(-15.6, 8.2); bookcase(-15.6, 10.2);
   B.prop('table_medium_long', -12.6, 9.2, { hgt: 0.78, ry: Math.PI / 2, collide: true });
-  for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 0.42), M([0x1565c0, 0x2e7d32, 0xef6c00][i % 3], { roughness: 0.7 })); b.position.set(-12.6 + rnd(-0.25, 0.25), 0.8 + i * 0.04, 8.4 + (i % 3) * 0.7); b.rotation.y = rnd(-0.3, 0.3); B.group.add(b); }
-  B.plane(2.2, 0.55, M(0xffffff, { map: signTex([{ t: '공청회 자료집', s: 76, b: true }], { bg: '#37474f', w: 512, h: 128 }) }), -14.2, 2.6, 9.2, Math.PI / 2);
+  const cover = canvasTex(128, 180, (g, w, h) => { g.fillStyle = '#e8f1f8'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b5e20'; g.fillRect(0, 0, w, 46); g.fillStyle = '#fff'; g.font = '800 18px "Noto Sans KR",sans-serif'; g.fillText('뉴하람', 10, 22); g.fillText('미래 회의', 10, 41); g.fillStyle = '#37474f'; g.font = '600 13px "Noto Sans KR",sans-serif'; g.fillText('공청회 자료집', 10, 72); for (let i = 0; i < 6; i++) g.fillRect(10, 90 + i * 13, 70 + Math.random() * 30, 4); });
+  const bookletM = M(0xffffff, { map: cover, roughness: 0.7 });
+  for (const zc of [8.5, 9.2, 9.9]) for (let i = 0; i < 6; i++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.012, 0.3), [M(0xf5f5f5), M(0xf5f5f5), bookletM, M(0xf5f5f5), M(0xf5f5f5), M(0xf5f5f5)]); bl.position.set(-12.6 + (Math.random() - 0.5) * 0.03, 0.79 + i * 0.013, zc); bl.rotation.y = (Math.random() - 0.5) * 0.15; B.group.add(bl); }
+  B.plane(1.6, 0.4, M(0xffffff, { map: signTex([{ t: '공청회 자료집', s: 76, b: true }], { bg: '#37474f', w: 512, h: 128 }) }), -15.39, 2.35, 9.2, Math.PI / 2);
   // 아이디어 게시판 (포스트잇)
   const board = canvasTex(1024, 640, (g, w, h) => { g.fillStyle = '#c8a46e'; g.fillRect(0, 0, w, h); g.fillStyle = '#5d4037'; g.font = '800 54px "Noto Sans KR",sans-serif'; g.fillText('시민 아이디어 게시판', 40, 70);
     const notes = ['옥상 태양광 같이 달아요!', '고쳐 쓰는 공방 만들기', '로봇과 함께 하는 돌봄', '밤에도 켜지는 동네 가로등', '대피소 지도 만들기', '어린이 의회도 열어요', '배터리 재활용 센터', '나무 심는 날'];
@@ -117,21 +128,9 @@ export async function buildHall({ mode = 'day' } = {}) {
   const mtx = new THREE.Matrix4(); seats.forEach(([x, z], i) => { mtx.makeTranslation(x, 0, z); iS.setMatrixAt(i, mtx); iB.setMatrixAt(i, mtx); });
   iS.castShadow = iB.castShadow = true; B.group.add(iS, iB);
   B.colliders.push([-8.4, -1.85, -14.6, -2.8], [1.85, 8.4, -14.6, -2.8]);
-  // 앉은 청중: 몸통(캡슐) + 머리(구) + 머리카락 색 다양
-  const bodyG = new THREE.CapsuleGeometry(0.22, 0.42, 4, 10); bodyG.translate(0, 0.86, 0.05);
-  const headG = new THREE.SphereGeometry(0.15, 14, 10); headG.translate(0, 1.36, 0.02);
-  const hairG = new THREE.SphereGeometry(0.16, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6); hairG.translate(0, 1.4, 0.05);
-  const iBody = new THREE.InstancedMesh(bodyG, new THREE.MeshStandardMaterial({ roughness: 0.8 }), people.length);
-  const iHead = new THREE.InstancedMesh(headG, new THREE.MeshStandardMaterial({ roughness: 0.7 }), people.length);
-  const iHair = new THREE.InstancedMesh(hairG, new THREE.MeshStandardMaterial({ roughness: 0.9 }), people.length);
-  const cloth = [0x3f51b5, 0x607d8b, 0xf5f5f5, 0x8d6e63, 0x2e7d32, 0xad1457, 0xff8f00, 0x37474f, 0x90a4ae], skin = [0xf2c9a8, 0xe0ac86, 0xc68e6a, 0xf6d7c0], hair = [0x2b2018, 0x4e342e, 0x111111, 0x8d6e63, 0xbdbdbd, 0x5d4037];
-  const col = new THREE.Color();
-  people.forEach(([x, z], i) => { const s = rnd(0.88, 1.06), ry = rnd(-0.15, 0.15); mtx.compose(V(x, 0, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI + ry, 0)), V(s, s, s)); iBody.setMatrixAt(i, mtx); iHead.setMatrixAt(i, mtx); iHair.setMatrixAt(i, mtx);
-    iBody.setColorAt(i, col.setHex(cloth[i % cloth.length])); iHead.setColorAt(i, col.setHex(skin[(i * 7) % skin.length])); iHair.setColorAt(i, col.setHex(hair[(i * 5) % hair.length])); });
-  [iBody, iHead, iHair].forEach(m => { m.instanceColor.needsUpdate = true; m.castShadow = true; B.group.add(m); });
-  // 청중이 조금씩 움직임 (고개)
-  const crowdBase = people.map(() => rnd(0, 6));
-  B.updaters.push((dt, t) => { if (Math.floor(t * 4) % 3) return; people.forEach(([x, z], i) => { const s = 1, ry = Math.sin(t * 0.6 + crowdBase[i]) * 0.12; mtx.compose(V(x, 0, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI + ry, 0)), V(s, s, s)); iHead.setMatrixAt(i, mtx); iHair.setMatrixAt(i, mtx); }); iHead.instanceMatrix.needsUpdate = iHair.instanceMatrix.needsUpdate = true; });
+  // 앉은 청중: Kenney Mini Characters(CC0)의 '앉기' 동작을 굳혀 인스턴스로 배치
+  const crowd = await addSeatedCrowd(B.group, people, { seatY: 0.5, height: 1.1, face: Math.PI });
+  if (crowd) B.updaters.push(crowd.update);
   // 대강당 옆 현수막
   for (const [x, ry, t] of [[-15.8, Math.PI / 2, '사람과 로봇이 함께'], [15.8, -Math.PI / 2, '옛 동네와 새 도시가 함께']]) B.plane(1.4, 5.0, M(0xffffff, { map: canvasTex(128, 512, (g, w, h) => { g.fillStyle = '#1b5e20'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '800 44px "Noto Sans KR",sans-serif'; g.textAlign = 'center'; [...t.replace(/ /g, '')].forEach((ch, i) => g.fillText(ch, w / 2, 60 + i * 52)); }) }), x, 3.4, -12, ry);
 
