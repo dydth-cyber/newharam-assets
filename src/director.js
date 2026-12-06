@@ -28,8 +28,9 @@ export class Director {
     if (map.music !== undefined) playMusic(map.music); playAmbience(map.ambience || null); this.E.setMap(map); this.cast = {}; this.markers = [];
     for (const [id, spec] of Object.entries(cast)) {
       const actor = spec.robot ? await loadRobot(spec.robot, spec.name, spec.tint) : await loadCharacter(spec.model || id);
-      actor.displayName = spec.name || actor.name;
+      actor.displayName = spec.name || actor.name; actor.root.visible = true; actor.root.position.y = 0;
       if (spec.at) this.place(actor, spec.at, spec.face);
+      if (spec.y) actor.root.position.y = spec.y;
       this.E.add(actor); this.cast[id] = actor;
       if (spec.motions && actor.prepare) await actor.prepare(spec.motions);
       if (spec.anim) actor.play(spec.anim, 0);

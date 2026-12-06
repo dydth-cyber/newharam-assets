@@ -10,6 +10,7 @@ import { playPower } from './mg_power.js';
 import { playFirewall } from './mg_firewall.js';
 import { playDrone } from './mg_drone.js';
 import { playMemNet } from './mg_memnet.js';
+import { playTestimony } from './mg_testimony.js';
 import { playMemRun } from './mg_memrun.js';
 import { playDodge } from './mg_dodge.js';
 import { playRhythm } from './mg_rhythm.js';
@@ -30,7 +31,7 @@ async function loadSave() {
 let saveTimer = 0, sending = false;
 const obKey = () => 'nh-outbox-' + profile.id;
 // 미니게임 이름·장 정보를 저장 기록에 함께 실어 보냄 (새 장이 생겨도 Apps Script를 고칠 필요 없음)
-const MG_META = { sortline: ['분류 라인', 1], graph: ['그래프 조립', 2], heatrun: ['폭염 수거 달리기', 2], ratio: ['부품 추적', 3], dodge: ['흔들리는 온실', 3], interview: ['마음을 여는 면담', 4], rhythm: ['라디오 리듬 수리', 4], power: ['전력 분배기', 5], firewall: ['기억 방화벽', 5], drone: ['구조 드론', 6], memnet: ['기억 조각 전개도', 7], memrun: ['기억 터널', 7] };
+const MG_META = { sortline: ['분류 라인', 1], graph: ['그래프 조립', 2], heatrun: ['폭염 수거 달리기', 2], ratio: ['부품 추적', 3], dodge: ['흔들리는 온실', 3], interview: ['마음을 여는 면담', 4], rhythm: ['라디오 리듬 수리', 4], power: ['전력 분배기', 5], firewall: ['기억 방화벽', 5], drone: ['구조 드론', 6], memnet: ['기억 조각 전개도', 7], memrun: ['기억 터널', 7], testimony: ['증언 준비', 8] };
 function tagMg(o) { if (!o || typeof o !== 'object') return; if (o.mg && typeof o.mg === 'object') for (const k in o.mg) { const m = MG_META[k]; if (m && o.mg[k] && typeof o.mg[k] === 'object') { o.mg[k].name = m[0]; o.mg[k].ch = m[1]; } } for (const k in o) if (o[k] && typeof o[k] === 'object' && k !== 'mg') tagMg(o[k]); }
 function persist() {
   clearTimeout(saveTimer);
@@ -89,7 +90,7 @@ const CHARS = [
   { id: 'olivia', name: '올리비아', role: '14살, 기록하는 아이', q: '사람과 로봇의 우정도 진짜일까?', ready: false },
   { id: 'riam', name: '리암', role: '정체를 숨긴 안드로이드 학생', q: '시켜서 하는 친절도 진짜 친절일까?', ready: false },
 ];
-const CHAPTERS = [{ scene: 'opening', label: '오프닝' }, { scene: 'ch1-start', label: '1장' }, { scene: 'ch2-start', label: '2장' }, { scene: 'ch3-start', label: '3장' }, { scene: 'ch4-start', label: '4장' }, { scene: 'ch5-start', label: '5장' }, { scene: 'ch6-start', label: '6장' }, { scene: 'ch7-start', label: '7장' }];
+const CHAPTERS = [{ scene: 'opening', label: '오프닝' }, { scene: 'ch1-start', label: '1장' }, { scene: 'ch2-start', label: '2장' }, { scene: 'ch3-start', label: '3장' }, { scene: 'ch4-start', label: '4장' }, { scene: 'ch5-start', label: '5장' }, { scene: 'ch6-start', label: '6장' }, { scene: 'ch7-start', label: '7장' }, { scene: 'ch8-start', label: '8장' }];
 function selectScreen() {
   return new Promise(res => {
     const t = UI.h('div', 'select'); document.body.appendChild(t);
@@ -109,7 +110,7 @@ function selectScreen() {
         // 체험 모드: 장을 골라서 들어가기
         const pick = await new Promise(r => {
           const box = UI.h('div', 'resume');
-          const cont = sv && sv.scene !== 'opening' && sv.scene !== 'ch7-done';
+          const cont = sv && sv.scene !== 'opening' && sv.scene !== 'ch8-done';
           box.innerHTML = `<div class="rcard"><b>체험 모드 · 어디서부터 볼까요?</b><div class="rbtns">${cont ? '<button class="btn" data-s="">이어서 하기</button>' : ''}${CHAPTERS.map(c => `<button class="btn ghost" data-s="${c.scene}">${c.label}</button>`).join('')}</div><button class="btn ghost rclose" data-x="1">돌아가기</button></div>`;
           t.appendChild(box);
           box.querySelectorAll('button').forEach(x => x.onclick = () => { UI.sfx('ok'); box.remove(); r(x.dataset.x ? null : x.dataset.s); });
@@ -121,10 +122,10 @@ function selectScreen() {
       if (sv && sv.scene !== 'opening') {
         fresh = await new Promise(r => {
           const box = UI.h('div', 'resume');
-          const last = sv.scene === 'ch7-done';
-          box.innerHTML = `<div class="rcard"><b>${last ? '지금까지 나온 이야기를 모두 마쳤어요' : sv.scene === 'done' ? '1장을 마쳤어요' : '저장된 기록이 있어요'}</b><div class="rbtns">${last ? '<button class="btn" data-f="2">7장 다시 하기</button>' : `<button class="btn" data-f="0">${sv.scene === 'done' ? '2장 시작하기' : '이어서 하기'}</button>`}<button class="btn ghost" data-f="1">처음부터 다시 하기</button></div></div>`;
+          const last = sv.scene === 'ch8-done';
+          box.innerHTML = `<div class="rcard"><b>${last ? '오드리의 이야기를 모두 마쳤어요' : sv.scene === 'done' ? '1장을 마쳤어요' : '저장된 기록이 있어요'}</b><div class="rbtns">${last ? '<button class="btn" data-f="2">8장 다시 하기 (다른 결말 보기)</button>' : `<button class="btn" data-f="0">${sv.scene === 'done' ? '2장 시작하기' : '이어서 하기'}</button>`}<button class="btn ghost" data-f="1">처음부터 다시 하기</button></div></div>`;
           t.appendChild(box);
-          box.querySelectorAll('button').forEach(x => x.onclick = () => { box.remove(); if (x.dataset.f === '2') { sv.scene = 'ch7-start'; sv.chapterStart = { ...sv.bonds }; } r(x.dataset.f === '1'); });
+          box.querySelectorAll('button').forEach(x => x.onclick = () => { box.remove(); if (x.dataset.f === '2') { sv.scene = 'ch8-start'; sv.chapterStart = { ...sv.bonds }; } r(x.dataset.f === '1'); });
         });
       }
       if (fresh) saveData.chars[id] = blankChar();
@@ -138,7 +139,7 @@ async function boot() {
   let engine;
   try { engine = new Engine(canvas); } catch (e) { document.body.innerHTML = '<p class="fatal">이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저(크롬)로 열어 주세요.</p>'; return; }
   UI.mountUI(engine);
-  window.__NH = Object.assign(window.__NH || {}, { engine, UI, mg: { heatrun: playHeatRun, dodge: playDodge, rhythm: playRhythm, interview: playInterview, power: playPower, firewall: playFirewall, drone: () => playDrone(engine), memnet: () => playMemNet(engine), memrun: playMemRun } });
+  window.__NH = Object.assign(window.__NH || {}, { engine, UI, mg: { heatrun: playHeatRun, dodge: playDodge, rhythm: playRhythm, interview: playInterview, power: playPower, firewall: playFirewall, drone: () => playDrone(engine), memnet: () => playMemNet(engine), memrun: playMemRun, testimony: playTestimony } });
   await loadSave();
   // 인물 목록 미리 받기 (작음)
   characterInfo().catch(() => {});

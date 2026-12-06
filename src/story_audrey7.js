@@ -347,8 +347,7 @@ async function ch7Summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow: AUDREY_FLOW_7, path: s.path, next: '8장 예고 보기',
+    flow: AUDREY_FLOW_7, path: s.path, next: '8장으로',
   });
-  await UI.titleCard('내일을 위한 선택', '8장 · 준비 중', 2600);
   s.chapterStart = { ...s.bonds }; d.save('ch7-done');
 }

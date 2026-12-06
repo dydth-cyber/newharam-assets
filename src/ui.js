@@ -173,24 +173,38 @@ export async function glitch(ms = 300) { sfx('glitch'); document.body.classList.
 export function choose(q, options, { timer = 0, timeoutIndex = -1 } = {}) {
   hideDialog();
   return new Promise(res => {
-    const box = $('#choices'), opts = $('#copts'), tm = $('#ctimer'); let done = false, raf = 0;
+    // 모바일에서 대화를 넘기다 실수로 고르지 않도록: 누르면 '선택'만 되고, [확인]을 눌러야 확정
+    const box = $('#choices'), opts = $('#copts'), tm = $('#ctimer'); let done = false, raf = 0, sel = -1;
     $('#cq').textContent = q || ''; opts.innerHTML = '';
+    box.querySelector('.cconfirm')?.remove();
+    const conf = h('div', 'cconfirm', `<span class="chint">고른 다음 <b>확인</b>을 눌러야 정해져요</span><button class="btn cok" id="cok" disabled>확인</button>`);
+    box.appendChild(conf); const ok = conf.querySelector('#cok');
     const pick = (i, timedOut = false) => {
-      if (done) return; done = true; cancelAnimationFrame(raf); sfx('choice');
-      [...opts.children].forEach((b, j) => b.classList.toggle('picked', j === i));
+      if (done || i < 0) return; done = true; cancelAnimationFrame(raf); sfx('choice');
+      [...opts.children].forEach((b, j) => { b.classList.toggle('picked', j === i); b.classList.remove('sel'); });
+      ok.disabled = true; conf.classList.add('done');
       if (timedOut) $('#cq').textContent = '시간이 지났다…';
-      setTimeout(() => { box.classList.remove('show'); tm.classList.remove('show'); removeEventListener('keydown', key); res({ index: i, timedOut }); }, timedOut ? 900 : 450);
+      setTimeout(() => { box.classList.remove('show'); tm.classList.remove('show'); conf.remove(); removeEventListener('keydown', key); res({ index: i, timedOut }); }, timedOut ? 900 : 450);
+    };
+    const select = i => {
+      if (done) return; sel = i; sfx('tick');
+      [...opts.children].forEach((b, j) => { b.classList.toggle('sel', j === i); b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+      ok.disabled = false; conf.classList.add('ready');
+      conf.querySelector('.chint').innerHTML = `<b>${i + 1}번</b>을 골랐어요. 맞으면 <b>확인</b>`;
     };
     options.forEach((o, i) => {
       const b = h('button', 'copt', `<span class="k">${i + 1}</span><span>${esc(o)}</span>`);
-      b.onclick = e => { e.stopPropagation(); pick(i); }; opts.appendChild(b);
+      b.onclick = e => { e.stopPropagation(); select(i); }; opts.appendChild(b);
     });
-    const key = e => { const i = '123456'.indexOf(e.key); if (i >= 0 && i < options.length) pick(i); };
+    ok.onclick = e => { e.stopPropagation(); if (sel >= 0) pick(sel); };
+    conf.onclick = e => e.stopPropagation();
+    const key = e => { const i = '123456'.indexOf(e.key); if (i >= 0 && i < options.length) select(i); else if ((e.key === 'Enter' || e.key === ' ') && sel >= 0) { e.preventDefault(); pick(sel); } };
     addEventListener('keydown', key);
     box.classList.add('show');
     if (timer) {
       tm.classList.add('show'); const bar = tm.querySelector('i'); const t0 = performance.now();
-      const tick = now => { const r = 1 - (now - t0) / (timer * 1000); bar.style.transform = `scaleX(${Math.max(0, r)})`; if (r <= 0) return pick(timeoutIndex, true); raf = requestAnimationFrame(tick); };
+      // 시간이 다 되면: 골라 둔 것이 있으면 그것으로, 없으면 '아무것도 하지 않음' 쪽으로
+      const tick = now => { const r = 1 - (now - t0) / (timer * 1000); bar.style.transform = `scaleX(${Math.max(0, r)})`; if (r <= 0) return pick(sel >= 0 ? sel : timeoutIndex, sel < 0); raf = requestAnimationFrame(tick); };
       raf = requestAnimationFrame(tick);
     } else tm.classList.remove('show');
   });
@@ -224,6 +238,21 @@ export function chapterSummary({ title, bonds, quests, flow, path, next }) {
     drawFlow($('#flowWrap', sheet), flow, path);
     sfx('good');
     $('#sumNext', sheet).onclick = () => { closeModal(); res(); };
+  });
+}
+/* ---------- 엔딩 카드 (6갈래 중 본 것만 밝게) ---------- */
+export function endingCard({ key, title, sub, text, seen = [], all = {} }) {
+  return new Promise(res => {
+    const cells = ['A', 'B', 'C'].map(k => ['high', 'low'].map(l => { const id = `${k}-${l}`, e = all[id], on = seen.includes(id);
+      return `<div class="ecell ${on ? 'on' : ''} ${id === key ? 'now' : ''}"><small>${esc(e?.sub || '')}</small><b>${on ? esc(e?.title || '') : '???'}</b></div>`; }).join('')).join('');
+    const sheet = openModal(`
+      <small class="eyebrow">엔딩</small><h2 class="etitle">${esc(title)}</h2><p class="esub">${esc(sub || '')}</p>
+      <p class="etext">${esc(text || '')}</p>
+      <section><h3>오드리의 결말 <span class="ecount">${seen.length} / 6</span></h3><div class="egrid">${cells}</div>
+      <p class="fhint">결말은 마지막 선택과, 토니·비티·올리비아가 오드리를 얼마나 믿는지에 따라 달라져요. 순위는 없어요.</p></section>
+      <div class="sumfoot"><button class="btn" id="endNext">계속</button></div>`, 'summary ending');
+    sfx('title');
+    $('#endNext', sheet).onclick = () => { closeModal(); res(); };
   });
 }
 function drawFlow(el, flow, path) {
