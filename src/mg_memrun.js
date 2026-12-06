@@ -12,7 +12,7 @@ export function playMemRun() {
   return new Promise(async resolve => {
     const S = stage('memrun'); const F = fx();
     const st = {};
-    const reset = () => Object.assign(st, { t: 0, a: Math.PI / 2, va: 0, hearts: 3, inv: 0, got: 0, miss: 0, obs: [], spawn: 0.8, gateT: 0, words: [], speed: 0.42, flash: 0 });
+    const reset = () => Object.assign(st, { t: 0, a: Math.PI / 2, va: 0, hearts: 5, inv: 0, got: 0, miss: 0, obs: [], spawn: 0.8, gateT: 0, words: [], speed: 0.42, flash: 0 });
     // 화면 좌표: 깊이 z(0=멀리 가운데, 1=플레이어 고리) → 반지름
     const rad = z => { const Rm = Math.min(S.W, S.H) * 0.44; return Rm * Math.pow(z, 2.2) + 6; };
     const CX = () => S.W / 2, CY = () => S.H * 0.53;
@@ -40,7 +40,8 @@ export function playMemRun() {
       st.t += dt; st.inv = Math.max(0, st.inv - dt); st.flash = Math.max(0, st.flash - dt * 2); st.gateT -= dt;
       const ph = st.t / DUR; st.speed = lerp(0.42, 0.78, ph);
       const dir = (S.down('arrowleft', 'a') ? -1 : 0) + (S.down('arrowright', 'd') ? 1 : 0) || touchDir;
-      st.va = lerp(st.va, dir * 3.4, 1 - Math.pow(0.0005, dt)); st.a = (st.a + st.va * dt + TAU) % TAU;
+      // 왼쪽을 누르면 화면에서 왼쪽으로 도는 느낌이 나도록 방향을 반대로
+      st.va = lerp(st.va, -dir * 3.4, 1 - Math.pow(0.0005, dt)); st.a = (st.a + st.va * dt + TAU) % TAU;
       st.spawn -= dt; if (st.spawn <= 0) { spawnObs(); st.spawn = lerp(0.85, 0.42, ph) * rnd(0.8, 1.2); }
       for (const o of st.obs) {
         const prevZ = o.z; o.z += dt * st.speed * (0.35 + o.z * 1.6);
@@ -93,7 +94,7 @@ export function playMemRun() {
       F.update(1 / 60, 0); F.draw(g);
       // HUD
       g.textBaseline = 'middle'; g.textAlign = 'left';
-      for (let i = 0; i < 3; i++) { g.fillStyle = i < st.hearts ? '#ff5252' : 'rgba(255,255,255,.2)'; heart(g, 30 + i * 34, 34, 13); }
+      for (let i = 0; i < 5; i++) { g.fillStyle = i < st.hearts ? '#ff5252' : 'rgba(255,255,255,.2)'; heart(g, 30 + i * 34, 34, 13); }
       const bw = Math.min(260, W * 0.35); g.fillStyle = 'rgba(8,16,22,.7)'; rrect(g, 128, 22, bw, 22, 11); g.fill(); g.fillStyle = '#9fe7ff'; rrect(g, 128, 22, bw * clamp(st.t / DUR, 0, 1), 22, 11); g.fill();
       g.fillStyle = '#fff'; g.font = '700 13px "Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.fillText(st.t / DUR > 0.78 ? '리셋 고리! 틈으로 빠져나가요' : `코어 깊이 ${Math.round(st.t / DUR * 100)} %`, 128 + bw / 2, 33);
       g.textAlign = 'left'; g.fillStyle = '#d9f6ff'; g.font = '900 20px "Noto Sans KR",sans-serif'; g.fillText(`기억 조각 ${st.got}`, 140 + bw, 34);
@@ -102,15 +103,15 @@ export function playMemRun() {
 
     await S.panel(introHtml({ tag: '7장 · 액션', title: '기억 터널', mobile: S.mobile,
       story: '오드리의 코어 깊은 곳으로 내려간다. 리셋 신호가 밀려오기 전에, 흩어진 도담의 기억 조각을 하나라도 더 모아야 한다.',
-      rules: ['<b>하늘빛 조각</b>: 기억 조각. 닿으면 모아요', '<b>빨간 잡음 벽</b>: 닿으면 하트가 줄어요', '마지막에는 <b>리셋 고리</b>가 와요. 고리에 난 <b>틈</b>으로 빠져나가야 해요', '★★★: 하트를 지키고 조각 14개 이상'],
+      rules: ['<b>하늘빛 조각</b>: 기억 조각. 닿으면 모아요', '<b>빨간 잡음 벽</b>: 닿으면 하트가 줄어요', '마지막에는 <b>리셋 고리</b>가 와요. 고리에 난 <b>틈</b>으로 빠져나가야 해요', '하트는 5개! 끝까지 가면 ★★, 조각까지 7개 모으면 ★★★'],
       kb: '← → (A·D) 터널 벽을 따라 돌기', touch: '화면 왼쪽·오른쪽을 누르고 있으면 그쪽으로 돌기' }));
     for (;;) {
       reset(); await S.countdown(draw);
       window.__ARC = { win: () => { st.t = DUR; st.got = Math.max(st.got, 14); } };
       const res = await S.loop(update, draw);
-      const stars = res === 'over' ? 1 : st.hearts >= 2 && st.got >= 14 ? 3 : st.got >= 8 ? 2 : 1;
+      const stars = res === 'over' ? (st.got >= 5 ? 2 : 1) : st.got >= 7 ? 3 : 2; // 끝까지 가면 ★★ 이상, 조각 7개면 ★★★
       setGate(stars);
-      const again = await S.panel(resultHtml({ stars, title: res === 'over' ? '리셋 잡음에 밀려났어요' : '코어 깊은 곳에 닿았다!', lines: [`모은 기억 조각 <b>${st.got}</b>개 · 남은 하트 <b>${Math.max(0, st.hearts)}</b>`, '★★★: 하트 2개 이상 + 조각 14개 이상 · ★★: 조각 8개 이상'] }));
+      const again = await S.panel(resultHtml({ stars, title: res === 'over' ? '리셋 잡음에 밀려났어요' : '코어 깊은 곳에 닿았다!', lines: [`모은 기억 조각 <b>${st.got}</b>개 · 남은 하트 <b>${Math.max(0, st.hearts)}</b>`, '★★★: 끝까지 가고 조각 7개 이상 · ★★: 끝까지 가거나 조각 5개 이상'] }));
       if (again === 1) { S.close(); resolve({ stars, got: st.got, hearts: st.hearts }); return; }
     }
   });

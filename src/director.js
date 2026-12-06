@@ -102,7 +102,7 @@ export class Director {
 
   /* ----- 선택 ----- */
   async choice(id, q, options, o = {}) {
-    const r = await UI.choose(q, options.map(x => x.label), { timer: o.timer || 0, timeoutIndex: o.timeoutIndex ?? options.length - 1 });
+    const r = await UI.choose(q, options.map(x => x.label), { timer: 0 }); // 이야기 선택지는 제한 시간 없음 (천천히 읽고 고르기)
     const opt = options[r.index];
     this.state.path[id] = r.index;
     if (opt.flag) this.state.flags[opt.flag] = true;
