@@ -1060,6 +1060,12 @@ export function prepareQuestion(base, id, ctx) {
   const q = JSON.parse(JSON.stringify(base, (k, v) => typeof v === 'function' ? undefined : v));
   if (base.figure) q.figure = base.figure;
   GEN[id]?.(q, ctx);
+  // 다른 캐릭터 동선에 맞춘 상황 설명 (같은 문항, 다른 장면) — { ask, passage, hint, npc }
+  if (ctx && typeof ctx === 'object') {
+    for (const k of ['ask', 'passage', 'hint', 'npc']) if (ctx[k]) q[k] = ctx[k];
+    for (const [a, b] of ctx.swap || []) { q.ask = q.ask.replace(a, b); if (q.hint) q.hint = q.hint.replace(a, b); }
+    if (ctx.pre) q.ask = ctx.pre + ' ' + q.ask;
+  }
   if (q.type === 'mc' && !GEN[id]) mixOptions(q);
   if (q.type === 'mc2') q.parts.forEach(mixOptions);
   if ((q.type === 'classify' || q.type === 'ox') && q.items) q.items = shuffle(q.items);

@@ -22,7 +22,7 @@ export class Director {
     // 이전 장소와 이번에 안 나오는 인물은 먼저 메모리에서 내림
     if (this.E.map) { this.E.scene.remove(this.E.map.group); this.E.map.dispose?.(); this.E.map = null; }
     this.E.clearActors();
-    const keep = new Set(Object.entries(cast).filter(([, sp]) => !sp.robot).map(([id, sp]) => sp.model || id)); keep.add('audrey');
+    const keep = new Set(Object.entries(cast).filter(([, sp]) => !sp.robot).map(([id, sp]) => sp.model || id)); keep.add(this.mainId || 'audrey');
     await releaseCharacters(keep);
     const map = await builder();
     if (map.music !== undefined) playMusic(map.music); playAmbience(map.ambience || null); this.E.setMap(map); this.cast = {}; this.markers = [];

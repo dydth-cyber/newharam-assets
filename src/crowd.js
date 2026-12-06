@@ -5,8 +5,11 @@ import { THREE, ASSET_BASE, IS_MOBILE } from './engine.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-const VARIANTS = ['female_a', 'male_a', 'female_b', 'male_b', 'female_c', 'male_c', 'female_d', 'male_d', 'female_e', 'male_e', 'female_f', 'male_f'];
-let cache = null;
+// female_a는 손에 장난감 총 같은 물건을 들고 있어 쓰지 않음
+const VARIANTS = ['male_a', 'female_b', 'male_b', 'female_c', 'male_c', 'female_d', 'male_d', 'female_e', 'male_e', 'female_f', 'male_f'];
+// 학생처럼 보이는 캐릭터 (교실용)
+export const YOUTH = ['female_b', 'male_a', 'female_e', 'male_f', 'female_f'];
+const cache = new Map();
 
 // 한 캐릭터를 앉은 모양으로 굳히기
 function bake(gltf, clipName) {
@@ -37,18 +40,18 @@ function bake(gltf, clipName) {
   return { parts, h: box.max.y - box.min.y };
 }
 
-export function loadSeated() {
-  if (cache) return cache;
-  const list = IS_MOBILE ? VARIANTS.slice(0, 6) : VARIANTS;
+export function loadSeated(list) {
+  list ||= IS_MOBILE ? VARIANTS.slice(0, 6) : VARIANTS;
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-  cache = Promise.all(list.map(n => loader.loadAsync(`${ASSET_BASE}models/crowd/mini_${n}.glb`).then(g => bake(g, 'sit')).catch(e => { console.warn('청중 모델 실패', n, e?.message); return null; })))
-    .then(arr => arr.filter(Boolean));
-  return cache;
+  return Promise.all(list.map(n => {
+    if (!cache.has(n)) cache.set(n, loader.loadAsync(`${ASSET_BASE}models/crowd/mini_${n}.glb`).then(g => bake(g, 'sit')).catch(e => { console.warn('청중 모델 실패', n, e?.message); return null; }));
+    return cache.get(n);
+  })).then(arr => arr.filter(Boolean));
 }
 
 // seats: [[x, z], ...] — 앉을 자리. opts.seatY = 방석 높이, opts.height = 앉은 키, opts.face = 바라보는 방향(라디안)
-export async function addSeatedCrowd(group, seats, { seatY = 0.5, height = 1.25, face = Math.PI, sink = 0.03, fwd = 0.08 } = {}) {
-  const types = await loadSeated();
+export async function addSeatedCrowd(group, seats, { seatY = 0.5, height = 1.25, face = Math.PI, sink = 0.03, fwd = 0.08, variants = null } = {}) {
+  const types = await loadSeated(variants);
   if (!types.length || !seats.length) return null;
   const byType = types.map(() => []);
   seats.forEach((s, i) => byType[(i * 7 + (i >> 2)) % types.length].push(s));

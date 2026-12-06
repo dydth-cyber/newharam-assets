@@ -172,7 +172,7 @@ export class Character {
 
 const charCache = new Map();
 const BODY_TWEAK = { audrey: { bust: 0.72 } }; // 오드리: 가슴만 줄임 (어깨는 그대로)
-const MAIN_CHARS = new Set(['audrey', 'tony', 'olivia', 'riam', 'vernon']);
+const MAIN_CHARS = new Set(['audrey', 'tony', 'olivia', 'riam', 'vernon', 'seo_ji_an']);
 // 이번 장면에 안 나오는 인물은 그래픽 메모리에서 내림
 export async function releaseCharacters(keep) {
   for (const [id, pr] of [...charCache]) {
