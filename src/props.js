@@ -16,6 +16,13 @@ export function loadProps() {
   }));
   return loading;
 }
+// 필요할 때만 받는 큰 꾸러미 (예: 드론 게임의 야경 건물)
+const extra = {};
+export function loadPack(p) {
+  return extra[p] ||= new GLTFLoader().loadAsync(`${ASSET_BASE}models/props/${p}.glb`).then(g => {
+    for (const c of [...g.scene.children]) { c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); PROPS[c.name] = c; }
+  }).catch(() => {});
+}
 // 소품 하나 놓기: 바닥(y)에 맞추고, 크기(s) 또는 높이(hgt)로 맞춤
 export function prop(group, name, x, z, { ry = 0, s = 1, y = 0, hgt = 0, collide = null, cast = true, tint = null } = {}) {
   const t = PROPS[name]; if (!t) { console.warn('소품 없음', name); return null; }

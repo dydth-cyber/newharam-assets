@@ -17,4 +17,5 @@
 | 대피소 밥 나눔 탁자·식재료 상자·국 냄비·그릇·둥근 탁자 | KayKit Restaurant Bits | Kay Lousberg | github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0 |
 | 대피소 러그·쿠션 | KayKit Furniture Bits | Kay Lousberg | github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0 |
 | 물에 잠긴 차·쓰레기통·소화전 | KayKit City Builder Bits | Kay Lousberg | github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0 |
+| 드론 게임 야경 건물(건물 8종·고층 빌딩 3종, 창문에 불을 켜서 씀) | Kenney City Kit | Kenney | npm @netforge/asset-library-files |
 | 구조대 천막·발전기·구조 드론·구급차·경찰차·통나무 | Quaternius·Kenney (netforge 모음) | Quaternius, Kenney | npm @netforge/asset-library-files |

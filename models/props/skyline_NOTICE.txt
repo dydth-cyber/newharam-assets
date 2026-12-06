@@ -1,0 +1,2 @@
+skyline.glb: Kenney City Kit (building_a-h, skyscraper_a-c) by Kenney (www.kenney.nl), via npm @netforge/asset-library-files
+License: CC0 1.0 - http://creativecommons.org/publicdomain/zero/1.0/

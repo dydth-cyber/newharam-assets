@@ -3,6 +3,7 @@
 // 결과: 실제로 난 거리·시간으로 구간별 평균 속력 표
 import { THREE, IS_MOBILE } from './engine.js';
 import { stage, introHtml, resultHtml, fx, rrect, clamp, lerp, rnd, pick } from './arcade.js';
+import { PROPS, loadPack } from './props.js';
 import { sfx, esc } from './ui.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -36,7 +37,46 @@ function boxUV(w, h, d) {
     const sw = f < 2 ? d : w; uv.setXY(i, u * sw / 12, v * h / 12); }
   return g;
 }
+// 야경 건물: Kenney City Kit 모델(CC0)을 블록마다 나눠 세우고, 파란 창문 칸만 골라 불을 켬
+const SKY = { tall: ['skyscraper_a', 'skyscraper_b', 'skyscraper_c'], mid: ['building_a', 'building_b', 'building_d', 'building_f', 'building_g', 'building_h'], low: ['building_c', 'building_e'] };
+const LIT = [{ c: '#ffb04a', k: 1.0 }, { c: '#7cc8ff', k: 0.85 }, { c: '#ffcf7a', k: 0.35 }];
+function windowGlow(map, color) {
+  const img = map.image, w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, w, h), px = d.data, [cr, cg, cb] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+  for (let i = 0; i < px.length; i += 4) { const r = px[i], gg = px[i + 1], b = px[i + 2]; const win = b - r > 80 && b > 180; px[i] = win ? cr : 0; px[i + 1] = win ? cg : 0; px[i + 2] = win ? cb : 0; px[i + 3] = 255; }
+  g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = map.flipY; t.colorSpace = THREE.SRGBColorSpace; t.channel = map.channel || 0; return t;
+}
+function buildSkyline(scene, layout) {
+  const info = {}; for (const n of [...SKY.tall, ...SKY.mid, ...SKY.low]) { const t = PROPS[n]; if (!t) return null; t.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(t); const parts = []; t.traverse(m => { if (m.isMesh) parts.push({ geo: m.geometry, mat: m.material, mtx: m.matrixWorld.clone() }); }); info[n] = { box, size: box.getSize(V(0, 0, 0)), ctr: box.getCenter(V(0, 0, 0)), parts }; }
+  const mats = new Map(); const matOf = (base, v) => { const k = base.uuid + v; if (!mats.has(k)) { const m = base.clone(); m.emissiveMap = windowGlow(base.map, LIT[v].c); m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = LIT[v].k; m.roughness = 0.7; m.color = new THREE.Color(0x6c7792); mats.set(k, m); } return mats.get(k); };
+  const inst = new Map(), blds = [];
+  const place = (name, cx, cz, fw, fd, h, ry, v) => {
+    const I = info[name], swap = Math.abs(Math.sin(ry)) > 0.5; const sx = (swap ? fd : fw) / I.size.x, sz = (swap ? fw : fd) / I.size.z, sy = h / I.size.y;
+    const M = new THREE.Matrix4().makeTranslation(cx, -0.6, cz).multiply(new THREE.Matrix4().makeRotationY(ry)).multiply(new THREE.Matrix4().makeScale(sx, sy, sz)).multiply(new THREE.Matrix4().makeTranslation(-I.ctr.x, -I.box.min.y, -I.ctr.z));
+    I.parts.forEach((pt, k) => { const key = `${name}|${k}|${v}`; if (!inst.has(key)) inst.set(key, { pt, v, list: [] }); inst.get(key).list.push(M.clone().multiply(pt.mtx)); });
+    blds.push({ x0: cx - fw / 2, x1: cx + fw / 2, z0: cz - fd / 2, z1: cz + fd / 2, h: h - 0.6, cx, cz });
+  };
+  for (let i = 0; i < GRID.length - 1; i++) for (let j = 0; j < GRID.length - 1; j++) {
+    const x0 = GRID[i] + 7, x1 = GRID[i + 1] - 7, z0 = GRID[j] + 7, z1 = GRID[j + 1] - 7;
+    const alongX = Math.random() < 0.5, tall = layout.tallBlocks.has(`${i},${j}`);
+    const halves = alongX ? [[x0, x1, z0, (z0 + z1) / 2 - 0.8], [x0, x1, (z0 + z1) / 2 + 0.8, z1]] : [[x0, (x0 + x1) / 2 - 0.8, z0, z1], [(x0 + x1) / 2 + 0.8, x1, z0, z1]];
+    for (const [a, b, cc, dd] of halves) {
+      const len = alongX ? b - a : dd - cc, n = Math.max(1, Math.round(len / (tall ? 13 : 9))), gap = 1.2, tw = (len - gap * (n - 1)) / n;
+      for (let k = 0; k < n; k++) {
+        const s0 = (alongX ? a : cc) + k * (tw + gap), mid = s0 + tw / 2;
+        const cx = alongX ? mid : (a + b) / 2, cz = alongX ? (cc + dd) / 2 : mid, fw = alongX ? tw : b - a, fd = alongX ? dd - cc : tw;
+        const low = layout.low.some(([px, pz]) => Math.abs(px - cx) < fw / 2 + 0.5 && Math.abs(pz - cz) < fd / 2 + 0.5);
+        const kind = low ? 'low' : tall && k % 2 === 0 ? 'tall' : 'mid';
+        const h = low ? rnd(5.5, 7) : kind === 'tall' ? rnd(24, 38) : rnd(10, 17);
+        place(pick(SKY[kind]), cx, cz, fw, fd, h, pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]), Math.random() < 0.18 ? 2 : Math.random() < 0.5 ? 1 : 0);
+      }
+    }
+  }
+  for (const { pt, v, list } of inst.values()) { const m = new THREE.InstancedMesh(pt.geo, matOf(pt.mat, v), list.length); list.forEach((M, i) => m.setMatrixAt(i, M)); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); m.frustumCulled = false; scene.add(m); }
+  return blds;
+}
 function buildCity(scene, layout) {
+  try { const b = buildSkyline(scene, layout); if (b) return b; } catch (e) { console.warn('야경 건물 실패, 기본 건물 사용', e); }
   const { t, c } = facadeTex(); const em = emissiveFrom(c);
   const geos = [], blds = [];
   const roofG = [];
@@ -81,7 +121,7 @@ function makeDrone() {
     const led = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: z > 0 ? 0x00e676 : 0xff1744 })); led.position.set(x * 0.95, 0.0, z * 0.95); g.add(led);
   }
   const cam = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), dark); cam.position.set(0, -0.22, 0.6); g.add(cam);
-  const spot = new THREE.SpotLight(0xeaf6ff, 70, 40, 0.48, 0.5, 1.6); spot.position.set(0, -0.2, 0.5); const tgt = new THREE.Object3D(); tgt.position.set(0, -10, 9); g.add(tgt); spot.target = tgt; g.add(spot);
+  const spot = new THREE.SpotLight(0xeaf6ff, 26, 34, 0.42, 0.6, 1.6); spot.position.set(0, -0.2, 0.5); const tgt = new THREE.Object3D(); tgt.position.set(0, -10, 9); g.add(tgt); spot.target = tgt; g.add(spot);
   const cone = new THREE.Mesh(new THREE.ConeGeometry(4.5, 12, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false }));
   cone.position.set(0, -5.6, 4.0); cone.rotation.x = -0.72; g.add(cone);
   return { g, props };
@@ -137,6 +177,7 @@ export function playDrone(E) {
     const moon = new THREE.DirectionalLight(0x9db4d6, 1.05); moon.position.set(-60, 90, 40); scene.add(moon);
     const tall = new Set(['1,1', '4,1', '2,4', '5,4', '1,5', '3,2']);
     const LOW = [[-62, -56], [60, 60], [100, -60]];
+    await loadPack('skyline');
     const blds = buildCity(scene, { tallBlocks: tall, low: LOW });
     const waveFn = water(scene);
     // 기지 (구조대 바지선 + H 착륙장)
@@ -168,16 +209,18 @@ export function playDrone(E) {
 
     /* ---------- 상태 ---------- */
     const st = { pos: V(0, 2, 120), yaw: Math.PI, v: 0, tv: 0, vy: 0, drift: V(0, 0, 0), t: 0, mistakes: 0, crashes: 0, over: 0, overT: 0, timeouts: 0, calcWrong: 0, flying: false, legs: [], legD: 0, legT: 0, steer: 0, thr: null };
-    const resetDrone = (p, yaw) => { st.pos.copy(p); st.yaw = yaw; st.v = 0; st.tv = 0; st.drift.set(0, 0, 0); };
+    const resetDrone = (p, yaw) => { st.pos.copy(p); st.yaw = yaw; st.v = 0; st.tv = 0; st.drift.set(0, 0, 0); st.alt = ALT; };
     resetDrone(V(0, 2, 120), Math.PI);
     let mission = null; // { title, rings:[{p,mesh}], ri, zones:[], gusts:[], targets:[{p,obj,done}], limit, t }
     const T0 = performance.now();
 
     /* ---------- 입력 ---------- */
-    const ctl = { steerTouch: null, thrTouch: null };
-    S.onDown = (p, e) => { if (!st.flying) return; const right = p.x > S.W * 0.62; if (right) { ctl.thrTouch = e.pointerId; setThrFromY(p.y); } else { ctl.steerTouch = { id: e.pointerId, x0: p.x }; } };
+    const ctl = { steerTouch: null, thrTouch: null, upTouch: null, dnTouch: null };
+    S.onDown = (p, e) => { if (!st.flying) return; const AB = altBtns(); if (inBtn(p, AB.up)) { ctl.upTouch = e.pointerId; return; } if (inBtn(p, AB.dn)) { ctl.dnTouch = e.pointerId; return; } const right = p.x > S.W * 0.62; if (right) { ctl.thrTouch = e.pointerId; setThrFromY(p.y); } else { ctl.steerTouch = { id: e.pointerId, x0: p.x }; } };
     S.onMove = (t, e) => { if (ctl.thrTouch === e.pointerId) setThrFromY(t.y); else if (ctl.steerTouch && ctl.steerTouch.id === e.pointerId) st.steer = clamp((t.x - ctl.steerTouch.x0) / 70, -1, 1); };
-    S.onUp = (t, e) => { if (ctl.thrTouch === e.pointerId) ctl.thrTouch = null; if (ctl.steerTouch && ctl.steerTouch.id === e.pointerId) { ctl.steerTouch = null; st.steer = 0; } };
+    S.onUp = (t, e) => { if (ctl.upTouch === e.pointerId) ctl.upTouch = null; if (ctl.dnTouch === e.pointerId) ctl.dnTouch = null; if (ctl.thrTouch === e.pointerId) ctl.thrTouch = null; if (ctl.steerTouch && ctl.steerTouch.id === e.pointerId) { ctl.steerTouch = null; st.steer = 0; } };
+    const altBtns = () => { const b = thrBox(); const r = 30; return { up: { x: b.x - 52, y: b.y + r + 4, r }, dn: { x: b.x - 52, y: b.y + b.h - r - 4, r } }; };
+    const inBtn = (p, c) => Math.hypot(p.x - c.x, p.y - c.y) < c.r + 10;
     const thrBox = () => { const h = Math.min(S.H * 0.5, 260); return { x: S.W - 78, y: S.H - h - 40, w: 54, h }; };
     const setThrFromY = y => { const b = thrBox(); st.tv = clamp((b.y + b.h - y) / b.h, 0, 1) * MAXV; };
 
@@ -246,7 +289,7 @@ export function playDrone(E) {
       const [a, b] = [ROUTES[routeKey][2], ROUTES[routeKey][3]];
       zones.push(makeZone(a[0] - (a[0] === b[0] ? 6 : 0), a[1] - (a[1] === b[1] ? 6 : 0), b[0] + (a[0] === b[0] ? 6 : 0), b[1] + (a[1] === b[1] ? 6 : 0), 6));
       const tg = makeTarget(-62, -56, '구조 요청 · 중학생의 동생', 0x1e88e5);
-      mission = { title: `2단계 · ${routeKey} 길로 구조 출동`, rings, ri: 0, zones, gusts: [], targets: [tg], limit: 80, t: 0, leg: '1차 구조' };
+      mission = { title: `2단계 · ${routeKey} 길로 구조 출동`, rings, ri: 0, zones, gusts: [], targets: [tg], limit: 90, t: 0, leg: '1차 구조' };
       resetDrone(V(0, 2, 118), Math.PI);
     }
     function setupFlight3() {
@@ -256,7 +299,7 @@ export function playDrone(E) {
       const t1 = makeTarget(60, 60, '구조 요청 · 강아지와 아이', 0x43a047), t2 = makeTarget(100, -60, '구조 요청 · 휠체어 주민', 0x8e24aa);
       // 안내 링 (선택: 지나가면 길 안내)
       const rings = makeRings([[-40, -40], [-40, 0], [0, 0], [40, 0], [40, 40], [60, 40]]);
-      mission = { title: '3단계 · 두 곳을 모두 구조', rings, ri: 0, zones, gusts, targets: [t1, t2], limit: 150, t: 0, leg: '2차 구조', free: true };
+      mission = { title: '3단계 · 두 곳을 모두 구조', rings, ri: 0, zones, gusts, targets: [t1, t2], limit: 160, t: 0, leg: '2차 구조', free: true };
       resetDrone(V(-80, ALT, -40), Math.PI / 2);
     }
 
@@ -275,8 +318,13 @@ export function playDrone(E) {
       fwd.set(Math.sin(st.yaw), 0, Math.cos(st.yaw));
       // 목표 고도: 다음 링 높이 / 구조 지점 위 / 기본
       const near = M.targets.find(t => !t.done && Math.hypot(t.p.x - st.pos.x, t.p.z - st.pos.z) < 9);
-      const ty = near ? near.roof + 3.2 : ALT;
-      st.pos.y = lerp(st.pos.y, ty, 1 - Math.pow(0.15, dt));
+      const aUp = S.down('q') || ctl.upTouch != null, aDn = S.down('e') || ctl.dnTouch != null;
+      if (aUp) st.alt = Math.min(44, st.alt + 8 * dt); if (aDn) st.alt = Math.max(3, st.alt - 8 * dt);
+      if (near && !aUp && !aDn) st.alt = lerp(st.alt, near.roof + 3.2, 1 - Math.pow(0.3, dt)); // 구조 지점 위에서는 저절로 내려가 줌
+      st.pos.y = lerp(st.pos.y, st.alt, 1 - Math.pow(0.08, dt));
+      // 앞에 더 높은 건물이 있으면 알려 줌
+      const ax = st.pos.x + fwd.x * 9, az = st.pos.z + fwd.z * 9;
+      st.tallAhead = st.v > 1 && blds.some(b => ax > b.x0 - 1 && ax < b.x1 + 1 && az > b.z0 - 1 && az < b.z1 + 1 && b.h + 1.2 > st.pos.y);
       // 돌풍
       let gust = null; for (const g of M.gusts) if (st.pos.x > g.x0 && st.pos.x < g.x1 && st.pos.z > g.z0 && st.pos.z < g.z1) gust = g;
       if (gust) { st.drift.lerp(gust.dir.clone().multiplyScalar(3.2), 1 - Math.pow(0.3, dt)); if (!st.inGust) { st.inGust = true; sfx('whoosh'); } } else { st.drift.multiplyScalar(Math.pow(0.2, dt)); st.inGust = false; }
@@ -300,7 +348,7 @@ export function playDrone(E) {
       if (zone && st.v > zone.limit + 0.4) { st.overT += dt; if (st.overT > 1.0) { st.over++; st.mistakes++; st.overT = -1.2; sfx('warn'); S.shake = 6; F.text(S.W / 2, S.H * 0.36, `과속! 이 구역은 ${zone.limit} m/s 이하`, '#ff8a80', 24); st.v = zone.limit; st.tv = Math.min(st.tv, zone.limit); } }
       else st.overT = Math.max(0, st.overT - dt);
       // 링
-      if (M.ri < M.rings.length) { const R0 = M.rings[M.ri]; if (st.pos.distanceTo(R0.p) < 5.2 || (M.free && Math.hypot(R0.p.x - st.pos.x, R0.p.z - st.pos.z) < 6)) { R0.m.material.color.setHex(0x69f0ae); R0.m.material.opacity = 0.25; M.ri++; sfx('tick'); } }
+      if (M.ri < M.rings.length) { const R0 = M.rings[M.ri]; if ((Math.hypot(R0.p.x - st.pos.x, R0.p.z - st.pos.z) < 5.2 && Math.abs(R0.p.y - st.pos.y) < 9) || (M.free && Math.hypot(R0.p.x - st.pos.x, R0.p.z - st.pos.z) < 6)) { R0.m.material.color.setHex(0x69f0ae); R0.m.material.opacity = 0.25; M.ri++; sfx('tick'); } }
       M.rings.forEach((r, i) => { r.m.visible = i >= M.ri - 1; if (i === M.ri) { r.m.material.opacity = 0.65 + Math.sin(st.t * 6) * 0.3; r.m.scale.setScalar(1 + Math.sin(st.t * 4) * 0.05); } });
       // 구조
       for (const tg of M.targets) {
@@ -338,8 +386,8 @@ export function playDrone(E) {
       for (let i = 0; i < RN; i++) { const o = i * 6, dy = rv[i] * dt; a[o + 1] -= dy; a[o + 4] -= dy; if (a[o + 4] < st.pos.y - 14) { const x = st.pos.x + rnd(-40, 40), z = st.pos.z + rnd(-40, 40), y = st.pos.y + rnd(14, 26); a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = x + 0.15; a[o + 4] = y - 1.2; a[o + 5] = z + 0.1; } }
       rg.attributes.position.needsUpdate = true;
       // 번개
-      if (t > nextBolt) { nextBolt = t + rnd(6, 12); flash.intensity = 4.5e4; setTimeout(() => sfx('thunder'), rnd(300, 1200)); }
-      flash.intensity *= Math.pow(0.01, dt); hemi.intensity = 1.15 + flash.intensity / 4.5e4 * 1.4;
+      if (t > nextBolt && !window.__NOBOLT) { nextBolt = t + rnd(6, 12); flash.intensity = 1.6e4; setTimeout(() => sfx('thunder'), rnd(300, 1200)); }
+      flash.intensity *= Math.pow(0.0004, Math.min(dt, 0.05)); hemi.intensity = 1.15 + flash.intensity / 1.6e4 * 1.0;
       waveFn(t);
       // 돌풍 줄무늬
       if (mission) for (const g of mission.gusts) for (const s of g.streaks) { s.position.addScaledVector(g.dir, dt * 14); if (s.position.x > g.x1 || s.position.x < g.x0 || s.position.z > g.z1 || s.position.z < g.z0) { s.position.x = g.dir.x > 0.5 ? g.x0 : g.dir.x < -0.5 ? g.x1 : rnd(g.x0, g.x1); s.position.z = g.dir.z > 0.5 ? g.z0 : g.dir.z < -0.5 ? g.z1 : rnd(g.z0, g.z1); } }
@@ -393,8 +441,15 @@ export function playDrone(E) {
       // 이번 구간 기록
       g.textAlign = 'left'; g.fillStyle = 'rgba(8,16,22,.7)'; rrect(g, 12, mm + 26, 150, 52, 10); g.fill(); g.fillStyle = '#cfd8dc'; g.font = '600 12px "Noto Sans KR",sans-serif';
       g.fillText(`이번 구간 ${Math.round(st.legD)} m`, 22, mm + 46); g.fillText(`걸린 시간 ${st.legT.toFixed(0)} 초`, 22, mm + 66);
+      // 높이 표시 + 높은 건물 경고 + 처음 몇 초 조작 안내
+      { const gx = S.mobile ? W - 78 - 52 - 34 : W - 64, gy = S.mobile ? 70 : H * 0.3, gh = S.mobile ? 0 : 150;
+        if (!S.mobile) { g.fillStyle = 'rgba(8,16,22,.7)'; rrect(g, gx - 14, gy - 26, 52, gh + 52, 10); g.fill(); g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(gx + 9, gy, 4, gh); const ky = gy + gh - clamp(st.pos.y / 44, 0, 1) * gh; g.fillStyle = '#4fc3f7'; g.beginPath(); g.arc(gx + 11, ky, 7, 0, 7); g.fill(); }
+        g.textAlign = 'center'; g.fillStyle = '#cfd8dc'; g.font = '700 12px "Noto Sans KR",sans-serif'; g.fillText('높이', gx + 11, gy - 10); g.font = '800 14px "Noto Sans KR",sans-serif'; g.fillStyle = '#fff'; g.fillText(`${Math.round(st.pos.y)} m`, gx + 11, S.mobile ? gy + 8 : gy + gh + 18); }
+      if (st.tallAhead) { const msg = S.mobile ? '앞에 높은 건물! ▲ 버튼을 눌러 올라가요' : '앞에 높은 건물! Q 를 눌러 올라가요'; g.font = '800 17px "Noto Sans KR",sans-serif'; const tw = g.measureText(msg).width + 36; g.fillStyle = `rgba(183,28,28,${0.75 + Math.sin(st.t * 10) * 0.15})`; rrect(g, W / 2 - tw / 2, H * 0.24 - 22, tw, 38, 10); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(msg, W / 2, H * 0.24 + 3); }
+      else if (mission && mission.t < 9) { const msg = S.mobile ? '왼쪽 끌기: 방향 · 오른쪽 막대: 속력 · ▲▼: 높이' : '↑↓ 속력 · ←→ 방향 · Q 위로 · E 아래로 · 스페이스 브레이크'; g.font = '700 14px "Noto Sans KR",sans-serif'; const tw = g.measureText(msg).width + 30; g.fillStyle = 'rgba(8,16,22,.72)'; rrect(g, W / 2 - tw / 2, H * 0.24 - 18, tw, 32, 10); g.fill(); g.fillStyle = '#e1f5fe'; g.textAlign = 'center'; g.fillText(msg, W / 2, H * 0.24 + 3); }
       // 모바일 조작
       if (S.mobile) {
+        const AB = altBtns(); for (const [c, t, on] of [[AB.up, '▲', ctl.upTouch != null], [AB.dn, '▼', ctl.dnTouch != null]]) { g.fillStyle = on ? 'rgba(79,195,247,.7)' : 'rgba(8,16,22,.6)'; g.beginPath(); g.arc(c.x, c.y, c.r, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#fff'; g.font = '800 20px sans-serif'; g.textAlign = 'center'; g.fillText(t, c.x, c.y + 7); }
         const b = thrBox(); g.fillStyle = 'rgba(8,16,22,.6)'; rrect(g, b.x, b.y, b.w, b.h, 14); g.fill(); const fy = b.y + b.h - st.tv / MAXV * b.h; g.fillStyle = 'rgba(79,195,247,.5)'; rrect(g, b.x, fy, b.w, b.y + b.h - fy, 14); g.fill();
         g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 12px "Noto Sans KR",sans-serif'; g.fillText('속력', b.x + b.w / 2, b.y - 8);
         g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(90, H - 90, 54, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(90 + (ctl.steerTouch ? st.steer * 40 : 0), H - 90, 22, 0, 7); g.fill(); g.font = '600 12px "Noto Sans KR",sans-serif'; g.fillText('방향', 90, H - 150);
@@ -408,7 +463,7 @@ export function playDrone(E) {
     const intro = introHtml({ tag: '주요 퀘스트 · 과학 물체의 운동', title: '구조 드론', mobile: S.mobile,
       story: '전기가 끊긴 옛 주거구역이 물에 잠겼어요. 지붕 위에서 손전등을 흔드는 사람들이 있어요. 구조대 드론을 조종해 주민들을 구해 주세요.',
       rules: ['<b>1단계</b> 정찰 기록으로 길마다 <b>속력 = 이동 거리 ÷ 걸린 시간</b>을 구하고, 가장 빠른 길을 골라요.', '<b>2단계</b> 고른 길의 고리를 따라 날아요. 빨간 <b>전선 구역</b>에서는 속력을 제한 속력 아래로!', '<b>3단계</b> 두 곳을 모두 구조해요. 파란 돌풍 구역은 옆으로 밀려요.', '구조할 때는 지붕 위에서 속력을 <b>2 m/s 아래</b>로 줄이고 잠깐 머물러요.'],
-      kb: '↑↓(W·S) 속력 올리기·줄이기, ←→(A·D) 방향, 스페이스 브레이크', touch: '왼쪽을 끌어 방향, 오른쪽 막대를 올리고 내려 속력' });
+      kb: '↑↓(W·S) 속력, ←→(A·D) 방향, <b>Q 위로 · E 아래로</b>, 스페이스 브레이크', touch: '왼쪽을 끌어 방향, 오른쪽 막대로 속력, <b>▲▼ 버튼으로 높이</b>' });
     await S.panel(intro);
     try { ac?.resume(); } catch {}
     const rec = await stage1();
