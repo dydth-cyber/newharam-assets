@@ -2,7 +2,7 @@
 import { THREE, QUALITY } from './engine.js';
 import { loadProps, prop } from './props.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { stall, bakeryStall, bookStall, vitrine, cubeStack, stringLights, planter } from './deco.js';
+import { stall, bakeryStall, bookStall, vitrine, cubeStack, stringLights, planter, rainFx, lightningFx, floodWater, sandbags, beacon } from './deco.js';
 import { skyDome, roadMaterials, pavingMaterial, streetDetails, car, nexusTruck, skylineRing, barricade } from './street.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -426,16 +426,16 @@ export async function buildOldTown(opts = {}) {
   const PV = pavingMaterial(); const walkN = M(0xffffff, { map: PV.map, bumpMap: PV.bump, bumpScale: 1.5, roughness: 0.88 }); walkN.map.repeat.set(RL / 4, 1); walkN.bumpMap.repeat.copy(walkN.map.repeat);
   const walkS = walkN.clone(); walkS.map = PV.map.clone(); walkS.map.repeat.set(RL / 4, -1); walkS.bumpMap = PV.bump.clone(); walkS.bumpMap.repeat.set(RL / 4, -1); walkS.map.needsUpdate = walkS.bumpMap.needsUpdate = true;
   const curb = M(0xc2bdb4, { roughness: 0.7 }), steel = M(0x5a6a75, { roughness: 0.4, metalness: 0.6 }), wood = M(0xffffff, { map: TEX.wood() });
-  const dusk = opts.mode === 'dusk';
-  const L = dusk ? B.light(0xb7a6c8, 0x4a3a30, 0.75, 0xffa060, 1.35, V(-30, 9, 14), V(0, 0, 0), 30) : B.light(0xf3dcc0, 0x7a5e44, 1.0, 0xffe2b8, 2.1, V(-6, 28, 10), V(0, 0, 0), 30);
+  const dusk = opts.mode === 'dusk', flood = opts.mode === 'flood';
+  const L = flood ? B.light(0x61748a, 0x151b22, 0.8, 0x9fb4cc, 0.3, V(-30, 30, 14), V(0, 0, 0), 30) : dusk ? B.light(0xb7a6c8, 0x4a3a30, 0.75, 0xffa060, 1.35, V(-30, 9, 14), V(0, 0, 0), 30) : B.light(0xf3dcc0, 0x7a5e44, 1.0, 0xffe2b8, 2.1, V(-6, 28, 10), V(0, 0, 0), 30);
   // 길·인도
   B.plane(RL, 8, asphalt, 0, 0, 0, 0, -Math.PI / 2);
   for (const s of [-1, 1]) { B.box(RL, 0.15, 0.25, curb, 0, 0, s * 4.05, { cast: false }); B.box(RL, 0.12, 3.4, s > 0 ? walkN : walkS, 0, 0, s * 5.85, { cast: false }); }
   // 길 끝: 공사 통제 (그 너머로도 거리가 이어져 보이게)
   for (const ex of [-38.8, 38.8]) { barricade(B, ex, 0, { ry: Math.PI / 2, width: 8.4, label: ex < 0 ? '공사 중 · 통행 금지' : '도로 통제 · 우회하세요' }); for (const s of [-1, 1]) barricade(B, ex, s * 5.85, { ry: Math.PI / 2, width: 3.4, label: '보행 통제' }); }
-  B.group.add(skylineRing(dusk ? 'evening' : 'heat', { radius: 110 }));
+  B.group.add(skylineRing(flood ? 'night' : dusk ? 'evening' : 'heat', { radius: 110 }));
   streetDetails(B.group, { manholes: [[-22, 1.6], [-6, -1.8], [19, 2.0], [30, -1.5]], drains: [[-34, 3.6], [-14, -3.6], [6, 3.6], [24, -3.6], [36, 3.6]], crosswalks: [{ x: 14, z0: -3.8, z1: 3.8, w: 3 }] });
-  const sky = skyDome(dusk ? 'evening' : 'heat', { sunDir: dusk ? V(-0.85, 0.1, 0.4) : V(-0.3, 0.6, 0.5) }); B.group.add(sky); B.updaters.push(sky.userData.update);
+  const sky = skyDome(flood ? 'night' : dusk ? 'evening' : 'heat', { sunDir: dusk ? V(-0.85, 0.1, 0.4) : V(-0.3, 0.6, 0.5) }); B.group.add(sky); B.updaters.push(sky.userData.update);
   // 건물 (양쪽)
   const blds = ['building_A', 'building_B', 'building_E', 'building_F', 'building_C', 'building_D', 'building_G', 'building_H'];
   const slots = [];
@@ -476,8 +476,10 @@ export async function buildOldTown(opts = {}) {
   for (const [x, s, t, c] of [[-27, 1, '편의점', '#4fc3f7'], [-0, -1, '세탁소', '#ffb74d'], [18, -1, '분식', '#ef5350'], [27, 1, '약국', '#81c784']]) { const m = B.sign([t], 1.4, 0.4, x, 3.0, s * 7.62, s > 0 ? Math.PI : 0, { w: 384, h: 110, size: 60, bg: '#111', fg: c }); neon.push(m); }
   const fans = [];
   // 하늘·빛 모드
-  B.bgColor = new THREE.Color(dusk ? 0xd89a74 : 0xd9c7a8);
+  B.bgColor = new THREE.Color(flood ? 0x10161c : dusk ? 0xd89a74 : 0xd9c7a8);
   if (dusk) dressDusk(B, poles);
+  let storm = null;
+  if (flood) { neon.forEach(n => n.material.color.set(0x222222)); storm = dressFlood(B, poles, L); }
   const blackout = () => { neon.forEach(n => n.material.color.set(0x333333)); L.hemi.intensity = 0.85; };
   Object.assign(B.points, {
     spawn: V(-27.5, 0, 2.2), truck: V(-29.5, 0, 1.2), tony: V(-9, 0, 5.6), tonyFan: V(-10.4, 0.82, 6.6),
@@ -487,7 +489,61 @@ export async function buildOldTown(opts = {}) {
   });
   const nightfall = dusk ? (k => { L.hemi.intensity = 0.75 - 0.4 * k; L.sun.intensity = 1.35 - 1.0 * k; L.sun.color.setHex(0xffa060).lerp(new THREE.Color(0x8fa4d8), k); }) : null;
   if (dusk) Object.assign(B.points, { painter: V(-2, 0, 5.6), bookseller: V(17.6, 0, 6.0), reporter: V(-8, 0, -5.4), kid: V(6.4, 0, 5.4), customer: V(-11.6, 0, 5.4), baker: V(-22.8, 0, 6.0), toyshop: V(33, 0, 5.5), model: V(10, 0, -5.6), refugee: V(2, 0, -5.4), museum: V(-14.5, 0, -5.6), guide: V(24, 0, -5.4), album: V(21.2, 0, -5.8), shopDoor: V(-9, 0, 6.6) });
+  if (flood) return B.finish({ ambience: 'storm', music: 'flood', bounds: [-38, 38, -7.2, 7.2], background: B.bgColor, fog: new THREE.Fog(0x141b22, 16, 75), storm, portraitBg: new THREE.Color(0x1e2a34), envIntensity: 0.2, exposure: 1.05 });
   return B.finish({ ambience: dusk ? 'citynight' : null, music: dusk ? 'memory' : 'day', bounds: [-38, 38, -7.2, 7.2], background: B.bgColor, fog: new THREE.Fog(dusk ? 0xc98a6c : 0xd9c7a8, dusk ? 35 : 45, dusk ? 160 : 175), blackout, nightfall, portraitBg: new THREE.Color(0x4a3a2c), envIntensity: dusk ? 0.3 : 0.4, exposure: dusk ? 0.9 : 0.8 });
+}
+
+/* ----- 옛 주거구역 · 폭풍 침수 밤 (6장): 물에 잠긴 길, 비, 번개, 모래주머니, 멈춘 이송차, 구조대 천막 ----- */
+function dressFlood(B, poles, L) {
+  floodWater(B, { w: 84, d: 15.2, y: 0.42, walls: [-7.62, 7.62] });
+  rainFx(B, { x0: -40, x1: 40, z0: -9, z1: 9, top: 20, n: 3200, opacity: 0.34 });
+  const storm = lightningFx(B, L, { base: 0.8, pos: V(10, 42, -40) });
+  // 비상등 몇 개만: 손전등·촛불 창문
+  const cand = new THREE.MeshBasicMaterial({ color: 0xffc46b });
+  for (const [x, s, y] of [[-27, 1, 4.6], [-9, 1, 5.2], [3, -1, 4.8], [15, 1, 6.2], [21, -1, 4.4], [33, -1, 6.0]]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), cand); w.position.set(x, y, s * 7.66); w.rotation.y = s > 0 ? Math.PI : 0; B.group.add(w); }
+  const warm = new THREE.PointLight(0xffb070, 8, 9, 2); warm.position.set(-9, 2.6, 5.4); B.group.add(warm);
+  // 멈춘 이송차 (기존 수거 차량 자리) + 경광등
+  beacon(B, -31.5, 3.25, -1.0, 0xff6d00, 1.2); beacon(B, -31.5, 3.25, -2.6, 0xff6d00, 1.2);
+  B.sign([{ t: '넥서스 이송 3호', size: 40, color: '#ffccbc' }, { t: '운행 중지', size: 34, weight: 500 }], 1.6, 0.5, -31.5, 2.6, 0.02, Math.PI / 2, { w: 512, h: 160, bg: '#3e2723' });
+  // 모래주머니 벽 (가게 앞)
+  for (const [x, z, ry, len] of [[-24.5, 7.2, 0, 3.6], [-20, 7.2, 0, 2.4], [12.6, 7.2, 0, 3.0], [15.6, 7.2, 0, 2.4], [-2, -7.2, 0, 3.0], [21, -7.2, 0, 2.4]]) sandbags(B, x, z, ry, { len, rows: 3 });
+  for (let i = 0; i < 5; i++) sandbags(B, 13.4 + i * 0.7, 5.2 + (i % 2) * 0.4, 0.3 * i, { len: 0.7, rows: 1 });
+  // 끊어진 전선과 불꽃 (전력망 붕괴)
+  const wire = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0.6, 8, -4.5), V(1.6, 5.5, -3.6), V(2.6, 2.2, -2.8), V(3.0, 0.5, -2.6)]), new THREE.LineBasicMaterial({ color: 0x111111 })); B.group.add(wire);
+  const spark = new THREE.PointLight(0x9fd8ff, 0, 7, 2); spark.position.set(3.0, 0.9, -2.6); B.group.add(spark);
+  const sparkM = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xcfefff })); sparkM.position.copy(spark.position); B.group.add(sparkM);
+  B.updaters.push((dt, t) => { const on = Math.random() < 0.18; spark.intensity = on ? 12 * Math.random() : spark.intensity * 0.6; sparkM.visible = spark.intensity > 2; });
+  B.sign([{ t: '⚡ 감전 위험', size: 50, color: '#212121' }, { t: '가까이 가지 마세요', size: 30, weight: 500, color: '#212121' }], 1.0, 0.55, 4.2, 1.2, -4.0, -0.4, { w: 384, h: 210, bg: '#ffd54f' });
+  // 둥둥 떠 있는 것들
+  const floats = [];
+  for (const [x, z, k] of [[-16, 1.4, 'Box_B'], [-3, 2.6, 'barrel'], [7.5, -1.2, 'Box_B'], [19.5, 2.8, 'log'], [29, 1.2, 'barrel'], [-8, -2.4, 'log']]) { const o = B.prop(k, x, z, { hgt: 0.42, y: 0.32, ry: Math.random() * 6 }); if (o) floats.push([o, Math.random() * 6]); }
+  B.updaters.push((dt, t) => floats.forEach(([o, ph]) => { o.position.y = 0.3 + Math.sin(t * 1.4 + ph) * 0.06; o.rotation.z = Math.sin(t * 0.9 + ph) * 0.12; o.position.x += dt * 0.12; if (o.position.x > 36) o.position.x = -36; }));
+  // 구조대 임시 본부 천막 + 발전기 + 구조 드론
+  B.prop('tent', -12.4, -6.3, { s: 2.6, ry: 0 });
+  B.prop('generator', -14.6, -6.6, { hgt: 0.8, collide: true });
+  B.box(1.2, 0.7, 0.8, M(0x37474f, { roughness: 0.6 }), -12, 0.12, -5.0, { collide: true });
+  B.prop('robot_flyer', -12, -5.0, { hgt: 0.42, y: 0.82, ry: Math.PI / 2 });
+  beacon(B, -10.8, 2.2, -6.9, 0x29b6f6, 0.8);
+  B.sign([{ t: '구조대 임시 본부', size: 46, color: '#ffffff' }, { t: '드론 출동 대기', size: 30, weight: 500 }], 2.0, 0.55, -12.4, 2.7, -7.5, 0, { w: 640, h: 180, bg: '#c62828' });
+  const ftl = new THREE.PointLight(0xe3f2fd, 10, 10, 2); ftl.position.set(-12.4, 2.4, -5.4); B.group.add(ftl);
+  // 구급차·경찰차 (물에 잠김)
+  B.prop('ambulance', 27.5, -2.4, { hgt: 1.9, ry: Math.PI / 2, collide: true }); beacon(B, 27.5, 2.05, -2.4, 0xff1744, 2.2);
+  B.prop('police_car', 22.6, 2.6, { hgt: 1.3, ry: -Math.PI / 2 + 0.2, collide: true }); beacon(B, 22.6, 1.45, 2.6, 0x2979ff, 2.6);
+  // 물에 잠겨 멈춘 차들 (KayKit City Builder Bits, CC0) + 비상등
+  for (const [n, x, z, ry] of [['car_taxi', -17, -3.9, -0.15], ['car_sedan', 8.8, -3.5, 0.35], ['car_hatchback', 31, 3.7, 2.8]]) { B.prop(n, x, z, { s: 1.05, y: -0.12, ry, collide: true }); if (n === 'car_taxi') beacon(B, x, 1.0, z, 0xffab00, 0.6); }
+  B.prop('dumpster', 1.4, 6.3, { hgt: 1.2, ry: 0.15, collide: true });
+  for (const [n, x, z] of [['trash_A', -13.2, 6.1], ['trash_B', 3.0, 6.5], ['firehydrant', -4.4, 6.4]]) B.prop(n, x, z, { hgt: n === 'firehydrant' ? 0.75 : 0.6, ry: Math.random() * 3 });
+  // 교통 통제 표지
+  for (const z of [-1.2, 1.2]) B.cyl(0.04, 0.16, 0.7, M(0xff6d00), 18, 0.12, z, 10);
+  B.sign([{ t: '침수 · 차량 통제', size: 44, color: '#fff' }], 1.6, 0.45, 18, 1.4, -0.0, Math.PI / 2, { w: 512, h: 140, bg: '#e65100' });
+  // 대피소 안내
+  B.sign([{ t: '임시 대피소 →', size: 50, color: '#fff' }, { t: '하람 초등학교 돔 체육관', size: 30, weight: 500 }], 2.4, 0.7, 36, 2.4, -6.9, -Math.PI / 2 + 0.6, { w: 768, h: 220, bg: '#1565c0' });
+  Object.assign(B.points, {
+    spawn: V(-29.4, 0, 2.6), bitty: V(-28.2, 0, 3.6), tony: V(-25, 0, 5.2), drone: V(-12, 0, -3.8),
+    rumor: V(-20, 0, 6.0), cardnews: V(-6, 0, -5.8), teen: V(6.4, 0, 5.8), volunteer: V(12, 0, 5.8),
+    driver: V(25.4, 0, -5.4), traffic: V(18, 0, 2.4), exit: V(35, 0, -4.6), wire: V(3, 0, -2.6),
+  });
+  return storm;
 }
 
 /* ----- 옛 주거구역 · 해질녘 (4장): 가로등, 골목 시, 노점(빵·헌책), 진열장, 역사관 ----- */

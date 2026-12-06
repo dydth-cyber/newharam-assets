@@ -48,13 +48,14 @@ function tent(B, x, z, ry, { w = 3.2, d = 2.4, color = 0x1e88e5, label = '', sub
 }
 
 /* ================= 타워 광장 (아침) ================= */
-export async function buildPlaza({ mode = 'day' } = {}) {
+export async function buildPlaza({ mode = 'day', truck = false } = {}) {
   await loadProps();
   const B = new Builder();
   const storm = mode === 'storm';
   const L = storm ? B.light(0x6a7e94, 0x1a222a, 0.85, 0xa8bcd4, 0.5, V(-18, 30, 14), V(0, 0, 0), 34) : B.light(0xdfe9f5, 0x6d7a86, 1.0, 0xfff2dc, 2.0, V(-18, 30, 14), V(0, 0, 0), 34);
   const sky = skyDome(storm ? 'night' : 'day', { sunDir: V(-0.5, 0.42, 0.55) }); B.group.add(sky); B.updaters.push(sky.userData.update);
   B.group.add(skylineRing(storm ? 'night' : 'day', { radius: 120, height: 60 }));
+  if (storm && truck) nexusTruck(B, -9, 13.2, { ry: Math.PI / 2, label: '넥서스 이송 3호' });
   if (storm) {
     // 비줄기 (한 번에 그리는 선분 묶음) + 번개 번쩍임
     const N = 2600, pos = new Float32Array(N * 6), spd = new Float32Array(N);

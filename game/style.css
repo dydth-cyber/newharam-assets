@@ -323,3 +323,19 @@ body:has(.tdash) #menuBtn,body:has(.title) #menuBtn,body:has(.select) #menuBtn{v
 @media(max-width:560px){.pst{grid-template-columns:1fr}.pctl button{min-width:40px}}
 #ctxLost{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0b1118;color:#e8f0f8}#ctxLost>div{max-width:420px;text-align:center;padding:24px}#ctxLost b{font-size:22px}#ctxLost p{line-height:1.6;opacity:.85}#ctxLost button{font:inherit;font-size:17px;padding:12px 26px;border-radius:10px;border:0;background:#6fd3ff;color:#06131d;font-weight:800;cursor:pointer}
 .credit{font-size:12px;opacity:.6;margin:10px 0 0}
+
+.mgd .dglc{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mgd .arcv{background:transparent}
+.mgcard.wide{max-width:860px;width:100%}
+.drec{display:grid;grid-template-columns:minmax(180px,250px) 1fr;gap:16px;align-items:start;text-align:left}
+.drec .dmap{width:100%;border-radius:10px;display:block}
+.dtab{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}
+.dtab th,.dtab td{border-bottom:1px solid rgba(255,255,255,.12);padding:7px 8px;text-align:center}
+.dtab th{color:#90a4ae;font-weight:600;font-size:13px}
+.dtab input{width:64px;font-size:18px;padding:5px 6px;border-radius:8px;border:2px solid #4fc3f7;background:#0e1a22;color:#fff;text-align:center}
+.dpick{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:10px;font-weight:700}
+.dpick .btn{min-width:56px;font-size:18px}
+.dhint{background:rgba(255,213,79,.12);border-left:4px solid #ffd54f;padding:8px 10px;border-radius:6px;font-size:14px}
+.dhint.bad{background:rgba(255,82,82,.12);border-color:#ff5252}
+@media (max-width:640px){.drec{grid-template-columns:1fr}.drec .dmap{max-height:150px;width:auto;margin:auto}}
+@media (max-height:460px){.mgcard.wide{padding:10px 14px}.mgcard.wide h1{font-size:20px;margin:2px 0 6px}.mgcard.wide p{font-size:13px;margin:4px 0}.drec{grid-template-columns:160px 1fr;gap:10px}.dtab td,.dtab th{padding:3px 6px}.dtab input{font-size:16px;padding:2px 4px}.dpick{margin-top:4px}}

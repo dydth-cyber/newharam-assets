@@ -162,6 +162,18 @@ Object.assign(QUESTIONS, {
   c5q12: { unit: '사회 6-2 2-(1) 시장경제의 특징', type: 'classify', npc: '노동 상담소 직원', ask: '노동자의 권리와 알맞은 상황을 짝지어 주세요.', cats: ['단결권', '단체교섭권', '단체행동권'], items: [], hint: '모이면 단결권, 회사와 협상하면 단체교섭권, 함께 행동(파업 등)하면 단체행동권.', explain: '단결권: 노동조합을 만들거나 가입 · 단체교섭권: 회사와 근로 조건을 협상 · 단체행동권: 요구를 위해 함께 행동' },
   c5q13: { unit: '과학 6-1-1 산과 염기', type: 'mc', npc: '녹슨 배터리 단자를 닦는 정비사', ask: '', options: [], answer: 0, hint: '', explain: '' },
   c5q14: { unit: '과학 6-1-1 산과 염기', type: 'mc', npc: '산성비에 깎인 벽 앞', ask: '', options: [], answer: 0, hint: '', explain: '' },
+  c6q1: { unit: '국어 6-2-3 보거나 듣고 판단해요', type: 'mc', npc: '대피소 확성기 연설', ask: '', options: [], answer: 0, hint: '주장과 관련 있고, 사실로 확인할 수 있는 근거인지 봐.', explain: '타당한 근거는 주장과 관련 있고, 확인할 수 있는 사실이며, 믿을 만한 출처에서 나와요.' },
+  c6q2: { unit: '국어 6-2-3 보거나 듣고 판단해요', type: 'classify', npc: '휴대폰으로 카드 뉴스를 보는 주민', ask: '카드 뉴스를 믿기 전에 확인할 점과, 믿을지 판단하는 데 관계없는 점을 나눠 주세요.', cats: ['꼭 확인할 점', '판단과 관계없는 점'], items: [], hint: '누가 만들었는지, 근거가 있는지, 사실과 의견을 구분했는지 따져 봐.', explain: '카드 뉴스는 만든 사람(출처), 날짜, 근거 자료, 사실과 의견의 구분, 과장된 표현이 없는지를 확인해요.' },
+  c6q3: { unit: '국어 6-2 매체', type: 'mc', npc: '밤새 휴대폰을 보는 중학생', ask: '', options: [], answer: 0, hint: '시간을 정해 두고, 필요한 정보를 골라 보는 습관을 찾아봐.', explain: '바람직한 매체 이용: 이용 시간을 정하고, 목적에 맞게 골라 보며, 정보가 믿을 만한지 확인해요.' },
+  c6q4: { unit: '국어 6-2 매체', type: 'mc', npc: '소문을 퍼뜨리는 주민', ask: '', options: [], answer: 0, hint: '사실이 아닌 정보가 빠르게 퍼지면 누가 피해를 볼까?', explain: '확인하지 않은 정보를 공유하면 거짓 정보가 퍼져 사람들이 잘못 판단하고, 누군가 억울한 피해를 볼 수 있어요.' },
+  c6q5: { unit: '수학 6-1-3 소수의 나눗셈', type: 'short', npc: '모래주머니를 쌓는 자원봉사자', ask: '', fields: [], unitLabel: 'km', hint: '', explain: '' },
+  c6q6: { unit: '수학 6-1-3 소수의 나눗셈', type: 'short', npc: '담요를 나누는 대피소 직원', ask: '', fields: [], unitLabel: 'm', hint: '', explain: '' },
+  c6q7: { unit: '수학 6-2-5 원의 둘레와 넓이', type: 'mc', npc: '원형 대피소 관리인', ask: '', options: [], answer: 0, hint: '원주율은 원의 크기와 상관없이 늘 같은 값이야. 무엇을 무엇으로 나눈 값일까?', explain: '원주율 = (원주) ÷ (지름). 원의 크기와 관계없이 약 3.14로 일정해요.' },
+  c6q8: { unit: '수학 6-2-5 원의 둘레와 넓이', type: 'short', npc: '안전 띠를 두르는 관리인', ask: '', fields: [], unitLabel: 'm', hint: '', explain: '' },
+  c6q9: { unit: '사회 6-2 3-(1) 세계의 인구 분포', type: 'mc', npc: '대피소 배치 담당자', ask: '', options: [], answer: 0, hint: '인구 밀도 = 인구 ÷ 넓이. 사람이 늘거나 땅이 좁아지면?', explain: '인구 밀도는 일정한 넓이에 사는 사람 수예요. 사람이 많아지거나 같은 사람이 더 좁은 곳에 모이면 높아져요.' },
+  c6q10: { unit: '사회 6-2 3-(1) 세계의 인구 분포', type: 'mc', npc: '구호 단체 지도', ask: '', options: [], answer: 0, hint: '', explain: '' },
+  c6q11: { unit: '과학 6-1-2 물체의 운동', type: 'short', npc: '구급차 운전사', ask: '', fields: [], unitLabel: '', hint: '', explain: '' },
+  c6q12: { unit: '과학 6-1-2 물체의 운동', type: 'classify', npc: '교통정리 로봇', ask: '속력과 관련된 안전장치를 알맞게 나눠 주세요.', cats: ['속력을 줄이게 하는 장치', '부딪힐 때 몸을 지키는 장치'], items: [], hint: '속력을 줄이거나, 사고가 났을 때 몸을 지켜 주는 장치를 찾아봐.', explain: '과속 방지 턱·속도 제한 표지판·과속 단속 카메라는 속력을 줄이게 하고, 안전띠·에어백은 충돌 때 사람을 보호해요.' },
 });
 window.__NH = Object.assign(window.__NH || {}, { QUESTIONS, prep: (id) => prepareQuestion(QUESTIONS[id], id) });
 /* ---------- 정답을 글자로 (선생님 오답 기록용) ---------- */
@@ -235,7 +247,8 @@ export function runQuiz(id, { npcName, ctx } = {}) {
       ok.onclick = () => check(q.parts.every((p, k) => state.picks[k] === p.answer));
     }
     else if (q.type === 'short') {
-      const fi = (i) => `<input inputmode="numeric" pattern="[0-9]*" data-i="${i}" autocomplete="off">`;
+      const dec = q.fields.some(([, a]) => !Number.isInteger(a));
+      const fi = (i) => dec ? `<input inputmode="decimal" data-i="${i}" autocomplete="off">` : `<input inputmode="numeric" pattern="[0-9]*" data-i="${i}" autocomplete="off">`;
       const fracIdx = q.fields.findIndex(([l]) => l === '분자');
       body.innerHTML = `${q.solid ? '<div class="fold show" id="fold"></div>' : ''}<div class="fields">${q.fields.map(([l], i) => {
         if (fracIdx >= 0 && i === fracIdx) return `<span class="frac"><span class="fnum">${fi(i)}</span><span class="fbar"></span><span class="fden">${fi(i + 1)}</span></span>${q.fracUnit ? `<span class="funit">${esc(q.fracUnit)}</span>` : ''}`;
@@ -386,6 +399,16 @@ const gcd = (a, b) => b ? gcd(b, a % b) : a;
 function mixOptions(p) { const idx = shuffle(p.options.map((_, i) => i)); p.options = idx.map(i => p.options[i]); p.answer = idx.indexOf(p.answer); }
 // 정답 하나 + 오답 여럿으로 보기 만들기
 function makeOptions(right, wrongs) { const o = shuffle([right, ...wrongs]); return { options: o, answer: o.indexOf(right) }; }
+
+function pyramidSvg(old) {
+  const ages = ['0~9', '10~19', '20~29', '30~39', '40~49', '50~59', '60~69', '70~79', '80+'];
+  const young = [14, 13, 12, 10, 8, 6, 4, 2.5, 1], aged = [3.5, 4.5, 5.5, 6.5, 7.5, 9, 9.5, 8, 6];
+  const base = old ? aged : young, j = () => 1 + (Math.random() - 0.5) * 0.18;
+  const W = 340, H = 230, cx = 170, rowH = 22, k = 9;
+  let g = '';
+  base.forEach((v, i) => { const y = H - 24 - (i + 1) * rowH; const m = v * j() * k, f = v * j() * k; g += `<rect x="${cx - 18 - m}" y="${y}" width="${m}" height="${rowH - 4}" fill="#64b5f6" rx="2"/><rect x="${cx + 18}" y="${y}" width="${f}" height="${rowH - 4}" fill="#f48fb1" rx="2"/><text x="${cx}" y="${y + 13}" font-size="10" text-anchor="middle" fill="#cfd8dc">${ages[i]}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" width="340" style="max-width:100%;background:#1c2730;border-radius:10px">${g}<text x="${cx - 60}" y="${H - 6}" font-size="12" fill="#90caf9" text-anchor="middle">남자</text><text x="${cx + 60}" y="${H - 6}" font-size="12" fill="#f8bbd0" text-anchor="middle">여자</text><text x="${cx}" y="${H - 6}" font-size="10" fill="#90a4ae" text-anchor="middle">(세)</text></svg>`;
+}
 
 const GEN = {
 
@@ -799,6 +822,69 @@ const GEN = {
     const T = ['젖은 손으로 플러그를 만지지 않는다.', '쓰지 않는 전기 기구의 플러그는 뽑아 둔다.', '플러그를 뽑을 때는 몸체를 잡고 뽑는다.', '전선 껍질이 벗겨진 기구는 쓰지 않는다.'];
     const F = ['콘센트 하나에 플러그를 여러 개 꽂아 쓴다.', '전선을 잡아당겨서 플러그를 뽑는다.', '물 묻은 손으로 스위치를 켠다.', '전선을 무거운 가구 밑에 깔아 둔다.'];
     const nt = ri(1, 3); q.items = [...sample(T, nt).map(t => [t, true]), ...sample(F, 4 - nt).map(t => [t, false])];
+  },
+  c6q1(q) {
+    const T = pick([
+      ['"모두 지금 바로 2층 대피소로 올라가야 합니다"', '시청 재난 문자에 따르면 30분 안에 1층까지 물이 찰 수 있다', ['제가 그렇게 느끼니까요', '옆 동네 사람들도 다 올라갔다고 들었으니까요', '2층이 더 따뜻해 보이니까요']],
+      ['"비상 전력은 의료 장비에 먼저 써야 합니다"', '대피소에 산소 발생기를 쓰는 주민이 3명 있고, 전기가 끊기면 1시간도 버티기 어렵다', ['원래 그렇게 하는 거니까요', '제가 대피소 관리인이니까요', '의료 장비가 비싸 보이니까요']],
+      ['"지하 차도로는 절대 가면 안 됩니다"', '기상청 자료에 따르면 지하 차도는 비가 오면 10분 만에 1 m 넘게 물이 찰 수 있다', ['지하 차도는 어둡고 무서우니까요', '어떤 사람이 그렇게 말하던데요', '지하 차도는 오래돼서요']],
+    ]);
+    q.ask = `확성기 연설: ${T[0]} — 이 주장의 근거로 가장 타당한 것은?`;
+    Object.assign(q, makeOptions(T[1], T[2]));
+  },
+  c6q2(q) {
+    q.items = shuffle([...sample(['누가 만든 카드 뉴스인지', '언제 만든 정보인지', '근거 자료가 함께 있는지', '사실과 의견을 구분했는지', '지나치게 부풀린 표현이 있는지'], 3).map(t => [t, 0]), ...sample(['글씨체가 예쁜지', '좋아요 수가 많은지', '그림이 귀여운지', '친구가 먼저 보냈는지', '카드 장 수가 많은지'], 3).map(t => [t, 1])]);
+  },
+  c6q3(q) {
+    const r = Math.random();
+    if (r < 0.5) { q.ask = '밤새 휴대폰으로 폭풍 영상을 보는 중학생에게 알려 줄 바람직한 매체 이용 습관은?'; Object.assign(q, makeOptions(pick(['이용할 시간을 미리 정하고 지킨다', '필요한 정보만 믿을 만한 곳에서 골라 본다']), ['자극적인 영상일수록 끝까지 본다', '잠을 줄여서라도 새 소식을 계속 확인한다', '여러 사람이 공유한 영상은 무조건 믿는다'])); }
+    else { q.ask = '재난 상황에서 매체를 바르게 이용하는 모습은?'; Object.assign(q, makeOptions(pick(['재난 문자와 공공 기관 발표를 먼저 확인한다', '정보를 공유하기 전에 출처와 날짜를 확인한다']), ['처음 본 소식을 바로 단체 대화방에 올린다', '조회 수가 높은 영상만 믿는다', '배터리가 닳을 때까지 영상을 본다'])); }
+  },
+  c6q4(q) {
+    const R = pick(['"넥서스 로봇이 일부러 둑을 무너뜨렸대!"', '"3구역 대피소는 벌써 꽉 찼대!"', '"내일 아침까지 수돗물을 마시면 안 된대!"']);
+    q.ask = `확인되지 않은 소문 ${R}를 그대로 퍼뜨리면 생길 수 있는 문제는?`;
+    Object.assign(q, makeOptions(pick(['사람들이 잘못된 정보로 판단해 위험해질 수 있다', '억울한 사람이 피해를 보고 서로 불신이 생긴다']), ['정보가 더 정확해진다', '아무 문제도 생기지 않는다', '공식 발표가 더 빨리 나온다']));
+  },
+  c6q5(q) {
+    let n, per; do { n = ri(3, 9); per = ri(4, 19) / 10; } while (Number.isInteger(per));
+    const tot = Math.round(n * per * 10) / 10;
+    q.ask = `둑 ${tot} km에 모래주머니를 쌓으려고 ${n}구간으로 똑같이 나눴어요. 한 구간은 몇 km일까?`;
+    q.fields = [['한 구간', per]]; q.hint = `${tot} ÷ ${n}. 자연수의 나눗셈처럼 계산하고 소수점을 위로 올려 찍어.`; q.explain = `${tot} ÷ ${n} = ${per} (km)`;
+  },
+  c6q6(q) {
+    const n = pick([4, 5, 8]); let pc; do { pc = ri(105, 295); } while (pc % 100 === 0 || (n === 8 && pc % 25 !== 0) || (n === 4 && pc % 25 !== 0));
+    const tot = n * pc / 100, per = pc / 100;
+    q.ask = `담요를 만들 천 ${tot} m를 ${n}명이 똑같이 나눠 가지려고 해요. 한 명은 몇 m를 가질까?`;
+    q.fields = [['한 명', per]]; q.hint = `${tot} ÷ ${n}. 나누어떨어지지 않으면 0을 내려 계속 나눠 봐.`; q.explain = `${tot} ÷ ${n} = ${per} (m)`;
+  },
+  c6q7(q) {
+    if (Math.random() < 0.5) { q.ask = '원주율을 바르게 설명한 것은?'; Object.assign(q, makeOptions('원주를 지름으로 나눈 값으로, 원의 크기와 관계없이 일정하다', ['지름을 원주로 나눈 값이다', '큰 원일수록 원주율도 커진다', '원주를 반지름으로 나눈 값이다'])); }
+    else { const d = pick([10, 20, 30, 40]); q.ask = `지름이 ${d} m인 원형 대피소의 원주는 약 ${(d * 3.14).toFixed(1)} m예요. (원주) ÷ (지름)은 약 얼마일까?`; Object.assign(q, makeOptions('3.14', ['2', '6.28', String(d / 2)])); }
+  },
+  c6q8(q) {
+    const byR = Math.random() < 0.4; const d = pick([12, 16, 20, 24, 30, 36]);
+    const ans = Math.round(d * 314) / 100;
+    q.ask = byR ? `반지름이 ${d / 2} m인 원형 대피소 둘레에 안전 띠를 한 바퀴 두르려면 띠는 몇 m 필요할까? (원주율 3.14)` : `지름이 ${d} m인 원형 대피소 둘레에 안전 띠를 한 바퀴 두르려면 띠는 몇 m 필요할까? (원주율 3.14)`;
+    q.fields = [['안전 띠', ans]]; q.hint = byR ? '원주 = 지름 × 원주율. 지름은 반지름의 2배야.' : '원주 = 지름 × 원주율';
+    q.explain = `${d} × 3.14 = ${ans} (m)`;
+  },
+  c6q9(q) {
+    q.ask = pick(['대피소의 인구 밀도가 높아지는 경우는?', '어떤 지역의 인구 밀도가 높아지는 경우는?']);
+    Object.assign(q, makeOptions(pick(['같은 넓이에 사는 사람 수가 늘어날 때', '사람 수는 그대로인데 지낼 공간이 좁아질 때']), ['사람들이 다른 지역으로 떠날 때', '같은 사람 수가 더 넓은 곳으로 옮길 때', '날씨가 맑아질 때']));
+  },
+  c6q10(q) {
+    const old = Math.random() < 0.6;
+    q.figure = () => pyramidSvg(old);
+    if (old) { q.ask = '구호 단체 지도에 붙은 어느 나라의 인구 피라미드예요. 이 나라의 특징으로 알맞은 것은?'; Object.assign(q, makeOptions(pick(['노년층 비율이 높아 고령화가 나타난다', '아이는 적고 노인이 많은 편이다']), ['어린이 비율이 가장 높다', '인구가 빠르게 늘고 있다', '노인 인구가 거의 없다'])); q.hint = '위쪽(나이 많은 층) 막대가 아래쪽(어린 층)보다 어때?'; q.explain = '아래가 좁고 위가 넓은 항아리·역삼각형 모양이면 출생은 적고 노년층이 많아요(고령화).'; }
+    else { q.ask = '구호 단체 지도에 붙은 어느 나라의 인구 피라미드예요. 이 나라의 특징으로 알맞은 것은?'; Object.assign(q, makeOptions('어린 인구 비율이 높아 인구가 늘어나는 편이다', ['노년층 비율이 가장 높다', '고령화가 심하다', '아이가 거의 태어나지 않는다'])); q.hint = '아래쪽(어린 층) 막대가 가장 길지?'; q.explain = '아래가 넓은 삼각형 모양은 어린 인구가 많고 출생률이 높은 나라예요.'; }
+  },
+  c6q11(q) {
+    const r = Math.random();
+    if (r < 0.6) { const v = pick([40, 50, 60, 70, 80]), t = pick([2, 3]); q.ask = `구급차가 ${v * t} km를 ${t}시간 동안 달렸어요. 구급차의 속력은?`; q.fields = [['속력', v]]; q.unitLabel = 'km/h'; q.hint = '속력 = 이동 거리 ÷ 걸린 시간'; q.explain = `${v * t} ÷ ${t} = ${v} (km/h)`; }
+    else { const v = pick([5, 6, 8, 12, 15]), t = pick([20, 30, 40, 50]); q.ask = `구조 보트가 ${v * t} m를 ${t}초 동안 갔어요. 보트의 속력은?`; q.fields = [['속력', v]]; q.unitLabel = 'm/s'; q.hint = '속력 = 이동 거리 ÷ 걸린 시간'; q.explain = `${v * t} ÷ ${t} = ${v} (m/s)`; }
+  },
+  c6q12(q) {
+    q.items = shuffle([...sample(['과속 방지 턱', '속도 제한 표지판', '과속 단속 카메라', '어린이 보호 구역 표시'], 3).map(t => [t, 0]), ...sample(['안전띠', '에어백', '자전거 헬멧', '어린이 카시트'], 3).map(t => [t, 1])]);
   },
 };
 export function prepareQuestion(base, id, ctx) {

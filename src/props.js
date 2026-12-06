@@ -2,7 +2,7 @@
 import { THREE, ASSET_BASE } from './engine.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-const PACKS = ['proto', 'space', 'city', 'furn', 'rest', 'cars', 'extra', 'deco'];
+const PACKS = ['proto', 'space', 'city', 'furn', 'rest', 'cars', 'extra', 'deco', 'rescue', 'shelter'];
 let loading = null;
 export const PROPS = {};
 export function loadProps() {

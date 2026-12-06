@@ -412,7 +412,7 @@ async function ch5Center(d) {
 /* ================= 폭풍 전에 ▶5C ================= */
 async function ch5Storm(d) {
   const s = d.state;
-  const map = await d.setMap(() => buildPlaza({ mode: 'storm' }), {
+  const map = await d.setMap(() => buildPlaza({ mode: 'storm', truck: !!s.flags.route5_recall }), {
     audrey: { at: V(-2.4, 0, 6.2), face: Math.PI, motions: [...COMMON, 'sad'] },
   });
   const E = d.E, A = d.cast.audrey; E.player = A;
@@ -421,6 +421,7 @@ async function ch5Storm(d) {
   d.cam({ pos: V(1.2, 1.8, 10.4), look: V(-2.4, 1.6, 4) });
   UI.sfx('thunder');
   await UI.caption('밤 9시. 텅 빈 광장. 아침의 피켓들이 빗물에 젖어 있다.', 2400);
+  if (s.flags.route5_recall) await d.narr('(낙뢰에 신호등이 꺼지자 이송차 행렬이 광장 앞에 멈춰 섰다. 경비 로봇들이 길을 살피는 동안, 실려 있던 로봇들은 처마 밑에 줄지어 세워졌다.)', { cam: { pos: V(-2, 2.4, 6), look: V(-9, 1.6, 13) } });
   await d.line('audrey', s.flags.ch5_with_bitty ? '비티는 안전한 곳에 있습니다. 하지만 이송차는 계속 본사로 향합니다.' : '비티가 배수로에서 기다립니다. 공구가 필요합니다.', { cam: 'close:audrey' });
   if (s.flags.reset_list_copied) await d.line('audrey', '제 기억 장치 안에 리셋 명단이 있습니다. 이름이 있는 명단.', { cam: 'xclose:audrey' });
   if (s.flags.power_audit) await d.line('audrey', '그리고 전력 기록. 3 : 7이라던 숫자는 지켜지지 않았습니다.', { cam: 'xclose:audrey' });
@@ -469,8 +470,7 @@ async function ch5Summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow, path: s.path, next: '6장 예고 보기',
+    flow, path: s.path, next: '6장으로',
   });
-  await UI.titleCard('폭풍의 밤', '6장 · 준비 중', 2600);
   s.chapterStart = { ...s.bonds }; d.save('ch5-done');
 }

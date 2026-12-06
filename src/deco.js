@@ -286,3 +286,78 @@ export function telescope(B, x, z, ry = 0) {
   const tray = mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.015, 3), MAT.black()); tray.position.y = 0.55; g.add(tray);
   B.colliders.push([x - 0.35, x + 0.35, z - 0.35, z + 0.35]);
 }
+
+/* ---------- 폭풍·침수 (6장) ---------- */
+// 비줄기: 선분 묶음 하나, 카메라와 상관없이 일정 구역에 내림
+export function rainFx(B, { x0 = -30, x1 = 30, z0 = -18, z1 = 20, top = 22, n = 2600, opacity = 0.36 } = {}) {
+  const pos = new Float32Array(n * 6), spd = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = rnd(x0, x1), y = rnd(0, top), z = rnd(z0, z1); pos.set([x, y, z, x + 0.06, y - 0.7, z + 0.03], i * 6); spd[i] = rnd(16, 24); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xaac4dd, transparent: true, opacity, depthWrite: false })); rain.frustumCulled = false; B.group.add(rain);
+  B.updaters.push((dt) => { const a = g.attributes.position.array; for (let i = 0; i < n; i++) { const o = i * 6, dy = spd[i] * dt; a[o + 1] -= dy; a[o + 4] -= dy; if (a[o + 4] < 0) { a[o + 1] += top; a[o + 4] += top; } } g.attributes.position.needsUpdate = true; });
+  return rain;
+}
+// 번개: 먼 곳의 강한 빛 + 반구광 밝히기
+export function lightningFx(B, L, { base = 0.8, every = [5, 11], pos = V(-10, 40, -30) } = {}) {
+  const flash = new THREE.PointLight(0xdfe9ff, 0, 140, 1.1); flash.position.copy(pos); B.group.add(flash);
+  let next = 3, dbl = 0;
+  const api = { strike() { flash.intensity = 1100; dbl = 0.12; } };
+  B.updaters.push((dt, t) => {
+    if (t > next) { next = t + rnd(every[0], every[1]); api.strike(); api.onStrike?.(); }
+    if (dbl > 0) { dbl -= dt; if (dbl <= 0) flash.intensity = Math.max(flash.intensity, 700); }
+    flash.intensity *= Math.pow(0.015, dt);
+    if (L?.hemi) L.hemi.intensity = base + flash.intensity / 1100 * 1.1;
+  });
+  return api;
+}
+// 흐르는 물: 잘게 나눈 평면을 사인파로 출렁이게
+export function floodWater(B, { w = 90, d = 16, x = 0, z = 0, y = 0.42, color = 0x3d3a2b, seg = [90, 18], walls = null } = {}) {
+  // 흙탕물: 도로 선이 비치지 않을 만큼 탁하게, 잔물결 노멀맵으로 불빛이 번쩍이게
+  const nrm = once('ripN', () => { const t = ctex(256, 256, (g, W, H) => {
+    const img = g.createImageData(W, H); const hgt = new Float32Array(W * H);
+    for (let k = 0; k < 7; k++) { const fx = (1 + k * 2) * Math.PI * 2 / W, fy = (2 + k * 3) * Math.PI * 2 / H, ph = Math.random() * 6; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) hgt[j * W + i] += Math.sin(i * fx + j * fy * 0.6 + ph) / (k + 1); }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = hgt[j * W + i], dx = hgt[j * W + (i + 1) % W] - a, dy = hgt[((j + 1) % H) * W + i] - a, o = (j * W + i) * 4; img.data[o] = 128 + dx * 90; img.data[o + 1] = 128 + dy * 90; img.data[o + 2] = 255; img.data[o + 3] = 255; }
+    g.putImageData(img, 0, 0);
+  }); t.colorSpace = THREE.NoColorSpace; return t; });
+  nrm.wrapS = nrm.wrapT = THREE.RepeatWrapping; nrm.repeat.set(w / 6, d / 6);
+  const g = new THREE.PlaneGeometry(w, d, seg[0], seg[1]); g.rotateX(-Math.PI / 2);
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.06, metalness: 0.15, transparent: true, opacity: 0.94, normalMap: nrm, normalScale: new THREE.Vector2(0.45, 0.45), depthWrite: false });
+  const water = new THREE.Mesh(g, m); water.position.set(x, y, z); water.receiveShadow = true; water.renderOrder = 2; B.group.add(water);
+  const p = g.attributes.position, base = Float32Array.from(p.array);
+  // 빗방울 동심원 (인스턴스 하나로)
+  const N = 70, ring = new THREE.InstancedMesh(new THREE.RingGeometry(0.7, 1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xbfd6e6, transparent: true, opacity: 0.22, depthWrite: false }), N);
+  ring.renderOrder = 3; ring.frustumCulled = false; B.group.add(ring);
+  const drops = Array.from({ length: N }, () => ({ x: x + rnd(-w / 2, w / 2), z: z + rnd(-d / 2, d / 2), t: rnd(0, 1), sp: rnd(0.9, 1.5) }));
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+  // 물이 벽·모래주머니에 닿는 자리: 거품 띠 + 벽의 젖은 띠
+  if (walls) for (const wz of walls) {
+    const foam = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.35).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd8dccf, transparent: true, opacity: 0.18, depthWrite: false }));
+    foam.position.set(x, y + 0.03, wz - Math.sign(wz) * 0.2); foam.renderOrder = 3; B.group.add(foam);
+    const wet = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.0), new THREE.MeshBasicMaterial({ color: 0x0c0d0a, transparent: true, opacity: 0.45, depthWrite: false, map: once('wetBand', () => ctex(16, 64, (g2, W2, H2) => { const gr = g2.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,.8)'); gr.addColorStop(1, '#fff'); g2.fillStyle = gr; g2.fillRect(0, 0, W2, H2); })) }));
+    wet.position.set(x, y + 0.2, wz - Math.sign(wz) * 0.02); if (wz > 0) wet.rotation.y = Math.PI; B.group.add(wet);
+  }
+  B.updaters.push((dt, t) => {
+    for (let i = 0; i < p.count; i++) { const bx = base[i * 3], bz = base[i * 3 + 2]; p.array[i * 3 + 1] = Math.sin(bx * 0.55 + t * 1.6) * 0.05 + Math.sin(bz * 1.3 - t * 2.1 + bx * 0.2) * 0.035; } p.needsUpdate = true;
+    nrm.offset.set(t * 0.02, t * 0.035);
+    for (let i = 0; i < N; i++) { const dr = drops[i]; dr.t += dt * dr.sp; if (dr.t > 1) { dr.t = 0; dr.x = x + rnd(-w / 2, w / 2); dr.z = z + rnd(-d / 2, d / 2); } const r = 0.05 + dr.t * 0.45; ps.set(dr.x, y + 0.04, dr.z); sc.set(r, 1, r); mtx.compose(ps, q, sc); ring.setMatrixAt(i, mtx); }
+    ring.instanceMatrix.needsUpdate = true; ring.material.opacity = 0.22;
+  });
+  return water;
+}
+// 모래주머니 벽: 납작한 둥근 자루를 벽돌처럼 엇갈려 쌓음
+export function sandbags(B, x, z, ry, { len = 2.4, rows = 3 } = {}) {
+  const g = at(new THREE.Group(), x, 0, z, ry); B.group.add(g);
+  const geo = once('sbag', () => { const b = new RoundedBoxGeometry(0.62, 0.2, 0.36, 4, 0.09); return b; });
+  const mats = once('sbagm', () => [0xb39b72, 0xa68c63, 0xc0a97f].map(c => std({ color: c, roughness: 0.95 })));
+  for (let r = 0; r < rows; r++) { const n = Math.floor(len / 0.6) - (r % 2); for (let i = 0; i < n; i++) { const m = mesh(geo, mats[(i + r) % 3]); m.position.set(-len / 2 + 0.31 + i * 0.6 + (r % 2) * 0.3, 0.1 + r * 0.19, rnd(-0.02, 0.02)); m.rotation.y = rnd(-0.06, 0.06); m.scale.y = rnd(0.9, 1.1); g.add(m); } }
+  { const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry)), hw = (len * c + 0.4 * sn) / 2, hd = (len * sn + 0.4 * c) / 2; B.colliders.push([x - hw, x + hw, z - hd, z + hd]); }
+  return g;
+}
+// 깜빡이는 경광등
+export function beacon(B, x, y, z, color = 0xff6d00, hz = 1.4) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshBasicMaterial({ color })); m.position.set(x, y, z); B.group.add(m);
+  const l = new THREE.PointLight(color, 0, 9, 2); l.position.set(x, y + 0.1, z); B.group.add(l);
+  const ph = rnd(0, 6);
+  B.updaters.push((dt, t) => { const on = Math.sin(t * hz * Math.PI * 2 + ph) > 0.2; l.intensity = on ? 9 : 0; m.material.color.setHex(on ? color : 0x331a00); });
+  return m;
+}
