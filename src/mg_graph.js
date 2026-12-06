@@ -1,3 +1,4 @@
+import { setGate, applyGate } from './arcade.js';
 // 미니게임 「그래프 조립」 — 수학 6-1-6 여러 가지 그래프 (띠그래프·원그래프)
 import { h, esc, sfx } from './ui.js';
 import { IS_MOBILE } from './engine.js';
@@ -30,7 +31,7 @@ export function playGraph() {
     const hud = (stage) => { $('#gStage').textContent = stage; $('#gScore').textContent = score; $('#gProg').style.width = (stepsDone / TOTAL_STEPS * 100) + '%'; };
     const tick = () => { if (!t0) return; const s = Math.floor((performance.now() - t0) / 1000); $('#gTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
     timer = setInterval(tick, 500);
-    function panel(html) { return new Promise(res => { const p = $('#gPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); res(+b.dataset.o); }); }); }
+    function panel(html) { html = applyGate(html); return new Promise(res => { const p = $('#gPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); res(+b.dataset.o); }); }); }
     const table = (r, withPct = false) => `<table class="gtab"><tr><th>${esc(r.title)}</th>${r.items.map(([n], i) => `<td><i style="background:${COL[i]}"></i>${esc(n)}</td>`).join('')}<td>합계</td></tr><tr><th>${esc(r.unit)}</th>${r.items.map(([, v]) => `<td>${v}</td>`).join('')}<td>${r.items.reduce((a, [, v]) => a + v, 0)}</td></tr>${withPct ? `<tr><th>비율</th>${pct(r.items).map(([, , p]) => `<td>${p}%</td>`).join('')}<td>100%</td></tr>` : ''}</table>`;
 
     /* ---------- 1단계: 띠그래프 칠하기 ---------- */
@@ -161,6 +162,7 @@ export function playGraph() {
       hud('3단계 · 보고서 검토'); await reviewRound(); stepsDone++; hud('3단계 · 보고서 검토');
       const secs = (performance.now() - t0) / 1000; t0 = 0;
       const stars = mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1;
+      setGate(stars);
       const again = await panel(`<small>결과</small><h1 class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></h1><p>틀린 횟수 <b>${mistakes}</b> · 걸린 시간 <b>${Math.floor(secs / 60)}분 ${Math.round(secs % 60)}초</b> · 점수 <b>${score}</b></p><p class="gfound">발견: <b>7월 과열 사고 14건 — 비율이 10%에서 35%로</b></p><div class="mgbtns"><button class="btn ghost" data-o="0">다시 하기</button><button class="btn" data-o="1">이야기로 돌아가기</button></div>`);
       clearInterval(timer); wrap.remove();
       if (again === 0) resolve(playGraph()); else resolve({ stars, mistakes, score, accuracy: Math.max(0, 1 - mistakes / 10) });

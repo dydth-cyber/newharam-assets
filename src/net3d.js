@@ -71,19 +71,39 @@ export function makePyramid(n, colors = [0xf28482, 0xffd166]) {
 }
 
 // 작은 3D 미리보기 창
+// 휴대폰은 그래픽 창(WebGL)을 몇 개만 동시에 가질 수 있어서, 미리보기마다 새 창을 만들면 본 게임 화면이 꺼진다.
+// → 미리보기 전용 그래픽 창 하나만 만들어 두고, 그린 결과를 각 칸의 그림판(2D 캔버스)에 복사한다.
+let SHARED = null;
+function sharedRenderer() {
+  if (SHARED && !SHARED.getContext().isContextLost()) return SHARED;
+  SHARED = new THREE.WebGLRenderer({ antialias: !MOBILE, alpha: true });
+  return SHARED;
+}
+const MOBILE = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
+const disposeObj = root => root.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose?.(); m.dispose?.(); }); });
 export function foldViewer(container, solid, { auto = true } = {}) {
   const w = container.clientWidth || 260, hgt = container.clientHeight || 200;
-  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(w, hgt);
-  container.appendChild(r.domElement);
+  const pr = Math.min(devicePixelRatio, MOBILE ? 1.5 : 2);
+  const cv = document.createElement('canvas'); cv.width = Math.round(w * pr); cv.height = Math.round(hgt * pr);
+  cv.style.width = w + 'px'; cv.style.height = hgt + 'px'; cv.style.display = 'block'; container.appendChild(cv);
+  const g2 = cv.getContext('2d');
   const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x667788, 1.6)); const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(2, 4, 3); sc.add(dl);
   const cam = new THREE.PerspectiveCamera(35, w / hgt, 0.1, 50); cam.position.set(2.2, 2.4, 4.2);
   const holder = new THREE.Group(); sc.add(holder); holder.add(solid);
   solid.position.sub(solid.userData.center);
   cam.lookAt(0, 0, 0);
-  let t = 0, dir = 0, alive = true, spin = 0;
-  const api = { fold() { dir = 1; }, unfold() { dir = -1; }, set(v) { t = v; solid.userData.fold(t); }, dispose() { alive = false; r.dispose(); r.domElement.remove(); } };
+  let t = 0, dir = 0, alive = true, spin = 0, last = 0;
+  const api = { fold() { dir = 1; }, unfold() { dir = -1; }, set(v) { t = v; solid.userData.fold(t); }, dispose() { if (!alive) return; alive = false; disposeObj(sc); cv.remove(); } };
   solid.userData.fold(0);
-  const loop = () => { if (!alive) return; t = Math.min(1, Math.max(0, t + dir * 0.012)); solid.userData.fold(t); spin += 0.006; holder.rotation.y = spin; r.render(sc, cam); requestAnimationFrame(loop); };
-  loop(); if (auto) setTimeout(() => api.fold(), 500);
+  const loop = now => {
+    if (!alive) return;
+    if (!cv.isConnected) { api.dispose(); return; }
+    requestAnimationFrame(loop);
+    if (MOBILE && now - last < 32) return; last = now; // 휴대폰은 초당 30번만 그림
+    t = Math.min(1, Math.max(0, t + dir * (MOBILE ? 0.024 : 0.012))); solid.userData.fold(t); spin += MOBILE ? 0.012 : 0.006; holder.rotation.y = spin;
+    const r = sharedRenderer(); r.setPixelRatio(pr); r.setSize(w, hgt, false); r.setClearColor(0x000000, 0); r.render(sc, cam);
+    g2.clearRect(0, 0, cv.width, cv.height); g2.drawImage(r.domElement, 0, 0, cv.width, cv.height);
+  };
+  requestAnimationFrame(loop); if (auto) setTimeout(() => api.fold(), 500);
   return api;
 }

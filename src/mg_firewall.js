@@ -1,5 +1,5 @@
 // 5장 액션 미니게임 「기억 방화벽」 — 세로 슈팅: 쏟아지는 '리셋 명령'을 막고 기억 조각을 지켜라
-import { stage, introHtml, resultHtml, fx, bar, rrect, clamp, lerp, rnd, pick } from './arcade.js';
+import { stage, introHtml, resultHtml, fx, bar, rrect, clamp, lerp, rnd, pick, setGate, applyGate } from './arcade.js';
 import { sfx } from './ui.js';
 
 const DUR = 48;
@@ -17,6 +17,15 @@ export function playFirewall() {
     S.onDown = p => { st.drag = true; const G = geo(); st.tx = clamp((p.x - G.fx) / G.fw, 0.04, 0.96); };
     S.onMove = t => { const G = geo(); st.tx = clamp((t.x - G.fx) / G.fw, 0.04, 0.96); };
     S.onUp = () => { st.drag = false; };
+    // 휴대폰: 화면 왼쪽·오른쪽 끝에 누르고 있으면 움직이는 버튼
+    if (S.mobile) {
+      const mk = (cls, txt, dir) => { const b = document.createElement('button'); b.className = 'fwbtn ' + cls; b.innerHTML = txt; b.setAttribute('aria-label', dir < 0 ? '왼쪽으로' : '오른쪽으로');
+        const on = e => { e.preventDefault(); e.stopPropagation(); st.hold = dir; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch {} };
+        const off = e => { e.preventDefault(); if (st.hold === dir) st.hold = 0; b.classList.remove('on'); };
+        b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off); b.addEventListener('contextmenu', e => e.preventDefault());
+        S.wrap.appendChild(b); return b; };
+      mk('l', '◀', -1); mk('r', '▶', 1);
+    }
 
     const addFoe = (kind, x, y, extra = {}) => st.foes.push({ kind, x, y, hp: kind === 'big' ? 4 : kind === 'boss' ? 60 : 1, r: kind === 'big' ? 0.06 : kind === 'boss' ? 0.14 : 0.035, word: pick(WORDS), t: 0, ph: Math.random() * 6, fire: rnd(1.5, 3.5), ...extra });
     const wave = () => {
@@ -33,6 +42,7 @@ export function playFirewall() {
       for (const c of st.cols) { c.y += c.sp * dt; if (c.y > 1.2) { c.y = -0.3; } }
       const kx = (S.down('arrowright', 'd') ? 1 : 0) - (S.down('arrowleft', 'a') ? 1 : 0);
       if (kx) st.tx = clamp(st.tx + kx * dt * 0.9, 0.04, 0.96);
+      if (st.hold) st.tx = clamp(st.tx + st.hold * dt * 1.05, 0.04, 0.96);
       st.x = lerp(st.x, st.tx, 1 - Math.pow(0.00005, dt));
       // 자동 발사
       st.shot -= dt; if (st.shot <= 0) { st.shot = 0.16; st.bullets.push({ x: st.x - 0.015, y: G.py / G.H - 0.04 }, { x: st.x + 0.015, y: G.py / G.H - 0.04 }); }
@@ -101,12 +111,13 @@ export function playFirewall() {
     await S.panel(introHtml({ tag: '5장 · 액션', title: '기억 방화벽', mobile: S.mobile,
       story: '넥서스의 소집 명령이 오드리의 코어로 강제로 밀려든다. 리셋 명령을 막아 내고, 흩어지는 기억 조각을 붙잡아라!',
       rules: ['방화벽 펄스는 <b>자동으로</b> 나가요. 움직여서 조준하고 피하기', '빨간 신호에 닿으면 <b>코어 무결성</b>이 줄어요. 3칸이 모두 사라지면 실패', '파란 <b>기억 조각</b>을 4개 모을 때마다 무결성 1칸 회복', '마지막에 나타나는 <b>강제 리셋 프로토콜</b>을 막아 내기'],
-      kb: '← → (A D) 이동', touch: '화면을 누른 채 좌우로 끌기' }));
+      kb: '← → (A D) 이동', touch: '화면 <b>왼쪽 끝 ◀</b>, <b>오른쪽 끝 ▶</b> 버튼을 누르고 있으면 움직여요 (가운데를 끌어도 돼요)' }));
     for (;;) {
       reset(); await S.countdown(draw);
       window.__ARC = { win: () => { st.foes = []; st.bossDone = true; st.t = Math.max(st.t, 31); st.got = Math.max(st.got, 6); } };
       const res = await S.loop(update, draw);
       const stars = res === 'over' ? 1 : res === 'clear' && st.hp >= 3 && st.got >= 6 ? 3 : res === 'clear' ? 2 : 1;
+      setGate(stars);
       const again = await S.panel(resultHtml({ stars, title: res === 'over' ? '코어가 흔들렸다… 다시!' : res === 'clear' ? '강제 리셋 차단!' : '버텨 냈지만 프로토콜이 남았다', lines: [`코어 무결성 <b>${Math.max(0, st.hp)}</b> · 지킨 기억 <b>${st.got}</b>개 · 막은 명령 <b>${st.kills}</b>개`, '★★★: 차단 + 무결성 3칸 + 기억 6개 이상'] }));
       if (again === 1) { S.close(); resolve({ stars, got: st.got }); return; }
     }

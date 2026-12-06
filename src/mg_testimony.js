@@ -1,3 +1,4 @@
+import { setGate, applyGate } from './arcade.js';
 // 8장 주요 퀘스트 「증언 준비」 — 국어 6-2-5 언어와 소통
 // 1단계 듣는 사람 생각하기: 증언의 처음·가운데·끝마다 듣는 시민(어린이·어르신·주민·넥서스 직원)에게 알맞은 문장 고르기
 // 2단계 말할까, 띄울까: 증언 조각을 음성 언어(말로 할 부분)와 문자 언어(화면에 띄울 부분)로 나누기
@@ -51,7 +52,7 @@ export function playTestimony() {
     let mistakes = 0, steps = 0; const chosen = [];
     const hud = s => { if (s) $('#tStage').textContent = s; $('#tMiss').textContent = mistakes; $('#tProg').style.width = (steps / 3 * 100) + '%'; };
     const flash = (k, t) => { const f = $('#tFlash'); f.className = 'mgflash ' + k; f.textContent = t; void f.offsetWidth; f.classList.add('show'); };
-    const panel = html => new Promise(res => { const p = $('#tPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); sfx('ok'); res(+b.dataset.o); }); });
+    const panel = html => new Promise(res => { html = applyGate(html); const p = $('#tPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); sfx('ok'); res(+b.dataset.o); }); });
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const crowd = (mood = '') => `<div class="tcrowd ${mood}">${['어린이', '어르신', '옛 동네 주민', '넥서스 직원', '기자'].map((n, i) => `<div class="tp p${i}"><i></i><span>${n}</span></div>`).join('')}</div>`;
 
@@ -155,6 +156,7 @@ export function playTestimony() {
       await stage2();
       const r3 = await stage3();
       const stars = mistakes <= 2 && r3.att >= 70 ? 3 : mistakes <= 6 ? 2 : 1;
+      setGate(stars);
       const again = await panel(`<small>증언 준비 완료</small><h1 class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></h1>
         <p>틀린 횟수 <b>${mistakes}</b> · 리허설에서 화면을 제때 넘긴 횟수 <b>${r3.hits}</b> / ${SCRIPT.filter(l => l.slide).length} · 청중의 집중 <b>${Math.round(r3.att)} %</b></p>
         <p class="gfound">완성한 증언문 첫 줄: <b>${esc(chosen[0] || '')}</b></p>

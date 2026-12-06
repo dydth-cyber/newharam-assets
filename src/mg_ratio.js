@@ -1,3 +1,4 @@
+import { setGate, applyGate } from './arcade.js';
 // 미니게임 「부품 추적」 — 수학 6-1-4 비와 비율 (비로 나타내기 · 비율과 백분율 · 비교하기)
 // mode: 'qc' (품질 검사 라인, 낮) / 'archive' (기록 보관소, 밤)
 import { h, esc, sfx } from './ui.js';
@@ -34,7 +35,7 @@ export function playRatio(mode = 'qc') {
     const flash = (k, t) => { const f = $('#rFlash'); f.className = 'mgflash ' + k; f.textContent = t; void f.offsetWidth; f.classList.add('show'); };
     const hud = s => { $('#rStage').textContent = s; $('#rScore').textContent = score; $('#rProg').style.width = (steps / TOTAL * 100) + '%'; };
     const timer = setInterval(() => { if (!t0) return; const s = Math.floor((performance.now() - t0) / 1000); $('#rTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
-    const panel = html => new Promise(res => { const p = $('#rPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); res(+b.dataset.o); }); });
+    const panel = html => new Promise(res => { html = applyGate(html); const p = $('#rPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); res(+b.dataset.o); }); });
     const bad = (hint) => { mistakes++; sfx('bad'); flash('bad', '다시 보세요'); if (hint) $('#rHint').textContent = hint; };
     const good = (pts, t = '좋아요!') => { score += pts; sfx('good'); flash('good', t); hud($('#rStage').textContent); };
 
@@ -96,12 +97,14 @@ export function playRatio(mode = 'qc') {
     /* ---------- 3단계: 기준에 맞는 것 고르기 ---------- */
     function judgeRound() {
       return new Promise(res => {
+        // 2단계와 다른 새 숫자로, 백분율은 보여 주지 않음 → 직접 계산해서 기준과 비교해야 함
+        makeRows();
         const A = $('#rArea'); const sel = new Set();
-        A.innerHTML = `<div class="gcard"><p class="gq">${T.judge}</p>
-          <div class="rpick">${ROWS.map((r, i) => `<button class="rrow" data-i="${i}"><b>${esc(r.n)}</b><span>${r.comp}/${r.base}</span><em>${r.p}%</em><i class="rbar" style="--w:${Math.min(100, r.p)}%"></i></button>`).join('')}</div>
-          <div class="gbtns"><button class="btn" id="rOk">확인</button></div><p class="ghint" id="rHint"></p></div>`;
+        A.innerHTML = `<div class="gcard"><p class="gq">새 기록이 들어왔어요. ${T.judge}</p>
+          <div class="rpick">${ROWS.map((r, i) => `<button class="rrow" data-i="${i}"><b>${esc(r.n)}</b><span>${esc(T.base)} <b>${r.base}</b> · ${esc(T.comp)} <b>${r.comp}</b></span><em>? %</em></button>`).join('')}</div>
+          <div class="gbtns"><button class="btn" id="rOk">확인</button></div><p class="ghint" id="rHint">${esc(T.rateName)} = ${esc(T.comp)} ÷ ${esc(T.base)} × 100. 하나씩 계산해서 기준과 비교해요.</p></div>`;
         A.querySelectorAll('.rrow').forEach(b => b.onclick = () => { const i = +b.dataset.i; sel.has(i) ? sel.delete(i) : sel.add(i); b.classList.toggle('sel'); sfx('tick'); });
-        $('#rOk').onclick = () => { const ok = ROWS.every((r, i) => T.judgeFn(r.p) === sel.has(i)); if (ok) { good(200, '맞아요!'); setTimeout(res, 900); } else bad('기준 숫자와 각 백분율을 하나씩 비교해 봐요. "이하"·"이상"은 그 수도 포함해요.'); };
+        $('#rOk').onclick = () => { const ok = ROWS.every((r, i) => T.judgeFn(r.p) === sel.has(i)); if (ok) { good(200, '맞아요!'); setTimeout(res, 900); } else { const i = ROWS.findIndex((r, k) => T.judgeFn(r.p) !== sel.has(k)); bad(`${ROWS[i].n}: ${ROWS[i].comp} ÷ ${ROWS[i].base} × 100 = ? 기준과 비교해 봐요. "이하"·"이상"은 그 수도 포함해요.`); } };
         window.__MGR = { solve: () => { ROWS.forEach((r, i) => { if (T.judgeFn(r.p) !== sel.has(i)) A.querySelector(`.rrow[data-i="${i}"]`).click(); }); $('#rOk').click(); } };
       });
     }
@@ -151,6 +154,7 @@ export function playRatio(mode = 'qc') {
       hud('4단계 · 코어 부품 추적'); await traceRound(); steps++; hud('4단계 · 코어 부품 추적');
       const secs = (performance.now() - t0) / 1000; t0 = 0;
       const stars = mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1;
+      setGate(stars);
       const again = await panel(`<small>결과</small><h1 class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></h1><p>틀린 횟수 <b>${mistakes}</b> · 걸린 시간 <b>${Math.floor(secs / 60)}분 ${Math.round(secs % 60)}초</b> · 점수 <b>${score}</b></p><p class="gfound">발견: <b>AD-7 코어 = A-0 「도담」의 부품</b></p><div class="mgbtns"><button class="btn ghost" data-o="0">다시 하기</button><button class="btn" data-o="1">이야기로 돌아가기</button></div>`);
       clearInterval(timer); wrap.remove();
       if (again === 0) resolve(playRatio(mode)); else resolve({ stars, mistakes, score });

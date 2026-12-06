@@ -1,3 +1,4 @@
+import { setGate, applyGate } from './arcade.js';
 // 5장 주요 퀘스트 「전력 분배기」 — 수학 비례식과 비례배분
 // 1단계 두 곳으로 비례배분 → 2단계 소수의 비를 간단한 자연수의 비로 바꾼 뒤 두 곳으로 비례배분 → 3단계 발표한 비(3:7)와 실제 배분을 비교해 조작된 날 찾기
 // mode: recall(회수 센터 에너지 팩) / drain(배수로 수문·헬리오스 단말) / center(밤 순환센터 전력)
@@ -36,7 +37,7 @@ export function playPower(mode = 'recall') {
     let mistakes = 0, steps = 0;
     const flash = (k, t) => { const f = $('#pFlash'); f.className = 'mgflash ' + k; f.textContent = t; void f.offsetWidth; f.classList.add('show'); };
     const hud = s => { if (s) $('#pStage').textContent = s; $('#pMiss').textContent = mistakes; $('#pProg').style.width = (steps / 3 * 100) + '%'; };
-    const panel = html => new Promise(res => { const p = $('#pPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); sfx('ok'); res(+b.dataset.o); }); });
+    const panel = html => new Promise(res => { html = applyGate(html); const p = $('#pPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); sfx('ok'); res(+b.dataset.o); }); });
 
     // 비례배분 화면 (1·2단계 공통)
     const split = (data, names, text) => new Promise(res => {
@@ -72,11 +73,18 @@ export function playPower(mode = 'recall') {
       A.innerHTML = `<div class="gcard pcard"><p class="itag">${esc(S.table)}</p>
         <p class="gq">넥서스는 <b>주거구역 : 타워 지역 = 3 : 7</b>로 전력을 나눈다고 발표했어요. 발표한 비와 <b>맞지 않는 날</b>을 모두 찾아 누르세요. (2곳)</p>
         <div class="tscroll"><table class="gtab paud"><tr><th>요일</th><th>전체 전력</th><th>주거구역</th><th>타워 지역</th><th>발표대로라면 주거구역은?</th></tr>
-        ${D.rows.map((r, i) => `<tr data-i="${i}"><td>${r.d}</td><td>${r.T}</td><td>${r.res}</td><td>${r.tow}</td><td><input data-i="${i}" inputmode="numeric" placeholder="계산해 보기"></td></tr>`).join('')}</table></div>
-        <p class="tnote2">줄을 누르면 '조작'으로 표시돼요. 오른쪽 칸에는 계산을 적어 볼 수 있어요(채점하지 않아요).</p>
+        ${D.rows.map((r, i) => `<tr data-i="${i}"><td>${r.d}</td><td>${r.T}</td><td>${r.res}</td><td>${r.tow}</td><td><input data-i="${i}" inputmode="numeric" placeholder="? ${S.unit}"></td></tr>`).join('')}</table></div>
+        <p class="tnote2">① 오른쪽 칸에 <b>발표대로라면 주거구역이 받아야 할 전력</b>을 모두 계산해 적어요. ② 표의 주거구역 값과 다른 날의 줄을 눌러 '조작'으로 표시해요.</p>
         <div class="gbtns"><button class="btn" id="pOk" disabled>조작된 날 보고하기</button></div><p class="ghint" id="pHint">주거구역 몫 = 전체 × 3/10 이에요.</p></div>`;
       A.querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = e => { if (e.target.tagName === 'INPUT') return; const i = +tr.dataset.i; if (sel.has(i)) sel.delete(i); else sel.add(i); tr.classList.toggle('sel', sel.has(i)); tr.classList.remove('wrong'); sfx('tick'); $('#pOk').disabled = sel.size !== 2; });
+      A.querySelectorAll('input[data-i]').forEach(inp => inp.oninput = () => { inp.classList.remove('bad', 'ok'); const want = D.rows[+inp.dataset.i].T * 3 / 10; if (inp.value.trim() !== '' && parseFloat(inp.value) === want) inp.classList.add('ok'); });
       $('#pOk').onclick = () => {
+        // ① 빈칸(발표대로라면 주거구역은?)을 모두 바르게 채워야 보고할 수 있음
+        const ins = [...A.querySelectorAll('input[data-i]')];
+        const empty = ins.filter(inp => inp.value.trim() === '');
+        if (empty.length) { sfx('bad'); flash('bad', '빈칸을 채워요'); empty.forEach(inp => inp.classList.add('bad')); empty[0].focus(); $('#pHint').innerHTML = `<b>빈칸 ${empty.length}개</b>가 남았어요. 날마다 <b>전체 × 3/10</b>을 계산해 적어야 보고할 수 있어요.`; return; }
+        const wrongIn = ins.filter(inp => parseFloat(inp.value) !== D.rows[+inp.dataset.i].T * 3 / 10);
+        if (wrongIn.length) { mistakes++; miss++; hud(); sfx('bad'); flash('bad', '계산을 다시 봐요'); wrongIn.forEach(inp => inp.classList.add('bad')); const r0 = D.rows[+wrongIn[0].dataset.i]; $('#pHint').innerHTML = `${r0.d}요일: 전체 ${r0.T} × 3/10 = ${r0.T} ÷ 10 × 3. 다시 계산해 봐요.`; return; }
         const badIdx = D.rows.map((r, i) => r.bad ? i : -1).filter(i => i >= 0);
         if (badIdx.every(i => sel.has(i)) && sel.size === 2) { sfx('good'); flash('good', '조작 발견!'); D.rows.forEach((r, i) => { if (r.bad) A.querySelector(`tr[data-i="${i}"]`).classList.add('found'); }); setTimeout(() => res(D), 1200); return; }
         mistakes++; miss++; hud(); sfx('bad'); flash('bad', '다시 계산해요');
@@ -84,7 +92,7 @@ export function playPower(mode = 'recall') {
         const ex = D.rows.find(r => !r.bad);
         $('#pHint').innerHTML = miss === 1 ? `예: ${ex.d}요일 전체 ${ex.T} × 3/10 = ${ex.T * 3 / 10}. 표의 주거구역 값과 같으면 정상이에요.` : `주거구역 : 전체 = 3 : 10 이 되는지 비례식으로 확인해요. □ : ${D.rows[0].T} = 3 : 10 → □ = ${D.rows[0].T * 3 / 10}`;
       };
-      window.__MGP = { solve: () => { D.rows.forEach((r, i) => { if (r.bad) A.querySelector(`tr[data-i="${i}"]`).click(); }); $('#pOk').click(); } };
+      window.__MGP = { solve: () => { A.querySelectorAll('input[data-i]').forEach(inp => { inp.value = D.rows[+inp.dataset.i].T * 3 / 10; }); D.rows.forEach((r, i) => { if (r.bad && !sel.has(i)) A.querySelector(`tr[data-i="${i}"]`).click(); }); $('#pOk').click(); } };
     });
 
     (async () => {
@@ -98,6 +106,7 @@ export function playPower(mode = 'recall') {
       hud('3단계 · 조작된 날 찾기'); const D = await audit(); steps++; hud();
       const realRes = D.rows.filter(r => r.bad).map(r => `${r.d}요일 ${r.res}/${r.T}`).join(', ');
       const stars = mistakes <= 1 ? 3 : mistakes <= 3 ? 2 : 1;
+      setGate(stars);
       const again = await panel(`<small>결과</small><h1 class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></h1><p>틀린 횟수 <b>${mistakes}</b></p><p class="gfound">찾아낸 것: <b>발표는 3 : 7, 실제로는 주거구역 몫을 몰래 줄인 날이 있다</b><br><small>${esc(realRes)}</small></p><div class="mgbtns"><button class="btn ghost" data-o="0">다시 하기</button><button class="btn" data-o="1">이야기로 돌아가기</button></div>`);
       wrap.remove();
       if (again === 0) resolve(playPower(mode)); else resolve({ stars, mistakes });

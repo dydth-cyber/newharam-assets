@@ -1,5 +1,5 @@
 // 2장 액션 미니게임 「폭염 수거 달리기」 — 3차선 달리기: 재활용품 줍기, 장애물 피하기(차선 바꾸기·점프), 체온 관리
-import { stage, introHtml, resultHtml, fx, bar, rrect, clamp, lerp, rnd, pick } from './arcade.js';
+import { stage, introHtml, resultHtml, fx, bar, rrect, clamp, lerp, rnd, pick, setGate, applyGate } from './arcade.js';
 import { sfx } from './ui.js';
 
 const DUR = 45, ZMAX = 60, K = 7.5;
@@ -106,6 +106,7 @@ export function playHeatRun() {
       window.__ARC = { win: () => { st.t = DUR; st.score = Math.max(st.score, 400); } };
       const res = await S.loop(update, drawWorld);
       const stars = res === 'over' ? 1 : st.score >= 380 && st.hits <= 2 ? 3 : st.score >= 220 ? 2 : 1;
+      setGate(stars);
       const again = await S.panel(resultHtml({ stars, title: res === 'over' ? '과열! 잠깐 쉬어야 해요' : '수거 완료', lines: [`점수 <b>${st.score}</b> · 주운 재활용품 <b>${st.items}</b>개 · 부딪힘 <b>${st.hits}</b>번`, res === 'over' ? '다시 하면 냉각 팩을 꼭 챙겨 보세요.' : '★★★: 380점 이상 + 부딪힘 2번 이하'] }));
       if (again === 1) { S.close(); resolve({ stars, score: st.score }); return; }
     }

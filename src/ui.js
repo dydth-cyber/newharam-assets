@@ -145,7 +145,16 @@ export async function say(speaker, text, { actor = null, emph = false } = {}) {
   let skip = false; advanceFn = () => { skip = true; };
   const rich = emph || text.includes('**'); const speed = settings.textSpeed * (emph ? 0.6 : 1);
   if (emph) sfx('choice');
-  for (let i = 1; i <= plain.length && !skip; i++) { if (rich) tx.innerHTML = richSlice(text, i); else tx.textContent = plain.slice(0, i); if (i % 3 === 0) sfx('tick'); await wait(1000 / speed); }
+  // 시간 기준으로 글자를 늘리되, 화면 갱신은 한 프레임에 한 번만 (휴대폰은 두 글자씩·효과음도 덜 자주) → 버벅임 줄이기
+  { const t0 = performance.now(), step = IS_MOBILE ? 2 : 1, tickEvery = IS_MOBILE ? 6 : 3; let shown = 0;
+    while (!skip && shown < plain.length) {
+      await new Promise(r => requestAnimationFrame(r));
+      const n = Math.min(plain.length, Math.floor((performance.now() - t0) / 1000 * speed) + 1);
+      if (n - shown < step && n < plain.length) continue;
+      if (rich) tx.innerHTML = richSlice(text, n); else tx.textContent = plain.slice(0, n);
+      if (Math.floor(n / tickEvery) > Math.floor(shown / tickEvery)) sfx('tick');
+      shown = n;
+    } }
   if (rich) tx.innerHTML = richSlice(text, plain.length); else tx.textContent = plain;
   // 중요한 대사는 다 나온 뒤 잠깐 머물러야 넘어갈 수 있음 (훑어 넘기지 않게)
   if (emph) { advanceFn = () => {}; await wait(Math.min(2200, 700 + plain.length * 25)); }

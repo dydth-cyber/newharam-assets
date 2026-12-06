@@ -27,7 +27,7 @@ export function stage(cls = '') {
   S.any = (...ks) => ks.some(k => S.hit(k));
   S.down = (...ks) => ks.some(k => S.keys.has(k));
   S.close = () => { S.dead = true; ro.disconnect(); window.removeEventListener('keydown', kd, true); window.removeEventListener('keyup', ku, true); wrap.remove(); };
-  S.panel = html => new Promise(res => { const p = wrap.querySelector('#aPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); sfx('ok'); res(+b.dataset.o); }); });
+  S.panel = html => new Promise(res => { html = applyGate(html); const p = wrap.querySelector('#aPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); sfx('ok'); res(+b.dataset.o); }); });
   S.loop = (update, draw) => new Promise(res => {
     let last = performance.now(), stop = false;
     S.end = v => { stop = true; res(v); };
@@ -44,6 +44,17 @@ export function stage(cls = '') {
 export function introHtml({ tag, title, story, rules, kb, touch, mobile }) {
   return `<small>${esc(tag)}</small><h1>${esc(title)}</h1><p>${story}</p><ul class="rules">${rules.map(r => `<li>${r}</li>`).join('')}</ul>
     <p class="actl"><b>조작</b> ${mobile ? touch : kb}</p><div class="mgbtns"><button class="btn" data-o="1">시작</button></div>`;
+}
+// 별 2개 미만이면 '이야기로 돌아가기'를 빼고 '다시 하기'만 남김 (모든 미니게임 공통)
+let pendingGate = null;
+export function setGate(stars) { pendingGate = stars; }
+export function applyGate(html) {
+  if (pendingGate == null) return html;
+  const st = pendingGate; pendingGate = null;
+  if (st >= 2) return html;
+  let h = html.replace(/<button class="btn" data-o="1">[\s\S]*?<\/button>/g, '').replace(/class="btn ghost" data-o="0">[^<]*</, 'class="btn" data-o="0">다시 도전하기<');
+  if (!/data-o="0"/.test(h)) h += '<div class="mgbtns"><button class="btn" data-o="0">다시 도전하기</button></div>';
+  return h.replace(/<div class="mgbtns">/, '<p class="gatemsg">★ 별 <b>2개 이상</b>이어야 이야기를 이어 갈 수 있어요. 한 번 더 도전해 봐요!</p><div class="mgbtns">');
 }
 export function resultHtml({ stars, lines, title = '결과' }) {
   return `<small>${esc(title)}</small><h1 class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></h1>${lines.map(l => `<p>${l}</p>`).join('')}

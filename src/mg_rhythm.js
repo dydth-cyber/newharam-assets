@@ -1,5 +1,5 @@
 // 4장 액션 미니게임 「라디오 리듬 수리」 — 3줄 리듬 게임. 박자에 맞춰 누를수록 잡음이 걷히고 노래가 또렷해진다
-import { stage, introHtml, resultHtml, fx, bar, rrect, clamp, lerp, rnd, pick } from './arcade.js';
+import { stage, introHtml, resultHtml, fx, bar, rrect, clamp, lerp, rnd, pick, setGate, applyGate } from './arcade.js';
 import { sfx } from './ui.js';
 import { audioSettings } from './audio.js';
 
@@ -142,6 +142,7 @@ export function playRhythm() {
       const stars = acc >= 0.85 ? 3 : acc >= 0.6 ? 2 : 1;
       if (staticGain) staticGain.gain.setTargetAtTime(0.0, ac.currentTime, 0.3);
       pluck(57, ac.currentTime + 0.05, 0.2, 1.2); pluck(61, ac.currentTime + 0.15, 0.18, 1.2); pluck(64, ac.currentTime + 0.25, 0.18, 1.6);
+      setGate(stars);
       const again = await S.panel(resultHtml({ stars, title: stars >= 2 ? '라디오가 다시 노래한다' : '아직 잡음이 섞여 있어요', lines: [`정확도 <b>${Math.round(acc * 100)}%</b> · 정확 ${st.perfect} · 좋아 ${st.good} · 놓침 ${st.miss}`, `최대 콤보 <b>${st.maxCombo}</b>`, '★★★: 정확도 85% 이상'] }));
       if (again === 1) { S.close(); try { ac.close(); } catch {} resolve({ stars, accuracy: Math.round(acc * 100) }); return; }
     }

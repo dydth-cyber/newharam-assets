@@ -2,7 +2,7 @@
 // 1단계 정찰 기록으로 길마다 속력 구하고 가장 빠른 길 고르기 → 2단계 고른 길로 비행(링, 속도 제한 구역) → 3단계 두 곳 구조(돌풍·제한 구역)
 // 결과: 실제로 난 거리·시간으로 구간별 평균 속력 표
 import { THREE, IS_MOBILE } from './engine.js';
-import { stage, introHtml, resultHtml, fx, rrect, clamp, lerp, rnd, pick } from './arcade.js';
+import { stage, introHtml, resultHtml, fx, rrect, clamp, lerp, rnd, pick, setGate, applyGate } from './arcade.js';
 import { PROPS, loadPack } from './props.js';
 import { sfx, esc } from './ui.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -485,12 +485,13 @@ export function playDrone(E) {
     // 결과: 실제 비행 기록으로 평균 속력
     const stars = st.mistakes <= 2 ? 3 : st.mistakes <= 5 ? 2 : 1;
     const rows = st.legs.map(l => `<tr><td>${esc(l.name)}</td><td>${Math.round(l.d)} m</td><td>${Math.round(l.t)} 초</td><td><b>${(Math.round(l.d) / Math.max(1, Math.round(l.t))).toFixed(1)}</b> m/s</td></tr>`).join('');
+    setGate(stars);
     const again = await S.panel(resultHtml({ stars, title: '구조 결과', lines: [
       `<table class="dtab"><tr><th>구간</th><th>난 거리</th><th>걸린 시간</th><th>평균 속력</th></tr>${rows}</table>`,
       '평균 속력 = 난 거리 ÷ 걸린 시간. 멈춰서 구조한 시간까지 들어가서, 계기판의 가장 빠른 속력보다 작게 나와요.',
       `정찰 계산 실수 ${st.calcWrong} · 과속 ${st.over} · 충돌 ${st.crashes} · 시간 초과 ${st.timeouts}`] }));
     alive = false; ro.disconnect(); try { ac?.close(); } catch {}
-    R.dispose(); scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose?.(); m.emissiveMap?.dispose?.(); m.dispose?.(); }); });
+    scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose?.(); m.emissiveMap?.dispose?.(); m.dispose?.(); }); }); R.dispose(); R.forceContextLoss();
     S.close(); if (E) E.paused = false; delete window.__MGD;
     if (again === 0) { resolve(await playDrone(E)); return; }
     resolve({ stars, mistakes: st.mistakes, legs: st.legs });

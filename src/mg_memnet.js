@@ -1,3 +1,4 @@
+import { setGate, applyGate } from './arcade.js';
 // 7장 주요 퀘스트 「기억 조각 전개도」 — 수학 6-2-6 원기둥, 원뿔, 구
 // 회색 '기억 공간' 안에서 부서진 장면을 되살림
 // 1단계 탱크 펼치기: 원기둥 옆면(직사각형) 조각을 골라 말면 3D로 접혀 탱크가 됨. 가로가 밑면의 둘레와 다르면 틈·겹침이 보임
@@ -28,7 +29,7 @@ export function playMemNet(E) {
     let mistakes = 0, steps = 0; const TOTAL = 3;
     const hud = s => { if (s) $('#mStage').textContent = s; $('#mMiss').textContent = mistakes; $('#mProg').style.width = (steps / TOTAL * 100) + '%'; };
     const flash = (k, t) => { const f = $('#mFlash'); f.className = 'mgflash ' + k; f.textContent = t; void f.offsetWidth; f.classList.add('show'); };
-    const panel = html => new Promise(res => { const p = $('#mPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); sfx('ok'); res(+b.dataset.o); }); });
+    const panel = html => new Promise(res => { html = applyGate(html); const p = $('#mPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); sfx('ok'); res(+b.dataset.o); }); });
     const ask = html => { $('#mQ').innerHTML = html; };
     const ui = html => { $('#mUI').innerHTML = html; return $('#mUI'); };
     const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -294,10 +295,11 @@ export function playMemNet(E) {
       await stage2();
       await stage3();
       const stars = mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1;
+      setGate(stars);
       const again = await panel(`<small>기억 복원</small><h1 class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></h1><p>틀린 횟수 <b>${mistakes}</b></p>
         <p class="gfound">되살린 것: <b>원기둥 배터리 탱크 · 원뿔 지붕 · 구 물탱크가 있던 하람 타워 아래층 저장소</b></p>
         <div class="mgbtns"><button class="btn ghost" data-o="0">다시 하기</button><button class="btn" data-o="1">기억을 재생한다</button></div>`);
-      alive = false; ro.disconnect(); ro2.disconnect(); clear(); R.dispose(); wrap.remove(); delete window.__MGM; if (E) E.paused = false;
+      alive = false; ro.disconnect(); ro2.disconnect(); clear(); R.dispose(); R.forceContextLoss(); wrap.remove(); delete window.__MGM; if (E) E.paused = false;
       if (again === 0) { resolve(await playMemNet(E)); return; }
       resolve({ stars, mistakes });
     })();

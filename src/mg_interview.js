@@ -1,3 +1,4 @@
+import { setGate, applyGate } from './arcade.js';
 // 주요 퀘스트 「마음을 여는 면담」 — 국어 6-2-2 궁금한 점을 해결해요(면담)
 // 목적 정하기 → 질문 준비 → 예의 있게 묻기(마음 게이지) → 내용 정리
 import { h, esc, sfx } from './ui.js';
@@ -66,7 +67,7 @@ export function playInterview() {
     let mistakes = 0, trust = 50, steps = 0, closes = 0; const TOTAL = 4; let chosenQs = [];
     const flash = (k, t) => { const f = $('#iFlash'); f.className = 'mgflash ' + k; f.textContent = t; void f.offsetWidth; f.classList.add('show'); };
     const hud = s => { if (s) $('#iStage').textContent = s; $('#iProg').style.width = (steps / TOTAL * 100) + '%'; const t = $('#iTrust'); t.style.width = trust + '%'; t.className = trust < 30 ? 'low' : trust > 70 ? 'high' : ''; };
-    const panel = html => new Promise(res => { const p = $('#iPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); res(+b.dataset.o); }); });
+    const panel = html => new Promise(res => { html = applyGate(html); const p = $('#iPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show'); p.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => { p.classList.remove('show'); res(+b.dataset.o); }); });
     const card = (html) => { const A = $('#iArea'); A.innerHTML = `<div class="gcard inote">${html}</div>`; A.scrollTop = 0; return A; };
     const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -104,14 +105,28 @@ export function playInterview() {
       const A = card(`<p class="itag">면담 · 예절</p>${say ? bubble('gm', say) : ''}<p class="gq2">오드리는 어떻게 말할까?</p>
         <div class="opts">${o.map((x, i) => `<button class="opt" data-i="${i}"><span class="k">${'①②③'[i]}</span><span>${esc(x.t)}</span></button>`).join('')}</div><div id="iReply"></div>`);
       let lock = false;
+      const optsEl = A.querySelector('.opts'), q2 = A.querySelector('.gq2');
+      // 고른 뒤에는 보기를 숨기고 대답만 크게 보여 줌 → [다음]을 눌러야 넘어감 (모바일에서 스크롤 없이 읽기)
+      const showReply = (x, ok) => new Promise(r => {
+        optsEl.style.display = 'none'; q2.style.display = 'none';
+        $('#iReply').innerHTML = `<div class="irep">${bubble('au', x.t)}${bubble('gm', x.r, ok ? 'ans' : '')}</div>
+          <div class="gbtns"><button class="btn" id="iNext">${ok ? '다음' : '다시 골라 보기'}</button></div>`;
+        A.scrollTop = 0; $('#iReply').scrollIntoView({ block: 'nearest' });
+        $('#iNext').onclick = () => { sfx('tick'); r(); };
+      });
       A.querySelectorAll('.opt').forEach(b => b.onclick = async () => {
         if (lock) return; lock = true; const x = o[+b.dataset.i];
         trust = Math.max(0, Math.min(100, trust + x.v)); hud();
-        $('#iReply').innerHTML = bubble('au', x.t) + bubble('gm', x.r, x.v > 0 ? 'ans' : '');
-        if (x.v > 0) { sfx('good'); flash('good', '마음이 열려요'); b.classList.add('sel'); await wait(1500); res(true); }
-        else { mistakes++; sfx('bad'); flash('bad', '마음이 닫혀요'); b.classList.add('wrong'); await wait(1700); if (trust <= 0) return res('closed'); lock = false; A.querySelectorAll('.opt').forEach(z => z.classList.remove('wrong')); }
+        if (x.v > 0) { sfx('good'); flash('good', '마음이 열려요'); b.classList.add('sel'); await showReply(x, true); res(true); }
+        else {
+          mistakes++; sfx('bad'); flash('bad', '마음이 닫혀요'); b.classList.add('wrong');
+          if (trust <= 0) { await showReply(x, false); return res('closed'); }
+          await showReply(x, false);
+          $('#iReply').innerHTML = ''; optsEl.style.display = ''; q2.style.display = ''; b.disabled = true; b.classList.add('used');
+          lock = false; A.querySelectorAll('.opt').forEach(z => z.classList.remove('wrong'));
+        }
       });
-      window.__MGI = { solve: () => A.querySelector(`.opt[data-i="${o.findIndex(x => x.v > 0)}"]`).click() };
+      window.__MGI = { solve: () => { const n = A.querySelector('#iNext'); if (n) return n.click(); A.querySelector(`.opt[data-i="${o.findIndex(x => x.v > 0)}"]`).click(); } };
     });
     const questionRound = (q) => {
       const core = q.replace(/\?$/, '');
@@ -170,6 +185,7 @@ export function playInterview() {
       steps++;
       hud('4단계 · 내용 정리'); await organize(); steps++; hud();
       const stars = mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1;
+      setGate(stars);
       const again = await panel(`<small>결과</small><h1 class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></h1><p>틀린 횟수 <b>${mistakes}</b> · 마음 열림 <b>${trust}</b>${closes ? ` · 다시 찾아간 횟수 <b>${closes}</b>` : ''}</p><p class="gfound">알아낸 것: <b>도담이 구한 아기는 지금 토니 수리점에서 지낸다</b></p><div class="mgbtns"><button class="btn ghost" data-o="0">다시 하기</button><button class="btn" data-o="1">이야기로 돌아가기</button></div>`);
       wrap.remove();
       if (again === 0) resolve(playInterview()); else resolve({ stars, mistakes, trust });

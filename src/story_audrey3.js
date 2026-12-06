@@ -6,6 +6,7 @@ import { THREE } from './engine.js';
 import { buildRecycleCenter, buildColdRoom } from './maps.js';
 import { buildFarmHall, buildQCLine, buildArchive } from './maps3.js';
 import * as UI from './ui.js';
+import { buildWorkshop } from './maps4.js';
 import { playRatio } from './mg_ratio.js';
 import { playMusic, withMusic } from './audio.js';
 import { playDodge } from './mg_dodge.js';
@@ -490,8 +491,16 @@ async function ch3Bitty(d) {
   A.setFace({});
   await d.line('bitty', '오드리, 또 멈췄어. …괜찮아?', { name: '비티', anim: 'no' });
   d.hide(); await UI.fade(true, 900);
+  // 같은 시각, 토니의 수리점 (검은 화면 대신 실제 장면으로 보여 줌)
+  await d.setMap(() => buildWorkshop({ mode: 'night' }), { tony: { at: V(-1.2, 0, -1.0), face: 0.4, motions: ['idle', 'sad', 'think', 'look', 'kneel'] } });
+  d.cam({ pos: V(1.4, 1.5, 1.8), look: V(-1.2, 1.0, -1.0) });
+  d.cast.tony.play('kneel');
+  await UI.fade(false, 900);
   await UI.caption('같은 시각. 옛 주거구역의 작은 수리점.', 2400);
+  d.cast.tony.play('idle'); await wait(900); d.cast.tony.play('sad');
   await UI.caption('토니가 땀에 젖은 채 잠에서 깼다. 연기, 계단, 그리고 누군가의 목소리.', 3200, { emph: true });
+  await d.line('tony', '…또 그 꿈이야. 연기, 계단… "이 아이 먼저." 누가 한 말이었지?', { emph: true, cam: 'close:tony', anim: 'think' });
+  d.hide(); await UI.fade(true, 900);
   d.save('ch3-summary');
 }
 

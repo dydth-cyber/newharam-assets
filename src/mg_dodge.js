@@ -1,5 +1,5 @@
 // 3장 액션 미니게임 「흔들리는 온실」 — 위에서 내려다보는 피하기: 떨어지는 화분, 굴러오는 화분, 회전 스프링클러를 피하고 새싹 모으기
-import { stage, introHtml, resultHtml, fx, bar, rrect, clamp, lerp, rnd, pick } from './arcade.js';
+import { stage, introHtml, resultHtml, fx, bar, rrect, clamp, lerp, rnd, pick, setGate, applyGate } from './arcade.js';
 import { sfx } from './ui.js';
 
 const DUR = 40;
@@ -122,6 +122,7 @@ export function playDodge() {
       window.__ARC = { win: () => { st.t = DUR; st.seeds = Math.max(st.seeds, 8); } };
       const res = await S.loop(update, draw);
       const stars = res === 'over' ? 1 : st.hearts === 3 && st.seeds >= 8 ? 3 : st.hearts >= 2 || st.seeds >= 6 ? 2 : 1;
+      setGate(stars);
       const again = await S.panel(resultHtml({ stars, title: res === 'over' ? '앗, 너무 많이 부딪혔어요' : '모두 피했다!', lines: [`남은 하트 <b>${Math.max(0, st.hearts)}</b> · 구한 새싹 <b>${st.seeds}</b>개`, '★★★: 하트 3개 그대로 + 새싹 8개 이상'] }));
       if (again === 1) { S.close(); resolve({ stars, seeds: st.seeds, hearts: st.hearts }); return; }
     }

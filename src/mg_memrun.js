@@ -1,7 +1,7 @@
 // 7장 액션 「기억 터널」 — 리셋 신호가 밀려오는 오드리의 코어 속을 달리며 도담의 기억 조각을 모은다
 // 원통 터널 안쪽 벽을 따라 빛(오드리)이 돌고, 가운데에서 다가오는 기억 조각은 모으고 잡음 벽은 피한다
 // 30초마다 빨라지고, 마지막에는 틈이 하나뿐인 '리셋 고리'가 연달아 온다
-import { stage, introHtml, resultHtml, fx, rrect, clamp, lerp, rnd, pick } from './arcade.js';
+import { stage, introHtml, resultHtml, fx, rrect, clamp, lerp, rnd, pick, setGate, applyGate } from './arcade.js';
 import { sfx } from './ui.js';
 
 const DUR = 55;
@@ -109,6 +109,7 @@ export function playMemRun() {
       window.__ARC = { win: () => { st.t = DUR; st.got = Math.max(st.got, 14); } };
       const res = await S.loop(update, draw);
       const stars = res === 'over' ? 1 : st.hearts >= 2 && st.got >= 14 ? 3 : st.got >= 8 ? 2 : 1;
+      setGate(stars);
       const again = await S.panel(resultHtml({ stars, title: res === 'over' ? '리셋 잡음에 밀려났어요' : '코어 깊은 곳에 닿았다!', lines: [`모은 기억 조각 <b>${st.got}</b>개 · 남은 하트 <b>${Math.max(0, st.hearts)}</b>`, '★★★: 하트 2개 이상 + 조각 14개 이상 · ★★: 조각 8개 이상'] }));
       if (again === 1) { S.close(); resolve({ stars, got: st.got, hearts: st.hearts }); return; }
     }

@@ -1,3 +1,4 @@
+import { setGate, applyGate } from './arcade.js';
 // 미니게임 「분류 라인」 — 수학 6-1-2 각기둥과 각뿔
 import { THREE, IS_MOBILE, QUALITY } from './engine.js';
 import { h, esc, sfx } from './ui.js';
@@ -160,6 +161,7 @@ export function playSortLine({ onExit } = {}) {
     }
     // 패널 (시작·규칙·결과·보너스)
     function panel(html, { onMount, buttons = 'button' } = {}) {
+      html = applyGate(html);
       return new Promise(res => {
         const p = $('#mgPanel'); p.innerHTML = `<div class="mgcard">${html}</div>`; p.classList.add('show');
         const card = p.firstChild; card._resolve = v => { if (card._done) return; card._done = true; card._v?.dispose(); p.classList.remove('show'); res(v); };
@@ -217,10 +219,11 @@ export function playSortLine({ onExit } = {}) {
       await stage3();
       const acc = total ? right / total : 0, stars = acc >= 0.95 ? 3 : acc >= 0.8 ? 2 : acc >= 0.6 ? 1 : 0;
       sfx('good');
+      setGate(stars);
       const again = await panel(`<small>결과</small><h1 class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></h1><p>정확도 <b>${Math.round(acc * 100)}%</b> · 점수 <b>${score}</b></p><table class="mgres"><tr><td>1단계 각기둥·각뿔</td><td>${results.s1.join(' / ')}</td></tr><tr><td>2단계 밑면 모양</td><td>${results.s2.join(' / ')}</td></tr><tr><td>3단계 전개도</td><td>${results.s3.join(' / ')}</td></tr></table><div class="mgbtns"><button class="btn ghost" data-o="0">다시 하기</button><button class="btn" data-o="1">이야기로 돌아가기</button></div>`);
       if (again === 0) { cleanup(); resolve(playSortLine({ onExit })); return; }
       cleanup(); resolve({ stars, accuracy: acc, score });
     })();
-    function cleanup() { alive = false; removeEventListener('keydown', key); removeEventListener('resize', resize); R.dispose(); wrap.remove(); }
+    function cleanup() { alive = false; removeEventListener('keydown', key); removeEventListener('resize', resize); S.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose?.(); m.dispose?.(); }); }); R.dispose(); R.forceContextLoss(); wrap.remove(); }
   });
 }
