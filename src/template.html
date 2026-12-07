@@ -451,6 +451,22 @@ body:has(.tdash) #menuBtn,body:has(.title) #menuBtn,body:has(.select) #menuBtn{v
 .mgb .bmood{font-size:12px;margin-right:6px}.mgb .btrust{display:inline-block;width:90px;height:8px;background:rgba(255,255,255,.12);margin-right:10px;vertical-align:middle}.mgb .btrust i{display:block;height:100%;background:#ffd54f;transition:width .3s}.mgb .btrust i.low{background:#ff6b6b}.mgb .btrust i.high{background:#69f0ae}
 .mgb .shake{animation:shake .35s}
 @media (max-height:480px){.mgb .bshelf{grid-template-columns:repeat(4,1fr)}.mgb .bbook{min-height:60px;padding:6px 8px 6px 12px}.mgb .bbook b{font-size:13.5px}.mgb .bbook span{font-size:11px}.mgb .bchat{max-height:34vh}.mgb .bfriends{margin:0 0 4px}.mgb .bf i{width:24px;height:24px}}
+.mgi .ibg{background:radial-gradient(ellipse at 50% 30%,#5a3d22 0%,#24170e 50%,#0c0806 100%)}
+.mgi .ibg::after{content:"";position:absolute;left:50%;top:22%;width:46vmin;height:46vmin;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,214,150,.28) 0%,rgba(255,214,150,0) 70%);animation:lanternf 3.2s ease-in-out infinite}
+@keyframes lanternf{0%,100%{opacity:.85}50%{opacity:1}}
+.mgi .bcard{background:rgba(36,24,16,.94);border-color:rgba(255,214,150,.25)}
+.mgi .bf i{background:#e0b98a;box-shadow:inset 0 -8px 0 #5d4033}
+.mgi .itable{position:relative;padding-bottom:6px}
+.mgi .itable::after{content:"";position:absolute;left:12%;right:12%;bottom:0;height:5px;border-radius:3px;background:#8d6e4e}
+.mgi .iexp{color:#ffcf6b;background:rgba(255,207,107,.14);padding:0 4px;border-radius:4px}
+.mgi .iblank{display:inline-block;margin-top:4px;color:#d7f0ff}
+.mgi .iblank u{text-decoration:none;border-bottom:2px solid #ffcf6b;padding:0 6px}
+.mgi .iex{color:#ffe7b3;font-size:.94em;border-left:3px solid #ffcf6b}
+.mgi .gq2 small{opacity:.75}
+.iglitch{position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 22px;background:rgba(40,0,6,.88);border:2px solid #ff4d5e;color:#ffd6da;font-weight:800;letter-spacing:.02em;animation:iglitch .18s steps(2) 6;pointer-events:none}
+.iglitch b{color:#ff6b7a;font-size:clamp(14px,2vw,18px)}
+.iglitch span{font-size:clamp(20px,3vw,30px)}
+@keyframes iglitch{0%{transform:translate(-50%,0) skewX(0)}50%{transform:translate(calc(-50% + 4px),-2px) skewX(-8deg)}100%{transform:translate(calc(-50% - 3px),1px) skewX(6deg)}}
 </style>
 </head>
 <body>
