@@ -409,7 +409,7 @@ export class Engine {
       this.camera.position.lerp(this.shot.pos, k); this.lookCur.lerp(this.shot.look, k); this.camera.lookAt(this.lookCur);
     }
     const r = this.renderer;
-    if (document.querySelector('body > .mg')) return; // 미니게임 중에는 본 화면을 그리지 않음 (휴대폰 그래픽 메모리 절약)
+    if (document.querySelector('body > .mg:not(.live3d)')) return; // 미니게임 중에는 본 화면을 그리지 않음 (휴대폰 그래픽 메모리 절약)
     this.autoQuality(dt);
     r.setScissorTest(false); r.setViewport(0, 0, innerWidth, innerHeight);
     r.render(this.scene, this.camera);

@@ -163,6 +163,7 @@ function reconData() {
   }
 }
 
+export { makeDrone };
 export function playDrone(E) {
   return new Promise(async resolve => {
     const S = stage('mgd drone'); const F = fx();

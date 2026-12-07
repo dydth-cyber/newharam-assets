@@ -15,6 +15,10 @@ import * as UI from './ui.js';
 import { playMusic, withMusic, playAmbience } from './audio.js';
 import { playIntro } from './intro.js';
 import { playBookclub } from './mg_bookclub.js';
+import { playDodgeball } from './mg_dodgeball.js';
+import { playAlleyRun } from './mg_alleyrun.js';
+import { playPestGuard } from './mg_pestguard.js';
+import { playLanterns } from './mg_lanterns.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -426,10 +430,34 @@ async function whereFrom(d) {
 async function ch1Yard(d) {
   const s = d.state; d.save('ch1-yard');
   await d.setMap(() => buildSchool({ mode: 'dusk' }), {
-    riam: { at: 'entrance', face: 0, motions: LIAM },
+    riam: { at: 'entrance', face: 0, motions: [...LIAM, 'run', 'sad'] },
     olivia: { name: s.flags.met_olivia_r ? '올리비아' : '카메라를 든 아이', at: 'olivia', face: Math.PI / 2, motions: ['idle', 'talk', 'look', 'sad', 'walk', 'think', 'wave', 'no', 'yes'] },
+    dogyeom: { model: 'npc2', name: '도겸', at: V(6.4, 0, 13.1), face: 0, motions: ['idle', 'talk', 'point', 'wave', 'yes'] },
+    hayun: { model: 'npc3', name: '하윤', at: V(1.8, 0, 15), face: Math.PI / 2, motions: ['idle', 'talk', 'point', 'wave', 'yes'] },
+    jiho: { model: 'npc1', name: '반 친구 지호', at: V(11.2, 0, 15), face: -Math.PI / 2, motions: ['idle', 'talk', 'point', 'wave', 'yes'] },
   });
   const E = d.E, R = d.cast.riam; E.player = R;
+  // 6교시 체육: 피구 (액션 미니게임)
+  if (!s.mg.dodgeball || (s.mg.dodgeball.stars || 0) < 2) {
+    playMusic('walk_r2', { fade: 800 });
+    d.place('riam', V(6.4, 0, 15), 'dogyeom'); d.face('dogyeom', 'riam', true);
+    d.cam({ pos: V(9.6, 2.2, 19.4), look: V(6.4, 1.0, 13.6) });
+    await UI.fade(false, 900);
+    await UI.caption('6교시 체육 시간. 오늘은 피구다.', 2000);
+    await d.line('dogyeom', '리암! 피구 해 봤어? 공 오면 피하거나, 자신 있으면 받으면 돼!', { anim: 'wave' });
+    await d.line('riam', '공의 궤적은 계산할 수 있어. …받는 건, 해 본 적 없어.', { cam: 'close:riam' });
+    await d.line('hayun', '전학생이 맨 안쪽이야. 다 같이 노린다~', { anim: 'point', cam: 'close:hayun' });
+    d.hide();
+    const r = await playDodgeball(d, { center: V(6.4, 0, 15), throwers: ['dogyeom', 'hayun', 'jiho'] });
+    s.mg.dodgeball = { stars: Math.max(s.mg.dodgeball?.stars || 0, r.stars), catches: r.catches }; d.save();
+    d.place('riam', V(6.4, 0, 15), 'dogyeom'); d.place('dogyeom', V(6.4, 0, 13.1), 'riam'); d.faceEach('dogyeom', 'riam'); d.cam('two:riam:dogyeom');
+    await d.line('dogyeom', r.catches >= 2 ? '와, 공을 받았어?! 너 피구 처음 맞아?' : '끝까지 살아남았네! 다음엔 받는 것도 해 보자.', { anim: 'yes' });
+    await d.line('riam', '…재미있었어. 이게 "재미있다"인 것 같아.', { cam: 'close:riam' });
+    d.bond('classmates', 3);
+    d.hide(); await UI.fade(true, 800);
+  }
+  ['dogyeom', 'hayun', 'jiho'].forEach(id => d.show(id, false));
+  d.place('riam', 'entrance', V(0, 0, 10));
   playMusic('dusk_r', { fade: 1200 });
   d.cam({ pos: V(-4, 2.2, 16), look: V(-12, 1.2, 10) });
   await UI.fade(false, 1000);
@@ -529,6 +557,7 @@ async function ch1Summary(d) {
     ],
     quests: [
       { label: '주요 퀘스트 · 도서관 독서 토의', value: stars(s.mg.bookclub?.stars) },
+      { label: '액션 · 체육 시간 피구', value: stars(s.mg.dodgeball?.stars) },
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
@@ -581,7 +610,7 @@ async function ch2Start(d) {
 function oldTownCast() {
   const npcM = ['idle', 'talk', 'think', 'yes', 'no', 'wave', 'look', 'sad', 'sit'];
   return {
-    riam: { at: 'spawn', face: Math.PI / 2, motions: LIAM },
+    riam: { at: 'spawn', face: Math.PI / 2, motions: [...LIAM, 'run'] },
     olivia: { name: '올리비아', at: V(-27.2, 0, 3.0), face: 0, motions: OLIVIA_M },
     tony: { name: '수리점 아저씨', at: 'tony', face: 0, motions: TONY_M },
     dogyeom: { model: 'npc2', name: '도겸', at: 'student', face: Math.PI, motions: npcM },
@@ -699,6 +728,20 @@ async function ch2Town(d) {
   if (done() < QS.length) await d.explore('올리비아와 동네 사진 답사', hs.filter(h => h.enabled()), { count: `${done()} / ${QS.length}` });
   stop(); UI.setExplore(false); UI.setObjective('');
   if (!s.flags.r2_blackout) { s.flags.r2_blackout = true; E.map.blackout?.(); }
+  // 골목 달리기 시합 (액션 미니게임)
+  if (!s.mg.alleyrun || (s.mg.alleyrun.stars || 0) < 2) {
+    d.place('riam', V(-31, 0, 0.2), V(0, 0, 0)); d.place('olivia', V(-31, 0, 1.6), V(0, 0, 0)); d.faceEach('riam', 'olivia');
+    d.cam({ pos: V(-28.4, 1.7, -1.4), look: V(-31, 1.2, 1.0) });
+    await d.line('olivia', '사진은 다 찍었다. …정전이라 집에 가도 할 게 없네.', { anim: 'think', cam: 'ots:riam:olivia' });
+    await d.line('olivia', '저 길 끝까지 갔다가 여기로 먼저 돌아오는 사람이 이기기! 길에 떨어진 건전지는 주워 와. 정전엔 그게 보물이야.', { anim: 'point' });
+    await d.line('riam', '시합… 좋아. 이기고 싶어. 이것도 처음 드는 생각이야.', { cam: 'close:riam' });
+    d.hide();
+    const r = await playAlleyRun(d);
+    s.mg.alleyrun = { stars: Math.max(s.mg.alleyrun?.stars || 0, r.stars), batteries: r.batteries }; d.save();
+    d.place('riam', V(-31, 0, 0.2), 'olivia'); d.place('olivia', V(-31, 0, 1.5), 'riam'); d.faceEach('riam', 'olivia'); d.cam('two:riam:olivia');
+    await d.line('olivia', `헉… 헉… 너 숨도 안 차? 건전지 ${r.batteries}개면 우리 동네 손전등 다 켜겠다.`, { anim: 'talk' });
+    d.bond('olivia', 2);
+  }
   await meetTony(d);
   d.hide(); await UI.fade(true, 900);
   d.save('ch2-dinner');
@@ -942,6 +985,7 @@ async function ch2Summary(d) {
     ],
     quests: [
       { label: '주요 퀘스트 · 저녁 식탁의 관용어', value: stars(s.mg.idiom?.stars) },
+      { label: '액션 · 골목 달리기 시합', value: stars(s.mg.alleyrun?.stars) },
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
@@ -999,6 +1043,8 @@ async function ch3Start(d) {
 }
 
 /* ---------- 체험관 둘러보기 (문항 8) — 다섯 곳을 보면 사고 ---------- */
+const PEST_CFG = { stand: V(-5, 0, 2.6), camPos: V(-2.6, 3.3, 7.2), camLook: V(-11.5, 1.2, -3.5), spawnBox: [-3, 3, -9, 1],
+  slots: [V(-7.9, 1.4, -9), V(-7.9, 2.2, -5.4), V(-7.9, 1.0, -4.6), V(-7.9, 1.8, -1), V(-7.9, 1.2, 3), V(-11.4, 2.6, -1)] };
 async function ch3Farm(d) {
   const s = d.state;
   if (!d.cast.guide) { await d.setMap(buildFarmHall, farmCast()); playMusic('farm_r3'); }
@@ -1026,6 +1072,20 @@ async function ch3Farm(d) {
   objective();
   if (done() < QS.length) await d.explore('체험관 둘러보기', hs.filter(h => h.enabled()), { count: `${done()} / ${QS.length}` });
   UI.setExplore(false); UI.setObjective('');
+  // 스마트팜 지키기 (액션 미니게임)
+  if (!s.flags.r3_revealed && (!s.mg.pestguard || (s.mg.pestguard.stars || 0) < 2)) {
+    UI.sfx('glitch');
+    d.place('riam', V(-5, 0, 2.6), 'staff'); d.face('staff', 'riam', true); d.cam('ots:riam:staff');
+    await d.line('staff', '큰일이에요! 이웃 농장 수분 드론들이 신호가 꼬여서 우리 수직농장 작물을 쪼고 있어요!', { anim: 'talk' });
+    await d.line(null, '리암, 손바닥 전원 펄스를 약하게 쓰면 드론을 부수지 않고 멈출 수 있어. 대신… 들키지 않게.', { name: SEO_R });
+    d.hide();
+    const r = await playPestGuard(d, PEST_CFG);
+    s.mg.pestguard = { stars: Math.max(s.mg.pestguard?.stars || 0, r.stars), health: r.health }; d.save();
+    d.place('riam', V(-5, 0, 2.6), 'staff'); d.face('staff', 'riam', true); d.cam('ots:riam:staff');
+    await d.line('staff', '드론들이 다 멈췄어요! …어떻게 한 거예요? 손을 뻗으니까 그냥 툭툭 떨어지던데.', { anim: 'think' });
+    await d.line('riam', '…운이 좋았어요.', { cam: 'close:riam' });
+    d.hide();
+  }
   if (!s.flags.r3_revealed) { s.flags.r3_revealed = true; d.save(); await UI.caption('오후 2시. 마지막으로 모두 매달린 화분 틀 아래에 모였다.', 2200); await incident(d); }
   await afterIncident(d);
 }
@@ -1392,6 +1452,7 @@ async function ch3Summary(d) {
     ],
     quests: [
       { label: `주요 퀘스트 · ${s.mg.cardnews?.mode === 'nexus' ? '홍보팀의 카드 뉴스' : '정직한 카드 뉴스'}`, value: stars(s.mg.cardnews?.stars) },
+      { label: '액션 · 스마트팜 지키기', value: stars(s.mg.pestguard?.stars) },
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
@@ -1620,7 +1681,18 @@ async function ch4Roof(d) {
   after();
   if (done() < 2) await d.explore('옥상', hs.filter(h => h.enabled()), { count: `${done()} / 2` });
   UI.setExplore(false); UI.setObjective('');
-  d.place('riam', V(-0.4, 0, -4.7), V(-0.4, 3, -20)); d.place('olivia', V(-1.4, 0, -4.8), V(-1.4, 3, -20)); d.show('keeper', false);
+  d.show('keeper', false);
+  // 불빛 하나 켜 두기 (액션 미니게임) — 켠 등은 마지막 장면까지 남음
+  {
+    d.place('riam', V(-0.4, 0, -4.4), V(-0.4, 3, -20)); d.place('olivia', V(-1.6, 0, -4.2), 'riam'); d.faceEach('olivia', 'riam');
+    d.cam({ pos: V(1.0, 1.7, -2.4), look: V(-1.0, 1.4, -4.6) });
+    await d.line('olivia', '저기 건너편 골목 전깃줄 보여? 엄마가 있을 때는 여름밤마다 등을 켜 뒀대. 지금은 다 꺼졌어.', { anim: 'point' });
+    await d.line('riam', '…"불빛 하나 켜 둔다". 내 손에서 빛을 조금 만들 수 있어. 던져 볼게.', { cam: 'close:riam' });
+    d.hide();
+    const r = await playLanterns(d, { stand: V(-0.4, 0, -4.7) });
+    s.mg.lanterns = { stars: Math.max(s.mg.lanterns?.stars || 0, r.stars), lit: r.lit }; d.save();
+  }
+  d.place('riam', V(-0.4, 0, -4.7), V(-0.4, 3, -20)); d.place('olivia', V(-1.4, 0, -4.8), V(-1.4, 3, -20));
   d.cam({ pos: V(-0.9, 1.4, -2.4), look: V(-0.9, 2.2, -8) });
   if (s.path['4A'] === 0) {
     await d.line('olivia', '여름 하늘은 1년 뒤에 다시 와. 그때도 같이 보자. **약속해.**', { emph: true, anim: 'talk' });
@@ -1650,6 +1722,7 @@ async function ch4Summary(d) {
     ],
     quests: [
       { label: '주요 퀘스트 · 엘라의 시와 9년 전 기사', value: stars(s.mg.poem?.stars) },
+      { label: '액션 · 불빛 하나 켜 두기', value: stars(s.mg.lanterns?.stars) },
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
