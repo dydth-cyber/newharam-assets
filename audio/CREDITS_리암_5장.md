@@ -1,0 +1,6 @@
+# 리암 5장 「리셋 선언」 음악 출처 (모두 CC0, audioscape-music 카탈로그)
+- plaza_r5 — Inspiration / Rafael Krux (일요일 아침 시청 앞 광장)
+- appeal_r5 — In the middle of nowhere Remix / Reemax (주요 퀘스트 「토니의 호소문」)
+- stealth_r5 — Algorithmic / Pro Sensory (액션 「광장 빠져나가기」)
+- class_r5 — Eclaicie / GillesK (월요일 학급 토론)
+- choice_r5 — Skin cells touch / Brandon75689 (선택 5A, 골목 입구)

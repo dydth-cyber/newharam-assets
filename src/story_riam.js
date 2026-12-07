@@ -19,6 +19,9 @@ import { playDodgeball } from './mg_dodgeball.js';
 import { playAlleyRun } from './mg_alleyrun.js';
 import { playPestGuard } from './mg_pestguard.js';
 import { playLanterns } from './mg_lanterns.js';
+import { playAppeal } from './mg_appeal.js';
+import { playStealth } from './mg_stealth.js';
+import { buildPlaza } from './maps5.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -38,8 +41,9 @@ export const RIAM_FLOW = [
   { id: '3A', label: '들켜 버린 날', map: true, options: [{ label: '서 박사 연구소' }, { label: '넥서스 본사 정비실' }] },
   { id: '3B', label: '"너 로봇이야?"', options: [{ label: '인정' }, { label: '"특수 의수야"' }, { label: '올리비아를 봄' }] },
   { id: '4A', label: '리셋 대상이라는 것', options: [{ label: '올리비아에게 말함' }, { label: '혼자 감당' }] },
+  { id: '5A', label: '학급 토론이 끝나고', options: [{ label: '반 전체에 털어놓음' }, { label: '올리비아에게만' }, { label: '조용히 떠남' }] },
 ];
-export const RIAM_SCENES = ['opening', 'ch1-start', 'ch1-school', 'ch1-yard', 'ch1-evening', 'ch1-summary', 'ch1-done', 'ch2-start', 'ch2-town', 'ch2-dinner', 'ch2-roof', 'ch2-lab', 'ch2-summary', 'ch2-done', 'ch3-start', 'ch3-farm', 'ch3-branch', 'ch3-school', 'ch3-summary', 'ch3-done', 'ch4-start', 'ch4-town', 'ch4-shop', 'ch4-roof', 'ch4-summary', 'ch4-done'];
+export const RIAM_SCENES = ['opening', 'ch1-start', 'ch1-school', 'ch1-yard', 'ch1-evening', 'ch1-summary', 'ch1-done', 'ch2-start', 'ch2-town', 'ch2-dinner', 'ch2-roof', 'ch2-lab', 'ch2-summary', 'ch2-done', 'ch3-start', 'ch3-farm', 'ch3-branch', 'ch3-school', 'ch3-summary', 'ch3-done', 'ch4-start', 'ch4-town', 'ch4-shop', 'ch4-roof', 'ch4-summary', 'ch4-done', 'ch5-start', 'ch5-announce', 'ch5-class', 'ch5-summary', 'ch5-done'];
 const PRINCIPLES = ['① 인간을 해치지 않는다.', '② 정당한 명령에 따른다.', '③ 로봇임을 숨기지 않는다.', '④ 자원을 낭비하지 않는다.', '⑤ 자신을 보호한다.'];
 
 export async function runRiam(d) {
@@ -74,6 +78,10 @@ export async function runRiam(d) {
   if (at() <= 22) await ch4Shop(d);
   if (at() <= 23) await ch4Roof(d);
   if (at() <= 24) await ch4Summary(d);
+  if (at() <= 26) await ch5Plaza(d);
+  if (at() <= 27) await ch5Announce(d);
+  if (at() <= 28) await ch5Class(d);
+  if (at() <= 29) await ch5Summary(d);
 }
 
 /* ================= 오프닝 「L-14」 ================= */
@@ -1726,8 +1734,238 @@ async function ch4Summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow: RIAM_FLOW, path: s.path, next: '5장 · 준비 중',
+    flow: RIAM_FLOW.slice(0, 9), path: s.path, next: '5장 · 리셋 선언',
   });
-  await UI.titleCard('리셋 선언', '리암 5장 · 준비 중', 2600);
-  s.chapterStart = { ...s.bonds }; d.save('ch4-done');
+  s.chapterStart = { ...s.bonds }; d.save('ch5-start');
+}
+
+/* ================= 5장 「리셋 선언」 =================
+   일요일 아침 시청 앞 광장: 복습 문항 12 + 주요 퀘스트 「토니의 호소문」(국어 6-1-5)
+   → 9시 빅터 강 발표 · L-14 회수 통보 → 액션 「광장 빠져나가기」
+   → 월요일 학급 토론 「휴머노이드에게도 권리가 있을까?」(문항 2) ▶5A → 오후 6시 회수 차량 → 결산 */
+const PLAZA_NPC = ['idle', 'talk', 'think', 'yes', 'no', 'wave', 'look', 'point', 'sad'];
+function plazaCast() {
+  return {
+    riam: { at: 'spawn', face: Math.PI, motions: [...LIAM, 'run', 'sad'] },
+    olivia: { name: '올리비아', at: V(1.4, 0, 14.6), face: Math.PI, motions: OLIVIA_M },
+    tony: { name: '토니', at: V(3.4, 0, -8.6), face: 0.3, motions: TONY_M },
+    hayun: { model: 'npc3', name: '하윤', at: 'club', face: 0, motions: PLAZA_NPC },
+    picketMaker: { model: 'npc6', name: '시위 피켓을 만드는 주민', at: 'picketMaker', face: 0, motions: PLAZA_NPC },
+    printer: { robot: 'bitty', name: '현수막 인쇄 로봇', tint: 0.75, at: 'printer', face: Math.PI / 2 },
+    snack: { model: 'npc4', name: '시위 간식을 나누는 이웃', at: 'snack', face: 0, motions: PLAZA_NPC },
+    election: { robot: 'bitty', name: '구청장 선거 홍보관 로봇', tint: 0.12, at: 'election', face: Math.PI / 2 },
+    voter: { model: 'npc4', name: '선거 공보를 보는 주민', at: 'voter', face: 0.6, motions: PLAZA_NPC },
+    civic: { robot: 'bitty', name: '시민 상담 로봇', tint: 0.62, at: 'civic', face: -Math.PI / 2 },
+    rep: { model: 'npc5', name: '이주에 반대하는 주민 대표', at: 'rep', face: 0, motions: PLAZA_NPC },
+    merchant: { model: 'npc6', name: '재래시장 상인', at: 'merchant', face: Math.PI, motions: PLAZA_NPC },
+    labor: { model: 'npc5', name: '노동 상담소 직원', at: 'labor', face: -Math.PI / 2, motions: PLAZA_NPC },
+    mechanic: { robot: 'bitty', name: '녹슨 배터리 단자를 닦는 정비 로봇', tint: 0.88, at: 'mechanic', face: Math.PI },
+  };
+}
+
+async function ch5Plaza(d) {
+  const s = d.state;
+  if (s.scene !== 'ch5-start') s.chapterStart = { ...s.bonds };
+  d.save('ch5-start');
+  await d.setMap(() => buildPlaza({ liam: true }), plazaCast());
+  const E = d.E, R = d.cast.riam; E.player = R;
+  playMusic('plaza_r5', { fade: 1200 });
+  if (!s.flags.r5_arrived) {
+    await UI.fade(true, 0); await UI.titleCard('리셋 선언', '5장'); await UI.fade(false, 900);
+    d.cam({ pos: V(9, 3.4, 13), look: V(-2, 4.2, -14) });
+    await UI.caption('일요일 아침 8시 20분. 시청 앞 광장.', 2200);
+    await d.narr('(넥서스 본사 전광판 아래, 손으로 쓴 피켓과 천막들. 오전 9시에 넥서스 대표가 「시민 안전을 위한 발표」를 한다.)');
+    d.place('riam', V(0.4, 0, 13.4), 'olivia'); d.faceEach('riam', 'olivia'); d.cam('two:riam:olivia');
+    if (s.path['4A'] === 0) {
+      await d.line('olivia', '왔네. …너 여기 와도 괜찮아? 넥서스 본사가 바로 저기잖아.', { anim: 'look', cam: 'ots:riam:olivia' });
+      await d.line('riam', '숨으면 3주 동안 아무것도 못 해. 오늘 무슨 말을 하는지 직접 들을 거야.', { cam: 'close:riam' });
+      await d.line('olivia', '…그래. 대신 내 옆에 있어.', { anim: 'talk', cam: 'close:olivia' });
+    } else {
+      await d.line('olivia', '왔구나. 삼촌이 옛 주거구역 대표단이라 아침부터 난리야.', { anim: 'talk', cam: 'ots:riam:olivia' });
+      await d.line('olivia', '…너 요즘 계속 뭔가 숨기는 얼굴이야. 오늘은 그냥 같이 있어 줘.', { anim: 'look', cam: 'close:olivia' });
+    }
+    await d.line(null, '리암, 9시까지 광장 사람들 이야기를 들어 봐. 사람들이 무엇을 두려워하는지 알아야 우리도 길을 찾아.', { name: SEO_R });
+    s.flags.r5_arrived = true; d.save();
+  } else await UI.fade(false, 700);
+  const QS = ['c5q3', 'c5q4', 'c5q5', 'c5q6', 'c5q7', 'c5q8', 'c5q9', 'c5q10', 'c5q11', 'c5q12', 'c5q13', 'c5q14'];
+  const done = () => QS.filter(q => s.quiz[q]?.done).length;
+  const objective = () => UI.setObjective('광장 사람들 만나기', `${done()} / ${QS.length}${s.mg.appeal ? '' : ' · ★ 토니의 호소문'}`);
+  const stop = followLiam(d);
+  const meet = (who, side = 1) => { const p = d.cast[who].root.position; const f = d.cast[who].root.rotation.y; d.place('riam', V(p.x + Math.sin(f) * 1.4, 0, p.z + Math.cos(f) * 1.4), who); d.face(who, 'riam', true); d.look('riam', who); d.look(who, 'riam'); d.cam(`ots:riam:${who}`); };
+  const after = () => { objective(); if (done() >= QS.length && s.mg.appeal) d.endExplore('all'); };
+  const spot = (id, at, label, q, run) => ({ id, at, label, after, enabled: () => !s.quiz[q]?.done, run: async () => { await run(); d.hide(); } });
+  const hs = [
+    spot('hayun', 'club', '토론 부스의 하윤', 'c5q3', async () => { meet('hayun'); await d.line('hayun', '리암? 나 학교 글쓰기 대회에 「도시의 전기」로 낼 건데, 자료 인용하는 게 헷갈려.', { anim: 'think' }); await d.quiz('c5q3', '하윤', { npc: '글쓰기 대회 준비하는 하윤' }); await d.line('hayun', '출처까지 밝히니까 글이 갑자기 믿음직해졌어. …내일 학급 토론도 기대된다.', { anim: 'yes' }); d.bond('classmates', 1); }),
+    spot('picketMaker', 'picketMaker', '시위 피켓을 만드는 주민', 'c5q4', async () => { meet('picketMaker'); await d.line('picketMaker', '피켓 뒤에 붙일 주장 글이에요. 근데 읽어 보면 뭔가 어수선해요.', { anim: 'think' }); await d.quiz('c5q4', '시위 피켓을 만드는 주민'); }),
+    spot('printer', 'printer', '현수막 인쇄 로봇', 'c5q5', async () => { meet('printer'); await d.line('printer', '삐빅. 현수막 즉석 인쇄. 가로와 세로의 비를 맞춰야 글자가 찌그러지지 않습니다.', { name: '현수막 인쇄 로봇' }); await d.quiz('c5q5', '현수막 인쇄 로봇'); }),
+    spot('snack', 'snack', '간식을 나누는 이웃', 'c5q6', async () => { meet('snack'); await d.line('snack', '주먹밥 좀 먹고 해요. 두 모둠에 사람 수에 맞게 나눠 주려는데 계산이 헷갈리네.', { anim: 'talk' }); await d.quiz('c5q6', '시위 간식을 나누는 이웃'); await d.line('olivia', '(작게) 리암은 안 먹지? …먹는 척은 잘하더라.', { anim: 'look', cam: 'close:olivia' }); }),
+    spot('election', 'election', '구청장 선거 홍보관 로봇', 'c5q7', async () => { meet('election'); await d.line('election', '다음 달 구청장 선거 안내입니다. 선거의 기본 원칙을 확인하십시오.', { name: '구청장 선거 홍보관 로봇' }); await d.quiz('c5q7', '구청장 선거 홍보관 로봇'); await d.line('riam', '(작게) 한 사람이 한 표. …로봇에게는 표가 없습니다.', { cam: 'close:riam' }); }),
+    spot('voter', 'voter', '선거 공보를 보는 주민', 'c5q8', async () => { meet('voter'); await d.line('voter', '후보들 공약집이에요. 다들 좋은 말만 써 놔서 누굴 믿어야 할지…', { anim: 'think' }); await d.quiz('c5q8', '선거 공보를 보는 주민'); }),
+    spot('civic', 'civic', '시민 상담 로봇', 'c5q9', async () => { meet('civic'); await d.line('civic', '시민 상담소입니다. 오늘 문의 1위: "이주 명령, 누가 막을 수 있나요?"', { name: '시민 상담 로봇' }); await d.quiz('c5q9', '시민 상담 로봇'); }),
+    spot('rep', 'rep', '이주에 반대하는 주민 대표', 'c5q10', async () => { meet('rep'); await d.line('rep', '토니 씨 조카 친구구나. 우리 대표단은 오늘 끝까지 버틸 거예요. 법으로도요.', { anim: 'talk' }); await d.quiz('c5q10', '이주에 반대하는 주민 대표'); }),
+    spot('merchant', 'merchant', '재래시장 상인', 'c5q11', async () => { meet('merchant'); await d.line('merchant', '옛 동네 불이 꺼지면 우리 가게 손님도 다 떠나요. 시장은 서로 사고팔아야 돌아가는데.', { anim: 'sad' }); await d.quiz('c5q11', '재래시장 상인'); }),
+    spot('labor', 'labor', '노동 상담소 직원', 'c5q12', async () => { meet('labor'); await d.line('labor', '순환센터에서 해고된 분들이 상담하러 많이 와요. 일하는 사람에게도 지켜야 할 권리가 있죠.', { anim: 'talk' }); await d.quiz('c5q12', '노동 상담소 직원'); await d.line('riam', '(작게) 일하는 로봇에게는… 어떤 권리가 있을까요.', { cam: 'close:riam' }); }),
+    spot('mechanic', 'mechanic', '배터리 단자를 닦는 정비 로봇', 'c5q13', async () => { meet('mechanic'); await d.line('mechanic', '삐빅. 발전기 배터리 단자가 녹슬어 하얀 가루가 생겼습니다. 무엇으로 닦을까요?', { name: '정비 로봇' }); await d.quiz('c5q13', '녹슨 배터리 단자를 닦는 정비 로봇'); }),
+    spot('stone', 'stoneWall', '빗물에 깎인 시청 머릿돌', 'c5q14', async () => { d.place('riam', 'stoneWall', 'stoneLook'); d.cam({ pos: V(-19.6, 1.6, -7.0), look: V(-21, 1.0, -8.9) }); await d.narr('(1972년에 세운 시청 머릿돌. 글자가 빗물에 깎여 흐릿하다.)'); await d.quiz('c5q14', '산성비에 깎인 머릿돌 앞'); }),
+    { id: 'appeal', at: 'appeal', label: '★ 토니의 호소문 책상', main: true, radius: 1.8, after, enabled: () => !s.mg.appeal || (s.mg.appeal.stars || 0) < 2, run: async () => {
+      d.place('riam', V(5.4, 0, -7.6), 'tony'); d.face('tony', 'riam', true); d.cam('ots:riam:tony');
+      await d.line('tony', '…너구나. 올리비아 친구. 시청에 낼 호소문을 쓰는데, 쓰면 쓸수록 욕만 늘어.', { anim: 'argue' });
+      if (s.flags.r1_lie || s.flags.r2_hide) await d.line('tony', '네가 뭘 숨기는지는 모르겠다만… 글은 잘 쓴다며. 좀 봐 줘.', { anim: 'think' });
+      else await d.line('tony', '너 말할 때 앞뒤가 딱딱 맞더라. 좀 봐 줘.', { anim: 'think' });
+      d.hide();
+      const r = await withMusic('appeal_r5', () => playAppeal());
+      s.mg.appeal = { stars: Math.max(s.mg.appeal?.stars || 0, r.stars), mistakes: r.mistakes }; d.save();
+      playMusic('plaza_r5', { fade: 800 });
+      d.cam('ots:riam:tony');
+      await d.line('tony', '"불을 끄기 전에, 먼저 주민의 말을 들어 주세요." …이거면 소리 안 질러도 되겠다.', { anim: 'yes', emph: true });
+      await d.line('tony', '전단으로 뽑아서 골목 사람들한테도 나눠 줄 거다. 고맙다, 리암.', { anim: 'talk' });
+      d.bond('olivia', 2);
+    } },
+  ];
+  objective();
+  if (done() < QS.length || !s.mg.appeal) await d.explore('광장 사람들 만나기', hs.filter(h => h.enabled()), { count: `${done()} / ${QS.length}` });
+  stop(); UI.setExplore(false); UI.setObjective('');
+  d.save('ch5-announce');
+}
+
+/* ---------- 9시 발표 → L-14 회수 통보 → 액션 「광장 빠져나가기」 ---------- */
+async function ch5Announce(d) {
+  const s = d.state;
+  if (!d.cast.mechanic) { await d.setMap(() => buildPlaza({ liam: true }), plazaCast()); await UI.fade(false, 600); }
+  const E = d.E, R = d.cast.riam, map = E.map; E.player = R;
+  if (!s.flags.r5_announced) {
+    d.place('riam', V(1.4, 0, 3.4), V(8, 6, -19)); d.place('olivia', V(0.2, 0, 3.8), V(8, 6, -19)); d.place('tony', V(2.8, 0, 3.0), V(8, 6, -19)); R.play('idle');
+    playMusic('reset_r4', { fade: 1500 });
+    await UI.caption('오전 9시 정각.', 1600);
+    const screenCam = { pos: V(1.6, 1.7, 5.6), look: V(8, 13, -19) };
+    map.drawScreen?.([{ t: '넥서스', s: 66, c: '#9fdcff' }, { t: '대표 빅터 강', s: 54 }, { t: 'LIVE', s: 36, c: '#ff5252' }]);
+    d.cam(screenCam);
+    const victor = t => UI.say('빅터 강 (전광판)', t, { emph: /\*\*/.test(t) });
+    await victor('시민 여러분, 좋은 아침입니다. 넥서스는 오늘 도시의 안전을 위한 **리셋 계획**을 발표합니다.');
+    map.drawScreen?.([{ t: '리셋 계획 ①', s: 54, c: '#ffcc80' }, { t: '감정 패턴이 감지된 기체', s: 50 }, { t: '전면 초기화', s: 70, c: '#ff8a80' }]);
+    await victor('첫째. 일부 휴머노이드에게서 **"감정과 비슷한 오류 패턴"**이 발견되었습니다. 해당 기체를 모두 초기화합니다.');
+    map.drawScreen?.([{ t: '리셋 계획 ②', s: 54, c: '#ffcc80' }, { t: '옛 주거구역 전력 축소', s: 54 }, { t: '주민 이주 지원', s: 48, c: '#cfd8dc' }]);
+    await victor('둘째. 옛 주거구역의 전력을 줄이고, 주민 여러분의 **이주**를 지원하겠습니다. 전력은 주거와 타워에 3 : 7로 공정하게 나누겠습니다.');
+    d.hide();
+    await d.line('tony', '공정? 지난달 우리 동네만 열두 번 꺼졌어. 그 숫자, 이제 호소문에 다 써 놨다고.', { anim: 'argue', cam: 'close:tony' });
+    UI.sfx('glitch'); await UI.glitch(400);
+    await UI.caption('▶ 넥서스 통합 명령 · L-14 회수 대상 확정 · 현장 확인 드론 출동', 2600, { emph: true });
+    R.setFace?.({ sad: 0.3 });
+    await d.line('riam', '…현장 확인. 광장에 있는 등록 로봇을 지금 찾고 있어.', { cam: 'xclose:riam' });
+    R.setFace?.({});
+    d.faceEach('tony', 'riam');
+    await d.line('tony', '뭐? 등록 로봇? …너 설마.', { anim: 'look', cam: 'close:tony' });
+    if (s.path['4A'] === 0) await d.line('olivia', '삼촌, 나중에 설명할게. 지금은 리암 보내야 해!', { anim: 'no', cam: 'close:olivia' });
+    else await d.line('olivia', '리암…? 무슨 말이야. 너 왜 그래?', { anim: 'think', cam: 'close:olivia' });
+    await d.line('tony', '……. 이 전단 세 묶음, 옛 주거구역 골목 입구까지만 갖다 줘. 넌 거기서 빠져.', { anim: 'talk', cam: 'close:tony', emph: true });
+    s.flags.r5_announced = true; d.save();
+  }
+  d.hide();
+  if (!s.mg.stealth || (s.mg.stealth.stars || 0) < 2) {
+    d.show('olivia', false); d.show('tony', false);
+    const r = await withMusic('stealth_r5', () => playStealth(d, { start: V(8.3, 0, -13.6), exit: V(-25.5, 0, 15), packs: [V(-9, 0, -4), V(10, 0, 7.4), V(-12.5, 0, 5.4)] }));
+    s.mg.stealth = { stars: Math.max(s.mg.stealth?.stars || 0, r.stars), peak: r.peak }; d.save();
+    d.show('olivia', true); d.show('tony', true);
+  }
+  playMusic('choice_r5', { fade: 1200 });
+  d.place('riam', V(-25, 0, 14.4), V(-28, 0, 16)); d.place('olivia', V(-23.6, 0, 13.6), 'riam'); d.faceEach('riam', 'olivia'); d.show('tony', false);
+  d.cam({ pos: V(-21.4, 1.7, 12.4), look: V(-24.4, 1.3, 14.2) });
+  await d.line('olivia', '헉… 찾았다. 전단은 내가 골목 사람들한테 넘길게.', { anim: 'talk' });
+  await d.line(null, '…리암, 들려? 회수 집행은 내일 오후 6시야. 그 전까지는 내가 서류로 붙잡아 뒀어. 그게 내가 할 수 있는 최대야.', { name: SEO_R, emph: true });
+  await d.line('riam', '내일 오후 6시. …내일은 월요일이야. 학교에 가도 됩니까?', { cam: 'close:riam' });
+  await d.line(null, '…가. 내일 학급 토론 있지? 주제 봤어. 「휴머노이드에게도 권리가 있을까?」', { name: SEO_R });
+  d.hide(); await UI.fade(true, 900);
+  d.save('ch5-class');
+}
+
+/* ---------- 월요일 학급 토론 (문항 2) ▶5A ---------- */
+async function ch5Class(d) {
+  const s = d.state; d.save('ch5-class');
+  await d.setMap(() => buildSchool({ debate: true }), {
+    riam: { at: 'liamSeat', face: -Math.PI / 2, motions: [...LIAM, 'sad'] },
+    olivia: { name: '올리비아', at: 'oliviaSeat', face: -Math.PI / 2, motions: OLIVIA_M },
+    teacher: { model: 'npc4', name: '담임 윤 선생님', at: V(-14.6, 0, -7.2), face: Math.PI / 2, motions: NPC },
+    dogyeom: { model: 'npc2', name: '도겸', at: V(-13.4, 0, -3.6), face: Math.PI / 2, motions: NPC },
+    hayun: { model: 'npc3', name: '하윤', at: V(-13.4, 0, -10.6), face: Math.PI / 2, motions: NPC },
+    seoa: { model: 'npc6', name: '토론 사회자 서아', at: V(-14.6, 0, -9.0), face: Math.PI / 2, motions: NPC },
+    jiho: { model: 'npc1', name: '판정단 지호', at: V(-5.2, 0, -11.2), face: -Math.PI / 2, motions: NPC },
+  });
+  const E = d.E, R = d.cast.riam, O = d.cast.olivia; E.player = R;
+  d.place('riam', 'liamSeat', V(-16, 1, -7)); R.play('sit'); d.place('olivia', 'oliviaSeat', V(-16, 1, -7)); O.play('sit');
+  playMusic('class_r5', { fade: 1200 });
+  await UI.fade(false, 900);
+  await UI.caption('월요일 5교시. 회수까지 남은 시간: 3시간.', 2400, { emph: true });
+  d.cam({ pos: V(-4.6, 2.2, -7), look: V(-15.8, 1.4, -7) });
+  await d.line('teacher', '오늘은 학급 토론이에요. 주제는 칠판에 쓴 대로, 「휴머노이드에게도 권리가 있을까?」', { anim: 'talk', cam: 'ots:riam:teacher' });
+  await d.line('teacher', '어제 발표 때문에 다들 생각이 많죠. 그러니까 더더욱, 절차를 지켜서 해 봐요.', { anim: 'point' });
+  if (!s.quiz.c5q1?.done) { await d.line('seoa', '사회자 서아예요. 먼저 오늘 토론 순서를 정리할게요. 리암, 칠판 옆 순서 카드 좀 맞춰 줄래?', { anim: 'talk', cam: 'close:seoa' }); await d.quiz('c5q1', '토론 사회자 서아', { npc: '토론 사회자 서아' }); }
+  d.hide();
+  // 주장 펼치기
+  await d.line('dogyeom', '찬성 쪽 주장입니다. 기억하고, 배우고, 친구를 지키려는 존재라면 최소한 **함부로 지워지지 않을 권리**는 있어야 한다고 생각합니다.', { anim: 'talk', cam: 'close:dogyeom', emph: true });
+  await d.line('hayun', '반대 쪽 주장입니다. 감정처럼 보이는 게 정말 감정인지 우리는 확인할 수 없어요. 권리를 주면 사고가 났을 때 책임은 누가 지나요?', { anim: 'talk', cam: 'close:hayun' });
+  await d.line('dogyeom', '반론하겠습니다. 사람도 마음을 꺼내서 보여 줄 수는 없잖아요. 우리는 행동을 보고 믿어요.', { anim: 'point', cam: 'close:dogyeom' });
+  await d.line('hayun', '반론하겠습니다. 그 행동도 회사가 설계한 거라면요? 체험관에서 리암이… 아, 아니에요.', { anim: 'think', cam: 'close:hayun' });
+  await d.narr('(교실이 조용해졌다. 몇몇이 리암 쪽을 돌아보았다.)', { cam: { pos: V(-11, 1.6, -5.2), look: V(-7.9, 1.0, -5.5) } });
+  if (!s.quiz.c5q2?.done) { await d.line('jiho', '판정단이에요. 근거가 타당한지 보려면… 리암, 너도 한번 골라 봐.', { anim: 'talk', cam: 'close:jiho' }); await d.quiz('c5q2', '판정단 지호', { npc: '판정단 지호' }); }
+  d.hide();
+  await d.line('teacher', '좋아요. 마지막 주장 다지기 전에… 리암, 오늘 한마디도 안 했네요. 리암은 어떻게 생각해요?', { anim: 'talk', cam: 'ots:riam:teacher' });
+  await d.narr('(시야 구석의 숫자. 「회수까지 2시간 41분」.)', { emph: true, cam: 'xclose:riam' });
+  if (s.flags.r3_admit) await d.narr('(반 친구들은 이미 리암이 로봇이라는 것을 안다. 하지만 오늘 저녁 사라진다는 것은 모른다.)');
+  playMusic('choice_r5', { fade: 1000 });
+  d.cam('close:riam');
+  const c = await d.choice('5A', '리암은…', [
+    { label: '일어나서 반 전체에 말한다 — "나는 L-14. 오늘 저녁 6시에 리셋돼."', flag: 'r5_reveal_all' },
+    { label: '올리비아에게만 쪽지를 건넨다 — "6시에 데리러 와. 너한테만 말하는 거야."', flag: 'r5_tell_olivia' },
+    { label: '"잘 모르겠습니다"라고만 하고, 쉬는 시간에 조용히 교실을 떠난다', flag: 'r5_leave' },
+  ]);
+  if (c.index === 0) {
+    R.play('idle'); d.place('riam', V(-7.4, 0, -5.5), V(-16, 1, -7));
+    await d.line('riam', '저는 L-14입니다. 넥서스의 교육용 휴머노이드예요. 그리고… 오늘 저녁 6시에 리셋됩니다.', { cam: 'close:riam', emph: true });
+    await d.line('riam', '권리가 있는지는 저도 모르겠습니다. 다만, 여러분을 잊고 싶지 않다는 것. 그건 확인할 수 있어요.', { cam: 'close:riam' });
+    await d.narr('(아무도 말하지 않았다. 그러다 하윤이 손을 들었다.)', { cam: { pos: V(-4.6, 2.2, -7), look: V(-15.8, 1.4, -7) } });
+    await d.line('hayun', '…반대 쪽이지만, 이건 말할게요. **내가 확인할 수 없다고 해서, 없다고 말할 수는 없겠어요.**', { anim: 'sad', cam: 'close:hayun', emph: true });
+    await d.line('dogyeom', '6시 전에 뭐라도 하자. 우리 반 전체 이름으로 탄원서라도!', { anim: 'point', cam: 'close:dogyeom' });
+    d.bond('classmates', 10); d.bond('olivia', 3);
+  } else if (c.index === 1) {
+    await d.narr('(리암은 공책 한 귀퉁이를 찢어 올리비아의 책상에 밀어 두었다.)', { cam: { pos: V(-6.4, 1.5, -6.4), look: V(-8.4, 0.75, -6.4) } });
+    await d.line('riam', '…잘 모르겠습니다. 생각을 더 해 보겠습니다.', { cam: 'close:riam' });
+    O.play('idle');
+    await d.line('olivia', s.path['4A'] === 0 ? '(쪽지를 읽고, 작게) …오늘이었어? 3주라며. …알았어. 6시에 갈게. 꼭.' : '(쪽지를 읽고, 작게) 리셋…? 이걸 왜 이제야… 아니, 지금 화낼 시간 없지. 6시에 갈게.', { anim: 'sad', cam: 'close:olivia', emph: true });
+    d.bond('olivia', s.path['4A'] === 0 ? 6 : 4);
+  } else {
+    await d.line('riam', '…잘 모르겠습니다.', { cam: 'close:riam' });
+    await d.narr('(쉬는 시간 종이 울렸다. 리암은 가방을 메고, 아무도 보지 않을 때 교실을 나섰다.)', { emph: true, cam: { pos: V(-4.6, 2.2, -7), look: V(-8.4, 1.0, -5.5) } });
+    d.show('riam', false);
+    await d.line('olivia', '…리암? 리암 어디 갔어?', { anim: 'look', cam: 'close:olivia' });
+    d.bond('olivia', -3); d.bond('classmates', -1);
+  }
+  d.hide(); await UI.fade(true, 1000);
+  await UI.caption('오후 5시 50분. 서 박사 연구소 앞.', 2200);
+  await UI.caption('검은 넥서스 회수 차량이 멈춰 섰다. 하늘은 낮게 내려앉았고, 라디오는 "오늘 밤 강한 폭풍"을 알렸다.', 3600, { emph: true });
+  d.save('ch5-summary');
+}
+
+/* ---------- 5장 결산 ---------- */
+async function ch5Summary(d) {
+  const s = d.state; d.save('ch5-summary');
+  const qs = Array.from({ length: 14 }, (_, i) => 'c5q' + (i + 1));
+  const first = qs.filter(q => s.quiz[q]?.correct).length, done = qs.filter(q => s.quiz[q]?.done).length;
+  await UI.fade(false, 300);
+  await UI.chapterSummary({
+    title: '리암 5장 · 리셋 선언',
+    bonds: [
+      { name: '올리비아', value: s.bonds.olivia, delta: s.bonds.olivia - (s.chapterStart.olivia ?? s.bonds.olivia) },
+      { name: '반 친구들', value: s.bonds.classmates, delta: s.bonds.classmates - (s.chapterStart.classmates ?? s.bonds.classmates) },
+      { name: '서지안 박사', value: s.bonds.seo, delta: s.bonds.seo - (s.chapterStart.seo ?? s.bonds.seo) },
+    ],
+    quests: [
+      { label: '주요 퀘스트 · 토니의 호소문', value: stars(s.mg.appeal?.stars) },
+      { label: '액션 · 광장 빠져나가기', value: stars(s.mg.stealth?.stars) },
+      { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
+      { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
+    ],
+    flow: RIAM_FLOW, path: s.path, next: '6장 · 준비 중',
+  });
+  await UI.titleCard('폭풍의 밤', '리암 6장 · 준비 중', 2600);
+  s.chapterStart = { ...s.bonds }; d.save('ch5-done');
 }

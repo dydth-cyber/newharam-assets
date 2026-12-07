@@ -179,7 +179,7 @@ export async function buildLab({ mode = 'night' } = {}) {
 }
 
 /* ================= 하람중학교 ================= */
-export async function buildSchool({ mode = 'day' } = {}) {
+export async function buildSchool({ mode = 'day', debate = false } = {}) {
   const [P] = await Promise.all([loadPhotos(['wood_floor', 'plaster', 'brick', 'paving', 'grass', 'concrete', 'seoul_landsat']), loadProps(), loadPack('school'), loadPack('ruins'), loadPack('furn')]);
   const B = new Builder();
   const dusk = mode === 'dusk';
@@ -224,7 +224,10 @@ export async function buildSchool({ mode = 'day' } = {}) {
 
   // ---------- 2학년 3반 교실 (x -16~-2, z -12~-2) ----------
   // 칠판(앞, 서쪽 벽 x=-16 → 학생은 서쪽을 봄)
-  const board = boardTex((g, w, h) => { g.fillStyle = '#f5f5f5'; g.font = `700 52px ${FONT}`; g.fillText('2학기 첫날 · 9월 1일', 40, 80);
+  const board = debate ? boardTex((g, w, h) => { g.fillStyle = '#f5f5f5'; g.font = `700 46px ${FONT}`; g.fillText('학급 토론 · 12월 14일 (월)', 40, 76);
+    g.font = `800 56px ${FONT}`; g.fillStyle = '#fff59d'; g.fillText('휴머노이드에게도 권리가 있을까?', 40, 170);
+    g.fillStyle = '#e0e0e0'; g.font = `500 34px ${FONT}`; ['① 주장 펼치기  ② 반론하기  ③ 주장 다지기  ④ 판정', '근거: 관련 있고 · 사실로 확인할 수 있고 · 출처가 믿을 만하게'].forEach((t, i) => g.fillText(t, 60, 260 + i * 62));
+    g.fillStyle = '#90caf9'; g.font = `700 36px ${FONT}`; g.fillText('찬성 ← 창가   |   복도 → 반대', 60, 440); }, { w: 1280, h: 512 }) : boardTex((g, w, h) => { g.fillStyle = '#f5f5f5'; g.font = `700 52px ${FONT}`; g.fillText('2학기 첫날 · 9월 1일', 40, 80);
     g.font = `600 40px ${FONT}`; g.fillStyle = '#fff59d'; g.fillText('과제: 우리 동네 지속가능 지도 (2인 1조)', 40, 170);
     g.fillStyle = '#e0e0e0'; g.font = `500 34px ${FONT}`; ['① 디지털 영상 지도로 동네 찾기', '② 위도·경도로 위치 표시', '③ 순환·에너지·녹지 조사'].forEach((t, i) => g.fillText(t, 60, 250 + i * 56));
     g.fillStyle = '#ffab91'; g.font = `700 36px ${FONT}`; g.fillText('전학생 환영!', 760, 440); }, { w: 1280, h: 512 });

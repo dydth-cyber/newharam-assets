@@ -48,7 +48,7 @@ function tent(B, x, z, ry, { w = 3.2, d = 2.4, color = 0x1e88e5, label = '', sub
 }
 
 /* ================= 타워 광장 (아침) ================= */
-export async function buildPlaza({ mode = 'day', truck = false } = {}) {
+export async function buildPlaza({ mode = 'day', truck = false, liam = false } = {}) {
   await loadProps();
   const B = new Builder();
   const storm = mode === 'storm';
@@ -149,6 +149,24 @@ export async function buildPlaza({ mode = 'day', truck = false } = {}) {
   for (let i = 0; i < 6; i++) { const x = -26 + i * 10.4; const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 7, 8), M(0xeceff1, { metalness: 0.6 })); pole.position.set(x, 3.5, -19); B.group.add(pole); const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.9, 8, 1), new THREE.MeshStandardMaterial({ color: i % 2 ? 0x1e88e5 : 0xeceff1, side: THREE.DoubleSide, roughness: 0.9 })); fl.position.set(x + 0.72, 6.4, -19); B.group.add(fl); B.updaters.push((dt, t) => { const p = fl.geometry.attributes.position; for (let k = 0; k < p.count; k++) { const xx = p.getX(k); p.setZ(k, Math.sin(t * 4 + xx * 4 + i) * 0.08 * (xx + 0.7)); } p.needsUpdate = true; }); }
   // 경계: 바리케이드 + 차도 너머 배경
   barricade(B, 0, 18.6, { width: 30, label: '행사 구역 · 차량 통제' }); barricade(B, -30, 16, { ry: Math.PI / 2, width: 6, label: '행사 구역' }); barricade(B, 30, 16, { ry: Math.PI / 2, width: 6, label: '행사 구역' });
+  // 리암 5장: 노동 상담소, 현수막 인쇄 천막, 간식 나눔 매대, 발전기 정비 자리, 산성비에 깎인 머릿돌, 토니의 호소문 책상
+  if (liam) {
+    tent(B, 22, -2, -Math.PI / 2, { label: '노동 상담소', sub: '일하는 사람의 권리', color: 0x6d4c41, bg: '#4e342e' });
+    tent(B, -21, 13.6, Math.PI / 2, { label: '현수막 즉석 인쇄', sub: '피켓 · 현수막 · 전단', color: 0x8e24aa, bg: '#6a1b9a' });
+    const snack = stall(B, -6, -7.6, 0, { w: 2.0, a: '#f9a825', b: '#fffde7' });
+    for (const [dx, n] of [[-0.5, 'crate_buns'], [0.5, 'crate_buns']]) { const p = B.prop(n, 0, 0, { hgt: 0.3, y: snack.top }); if (p) { snack.g.add(p); p.position.set(dx, snack.top, 0); } }
+    chalkboard(B, -4.4, -7.2, 0.3, ['따뜻한 보리차', '주먹밥 나눔', '함께 버텨요']);
+    B.prop('generator', 20.5, -12.6, { hgt: 1.1, ry: Math.PI, collide: true });
+    for (const dx of [-0.5, 0.5]) B.prop('Box_A', 19.2 + dx, -12.2, { hgt: 0.42 });
+    B.prop('obelisk', -21, -10, { hgt: 3.0, collide: true, tint: 0x9e9e9e });
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.7), new THREE.MeshStandardMaterial({ map: textTexture([{ t: '시청 머릿돌', size: 54, color: '#3e2723' }, { t: '1972', size: 44, color: '#4e342e' }, { t: '(글자가 빗물에 깎여 흐릿함)', size: 28, weight: 500, color: '#6d4c41' }], { w: 512, h: 320, bg: '#bcaaa4' }), roughness: 0.95 }));
+    plaque.position.set(-21, 0.9, -8.9); B.group.add(plaque);
+    for (const sx of [-0.5, 0.5]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 0.05), M(0x5d4037)); leg.position.set(-21 + sx, 0.45, -8.94); B.group.add(leg); }
+    B.prop('table_medium', 4.8, -8.8, { hgt: 0.76, collide: true });
+    const draft = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.56), new THREE.MeshStandardMaterial({ map: textTexture([{ t: '호소문 (초안)', size: 40, color: '#263238' }, { t: '우리 동네의 불을', size: 26, weight: 500, color: '#455a64' }, { t: '끄지 말아 주세요', size: 26, weight: 500, color: '#455a64' }], { w: 256, h: 340, bg: '#fafafa' }), roughness: 0.9 }));
+    draft.rotation.x = -Math.PI / 2; draft.rotation.z = 0.2; draft.position.set(4.7, 0.775, -8.8); B.group.add(draft);
+    Object.assign(B.points, { labor: V(20.2, 0, -2), printer: V(-19.4, 0, 13.6), snack: V(-6, 0, -6.6), mechanic: V(20.5, 0, -11.0), stoneWall: V(-21, 0, -8.2), stoneLook: V(-21, 1.0, -8.9), appeal: V(4.8, 0, -7.8), appealLook: V(4.7, 0.78, -8.8) });
+  }
   Object.assign(B.points, { spawn: V(0, 0, 15.5), club: V(-7, 0, 9.3), judge: V(-4.6, 0, 9.0), picketMaker: V(-3.2, 0, -10.6), election: V(-14.2, 0, 3.4), voter: V(-17.6, 0, 7.4), civic: V(14.2, 0, 3.4), rep: V(-0.6, 0, -9.6), merchant: V(7, 0, 10.6), tony: V(3.4, 0, -10.2), olivia: V(10.6, 0, 6.4), screenLook: V(8, 14, -19), stageFront: V(8, 0, -13.6), center: V(0, 0, 6) });
   return B.finish({ ambience: storm ? 'storm' : 'crowd', music: storm ? 'stealth' : 'plaza', bounds: [-28, 28, -16.6, 17.6], background: new THREE.Color(storm ? 0x121820 : 0xa9c1d3), fog: storm ? new THREE.Fog(0x151c24, 14, 80) : new THREE.Fog(0xb8cad8, 60, 190), portraitBg: new THREE.Color(storm ? 0x1c2630 : 0x40566a), envIntensity: storm ? 0.25 : 0.6, exposure: storm ? 1.0 : 0.9, drawScreen });
 }
