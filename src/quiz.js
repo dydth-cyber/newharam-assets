@@ -1063,8 +1063,9 @@ export function prepareQuestion(base, id, ctx) {
   // 다른 캐릭터 동선에 맞춘 상황 설명 (같은 문항, 다른 장면) — { ask, passage, hint, npc }
   if (ctx && typeof ctx === 'object') {
     for (const k of ['ask', 'passage', 'hint', 'npc']) if (ctx[k]) q[k] = ctx[k];
-    for (const [a, b] of ctx.swap || []) { q.ask = q.ask.replace(a, b); if (q.hint) q.hint = q.hint.replace(a, b); }
-    if (ctx.pre) q.ask = ctx.pre + ' ' + q.ask;
+    for (const [a, b] of ctx.swap || []) { if (q.ask) q.ask = q.ask.replace(a, b); if (q.hint) q.hint = q.hint.replace(a, b); }
+    // 두 문제짜리(mc2)처럼 공통 질문이 없는 문항은 상황 설명만 위에 보여 줌 (undefined가 붙지 않게)
+    if (ctx.pre) q.ask = q.ask ? ctx.pre + ' ' + q.ask : ctx.pre;
   }
   if (q.type === 'mc' && !GEN[id]) mixOptions(q);
   if (q.type === 'mc2') q.parts.forEach(mixOptions);
