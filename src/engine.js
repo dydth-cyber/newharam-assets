@@ -119,7 +119,7 @@ export class Character {
   resetPhysics() { this.root.updateMatrixWorld(true); this.vrm.springBoneManager?.reset(); }
   faceTowards(p, instant = false) {
     const ang = Math.atan2(p.x - this.root.position.x, p.z - this.root.position.z);
-    if (instant) this.root.rotation.y = ang; else this.turnGoal = ang;
+    if (instant) { this.root.rotation.y = ang; this.turnGoal = undefined; } else this.turnGoal = ang; // 바로 돌릴 때는 남아 있던 회전 목표를 지움 (안 지우면 다시 돌아가 뒤통수가 찍힘)
   }
   update(dt) {
     if (this.turnGoal !== undefined) {
@@ -228,7 +228,7 @@ export class Robot {
   setFace(m = {}) { this.exprTarget = { Sad: m.sad || 0, Surprised: m.surprised || 0, Angry: m.angry || 0 }; }
   heat(v) { this.mats.forEach(m => { if (m.emissive) { m.emissive.setRGB(v, v * 0.15, 0); m.emissiveIntensity = 1; } }); }
   hold(key) { const map = { death: 'Death', sitdown: 'Sitting' }; const a = this.actions[map[key]]; if (!a) return; this.current?.stop(); a.reset().play(); a.time = a.getClip().duration; this.mixer.update(0); this.current = a; clearTimeout(this._b); }
-  lookAt() {} faceTowards(p, instant) { const ang = Math.atan2(p.x - this.root.position.x, p.z - this.root.position.z); if (instant) this.root.rotation.y = ang; else this.turnGoal = ang; }
+  lookAt() {} faceTowards(p, instant) { const ang = Math.atan2(p.x - this.root.position.x, p.z - this.root.position.z); if (instant) { this.root.rotation.y = ang; this.turnGoal = undefined; } else this.turnGoal = ang; }
   update(dt) {
     if (this.turnGoal !== undefined) { let d = this.turnGoal - this.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.root.rotation.y += d * Math.min(1, dt * 8); }
     this.mixer.update(dt);

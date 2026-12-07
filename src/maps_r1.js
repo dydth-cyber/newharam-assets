@@ -122,6 +122,7 @@ export async function buildLab({ mode = 'night' } = {}) {
   B.prop('laptop', 5.2, -2.1, { hgt: 0.22, y: 0.76, ry: -Math.PI / 2 }); B.prop('lampSquareTable', 5.3, -3.0, { hgt: 0.45, y: 0.76 });
   B.prop('chairDesk', 3.6, -2.5, { hgt: 0.95, ry: Math.PI });
   B.prop('sideTable', 1.6, -3.9, { hgt: 0.7, collide: true }); B.prop('kitchenCoffeeMachine', 1.6, -3.9, { hgt: 0.36, y: 0.7 });
+  B.prop('crate_buns', 2.05, -3.75, { hgt: 0.15, y: 0.7, ry: 0.3 }); // 박사의 야식 빵 상자
   const deskLight = new THREE.PointLight(0xffd59a, 4, 4, 2); deskLight.position.set(4.6, 1.6, -2.8); B.group.add(deskLight);
   // 종이·머그컵 (어수선함)
   const paperM = M(0xf5f5f0, { roughness: 0.9 });
@@ -378,4 +379,79 @@ export async function buildSchool({ mode = 'day' } = {}) {
     yard: V(0, 0, 8), bench: V(-9, 0, 5.0), benchLook: V(-9, 0.6, 4.2), olivia: V(-13.0, 0, 11.0), parachute: V(7.5, 0, 9.4), paraLook: V(7.5, 1.6, 10.5), parcel: V(-6.5, 0, 6.6), garden: V(12.7, 0, 4.4),
   });
   return B.finish({ music: 'school', ambience: 'library', bounds: [-15.7, 15.7, -11.7, 23.6], background: new THREE.Color(dusk ? 0xf2b48a : 0xbfdcf2), fog: new THREE.Fog(dusk ? 0xf2b48a : 0xcfe4f3, 40, 120), portraitBg: new THREE.Color(0x2b3a44), envIntensity: 0.6, exposure: dusk ? 0.9 : 0.9, drawSmart, tv });
+}
+
+/* ================= 넥서스 본사 정비실 (밤, 차갑고 위압적인 공간) — 리암 3장 갈림길 ②
+   흰 벽·광택 바닥(사진 재질), 가운데 정비 의자와 고리형 스캐너, 홍보팀 책상(카드 뉴스 화면), 여론 모니터링 벽 화면, 정비 로봇 작업대, 직원 간식 탁자, 유리벽 너머 타워 야경 */
+export async function buildNexusLab() {
+  const [P] = await Promise.all([loadPhotos(['concrete', 'plaster']), loadProps(), loadPack('school')]);
+  const B = new Builder();
+  B.light(0xd8ecff, 0x1c2430, 0.55, 0xcfe6ff, 0.45, V(2, 8, 3), V(0, 0, 0), 10);
+  const W = 13, D = 10, H = 3.8;
+  B.plane(W, D, M(0xffffff, { map: photoTex(P.concrete, 512, 256, { repeat: [3, 4], tint: '#dfe6ee', light: 0.1, over: (g, w, h) => { g.strokeStyle = 'rgba(40,60,80,.18)'; g.lineWidth = 2; for (let x = 0; x <= w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } } }), roughness: 0.22, metalness: 0.15 }), 0, 0, 0, 0, -Math.PI / 2);
+  const wallM = M(0xffffff, { map: photoTex(P.plaster, 1024, 512, { repeat: [3, 1], tint: '#e8eef4', fallback: '#e8eef4', over: (g, w, h) => { g.fillStyle = 'rgba(30,60,90,.10)'; g.fillRect(0, h * 0.86, w, h * 0.14); g.fillStyle = '#4fc3f7'; g.fillRect(0, h * 0.86, w, 4); } }), roughness: 0.6 });
+  B.batchStart();
+  B.box(0.2, H, D, wallM, -W / 2, 0, 0, { collide: true }); B.box(0.2, H, D, wallM, W / 2, 0, 0, { collide: true });
+  B.box(5.0, H, 0.2, wallM, -4.0, 0, D / 2, { collide: true }); B.box(5.0, H, 0.2, wallM, 4.0, 0, D / 2, { collide: true }); B.box(3.0, 1.0, 0.2, wallM, 0, H - 1.0, D / 2);
+  B.batchEnd();
+  B.box(W, 0.12, D, M(0xf2f5f8), 0, H, 0, { cast: false });
+  // 천장 조명 띠 (차가운 흰빛)
+  for (const x of [-3.5, 0, 3.5]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.04, D - 1.5), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf6ff, emissiveIntensity: 1.1 })); p.position.set(x, H - 0.03, 0); B.group.add(p); }
+  for (const [x, z] of [[-3.2, -1], [3.2, -1], [0, 2.4]]) { const l = new THREE.PointLight(0xe6f2ff, 4.2, 10, 1.6); l.position.set(x, H - 0.4, z); B.group.add(l); }
+  // 북쪽 유리벽 + 타워 야경
+  const city = canvasTex(1536, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#040914'); gr.addColorStop(1, '#13233d'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { const x = i * 40 + rnd(-10, 10), bw = rnd(28, 52), bh = rnd(180, 470); g.fillStyle = `hsl(220,30%,${8 + Math.random() * 6}%)`; g.fillRect(x, h - bh, bw, bh); for (let y = h - bh + 8; y < h - 6; y += 11) for (let xx = x + 4; xx < x + bw - 4; xx += 8) if (Math.random() < 0.7) { g.fillStyle = Math.random() < 0.75 ? '#a9dcff' : '#ffe1a6'; g.fillRect(xx, y, 4, 6); } } });
+  B.plane(W - 0.4, H - 0.3, new THREE.MeshBasicMaterial({ map: city, toneMapped: false }), 0, H / 2, -D / 2 - 0.25);
+  const glass = new THREE.MeshStandardMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.12, roughness: 0.04, metalness: 0.4, depthWrite: false });
+  B.box(W, H, 0.05, glass, 0, 0, -D / 2, { collide: true });
+  const mull = M(0x9aa8b4, { metalness: 0.7, roughness: 0.3 });
+  for (let x = -W / 2; x <= W / 2 + 0.01; x += W / 6) B.box(0.08, H, 0.12, mull, x, 0, -D / 2 + 0.05);
+  // 넥서스 로고 벽 (남쪽 문 위)
+  B.sign([{ t: 'NEXUS', size: 92, color: '#e8f6ff' }, { t: '본사 정비실 · 관계자 외 출입 금지', size: 30, weight: 500, color: '#8fd3ff' }], 3.0, 0.8, 0, H - 0.5, D / 2 - 0.12, Math.PI, { w: 1024, h: 270, bg: '#0b1a2a' });
+  // 가운데 정비 의자 + 고리형 스캐너 + 바닥 빛 원
+  const steel = M(0xdfe6ec, { metalness: 0.6, roughness: 0.25 }), dark = M(0x2a3440, { metalness: 0.5, roughness: 0.4 });
+  const chair = new THREE.Group(); chair.position.set(0, 0, -1.0); B.group.add(chair);
+  { const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 0.3, 32), dark); base.position.y = 0.15; chair.add(base);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.35, 16), steel); col.position.y = 0.45; chair.add(col);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.12, 0.7), M(0xf4f7fa, { roughness: 0.4 })); seat.position.set(0, 0.66, 0.05); chair.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.95, 0.12), M(0xf4f7fa, { roughness: 0.4 })); back.position.set(0, 1.12, -0.32); back.rotation.x = -0.25; chair.add(back);
+    for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.6), steel); arm.position.set(sx * 0.36, 0.86, 0.05); chair.add(arm); } }
+  const ringArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 1.6), steel); ringArm.position.set(0, H - 0.6, -1.4); B.group.add(ringArm);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 12, 48), new THREE.MeshStandardMaterial({ color: 0xe0f4ff, emissive: 0x4fc3f7, emissiveIntensity: 1.2, metalness: 0.5 })); ring.position.set(0, 2.15, -0.9); ring.rotation.x = Math.PI / 2; B.group.add(ring);
+  const ringL = new THREE.PointLight(0x6fd3ff, 3, 4, 2); ringL.position.set(0, 1.9, -0.9); B.group.add(ringL);
+  let scanOn = false; B.updaters.push((dt, t) => { ring.position.y = scanOn ? 1.3 + Math.sin(t * 2.2) * 0.55 : 2.15; ring.material.emissiveIntensity = scanOn ? 1.6 + Math.sin(t * 9) * 0.4 : 1.0; ringL.intensity = scanOn ? 6 : 2.5; });
+  const disc = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 48), new THREE.MeshBasicMaterial({ color: 0x4fc3f7, transparent: true, opacity: 0.55 })); disc.rotation.x = -Math.PI / 2; disc.position.set(0, 0.012, -1.0); B.group.add(disc);
+  B.colliders.push([-0.6, 0.6, -1.6, -0.4]);
+  // 홍보팀 책상 (서쪽): Kenney 책상·모니터 + 카드 뉴스 초안 화면
+  B.prop('desk', -4.6, -2.6, { hgt: 0.76, ry: Math.PI / 2, collide: true });
+  B.prop('chairDesk', -3.8, -2.4, { hgt: 0.95, ry: -Math.PI / 2 });
+  const prScreen = liveScreen(640, 400); const drawPR = (lines = ['카드 뉴스 초안', '「체험학습, 즐거운 하루」']) => { const g = prScreen.g; g.fillStyle = '#0e1e30'; g.fillRect(0, 0, 640, 400); g.fillStyle = '#4fc3f7'; g.fillRect(0, 0, 640, 46); g.fillStyle = '#04121e'; g.font = `800 26px ${FONT}`; g.fillText('NEXUS 홍보팀', 18, 32);
+    lines.forEach((t, i) => { g.fillStyle = i ? '#e3f2fd' : '#ffd54f'; g.font = `${i ? 600 : 800} ${i ? 30 : 34}px ${FONT}`; g.fillText(t, 30, 110 + i * 56); });
+    for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(30 + i * 150, 270, 130, 100); } prScreen.t.needsUpdate = true; };
+  drawPR();
+  B.box(1.3, 0.8, 0.06, M(0x111111), -5.15, 1.0, -2.6, { ry: Math.PI / 2 }); B.plane(1.22, 0.74, new THREE.MeshBasicMaterial({ map: prScreen.t, toneMapped: false }), -5.1, 1.4, -2.6, Math.PI / 2);
+  B.prop('laptop', -4.6, -2.0, { hgt: 0.2, y: 0.76, ry: Math.PI / 2 });
+  // 여론 모니터링 벽 화면 (동쪽 벽): 휴먼 퍼스트 전단·추천 영상·뉴스
+  const wallScreen = liveScreen(1024, 512); const drawWall = (title = '여론 모니터링 · 실시간') => { const g = wallScreen.g; g.fillStyle = '#08131f'; g.fillRect(0, 0, 1024, 512); g.fillStyle = '#ff5252'; g.beginPath(); g.arc(30, 34, 9, 0, 7); g.fill(); g.fillStyle = '#e3f2fd'; g.font = `800 34px ${FONT}`; g.fillText(title, 50, 46);
+    const panels = [['휴먼 퍼스트 전단', '#ffcdd2', ['로봇은 모두…?', '시민 의견을…']], ['추천 영상', '#c5cae9', ['"로봇 위험" 1', '"로봇 위험" 2', '"로봇 위험" 3']], ['오늘의 뉴스', '#c8e6c9', ['수직농장 사고?', '넥서스 입장 발표']]];
+    panels.forEach(([t, c, ls], i) => { const x = 30 + i * 330; g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x, 80, 310, 400); g.fillStyle = c; g.font = `800 28px ${FONT}`; g.fillText(t, x + 16, 122); g.fillStyle = '#cfd8dc'; g.font = `500 24px ${FONT}`; ls.forEach((l, k) => { g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x + 16, 150 + k * 90, 278, 74); g.fillStyle = '#eceff1'; g.fillText(l, x + 30, 196 + k * 90); }); }); wallScreen.t.needsUpdate = true; };
+  drawWall();
+  B.box(0.08, 1.7, 3.2, M(0x0b0f14), W / 2 - 0.14, 0.9, 0.2); B.plane(3.05, 1.55, new THREE.MeshBasicMaterial({ map: wallScreen.t, toneMapped: false }), W / 2 - 0.19, 1.75, 0.2, -Math.PI / 2);
+  // 정비 로봇 작업대 (북동): 팔 부품·악력 시험기
+  B.box(1.8, 0.9, 0.8, M(0x9aa6b2, { metalness: 0.5, roughness: 0.35 }), 3.8, 0, -3.6, { collide: true });
+  { const g = new THREE.Group(); g.position.set(3.6, 0.92, -3.6); B.group.add(g); const met = M(0xc9d3dc, { metalness: 0.8, roughness: 0.25 });
+    for (let i = 0; i < 3; i++) { const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.22, 4, 10), met); seg.rotation.z = Math.PI / 2; seg.position.set(-0.5 + i * 0.3, 0.05, 0.1); g.add(seg); }
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.2), M(0x263238)); grip.position.set(0.55, 0.08, -0.1); g.add(grip);
+    const gaugeT = liveScreen(128, 64); gaugeT.g.fillStyle = '#001b10'; gaugeT.g.fillRect(0, 0, 128, 64); gaugeT.g.fillStyle = '#69f0ae'; gaugeT.g.font = '700 22px monospace'; gaugeT.g.fillText('GRIP', 30, 40); gaugeT.t.needsUpdate = true;
+    const gs = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.1), new THREE.MeshBasicMaterial({ map: gaugeT.t, toneMapped: false })); gs.position.set(0.55, 0.12, 0.002); g.add(gs); }
+  // 직원 간식 탁자 (남서): 빵 상자
+  B.prop('tableRound', -4.2, 2.8, { hgt: 0.74, collide: true }); B.prop('crate_buns', -4.2, 2.8, { hgt: 0.22, y: 0.74 });
+  B.prop('pottedPlant', 5.8, 4.2, { hgt: 1.2 }); B.prop('pottedPlant', -5.8, 4.2, { hgt: 1.2 });
+  Object.assign(B.points, {
+    spawn: V(0, 0, 3.8), door: V(0, 0, 4.4), chair: V(0, 0, -0.75), chairLook: V(0, 1.2, 1.5), chairSide: V(1.3, 0, -0.4),
+    pr: V(-3.6, 0, -1.4), prLook: V(-5.1, 1.4, -2.6), prDesk: V(-3.7, 0, -2.6),
+    wall: V(5.0, 0, 0.2), wallLook: V(6.3, 1.75, 0.2), tech: V(3.8, 0, -2.7), techLook: V(3.8, 1.0, -3.6),
+    snack: V(-3.6, 0, 2.0), snackLook: V(-4.2, 0.8, 2.8), window: V(0, 0, -3.8), windowLook: V(0, 1.8, -5.2), center: V(0, 0, 1.6),
+  });
+  return B.finish({ music: 'nexus_r3', ambience: 'labhum', bounds: [-6.2, 6.2, -4.7, 4.7], ceiling: 3.6, background: new THREE.Color(0x0a0f16), portraitBg: new THREE.Color(0x18222e), envIntensity: 0.6, exposure: 0.95, drawPR, drawWall, setScan: on => { scanOn = on; } });
 }
