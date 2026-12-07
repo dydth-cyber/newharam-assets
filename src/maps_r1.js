@@ -2,12 +2,13 @@
 //  · 서지안 박사 연구소 (밤, 따뜻하고 어수선한 연구실) — 리암 3장 갈림길·엔딩에서도 다시 씀
 //  · 하람중학교 (2학년 3반 교실 · 복도 · 도서관 · 운동장) — 리암·올리비아 1~5장에서 다시 씀
 // 가구: Kenney Furniture Kit(CC0, school 꾸러미) + KayKit(CC0) + 코드로 만든 책상·칠판·사물함
-import { THREE } from './engine.js';
+// 사진 재질: ambientCG(CC0) 나무 바닥·회벽·벽돌·보도블록·잔디·콘크리트, 영상 지도: NASA Landsat(퍼블릭 도메인) — textures/NOTICE.txt
+import { THREE, ASSET_BASE } from './engine.js';
 import { loadProps, loadPack } from './props.js';
 import { Builder, M, TEX, canvasTex } from './maps.js';
 import { skyDome, skylineRing } from './street.js';
 import { planter, stringLights } from './deco.js';
-import { addSeatedCrowd, YOUTH } from './crowd.js';
+import { addSeatedVRMCrowd } from './crowdvrm.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -22,17 +23,63 @@ function liveScreen(w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return { c, t, g: c.getContext('2d') };
 }
+// 실제 사진 재질 불러오기 (실패하면 null → 기존 그림으로 대신함)
+const imgCache = {};
+function loadImg(name) {
+  return imgCache[name] ||= new Promise(res => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = `${ASSET_BASE}textures/${name}.jpg`; });
+}
+async function loadPhotos(names) { const out = {}; await Promise.all(names.map(async n => { out[n] = await loadImg(n); })); return out; }
+// 사진을 캔버스에 깔고(색 곱하기·밝기) 그 위에 그림을 더함
+function photoTex(img, w, h, { repeat = [1, 1], tint = null, light = 0, over = null, fallback = '#bbb' } = {}) {
+  return canvasTex(w, h, (g, W, H) => {
+    if (img) g.drawImage(img, 0, 0, W, H); else { g.fillStyle = fallback; g.fillRect(0, 0, W, H); }
+    if (tint) { g.globalCompositeOperation = 'multiply'; g.fillStyle = tint; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+    if (light) { g.fillStyle = `rgba(255,255,255,${light})`; g.fillRect(0, 0, W, H); }
+    if (over) over(g, W, H);
+  }, repeat);
+}
+// Kenney 열린 책장(bookcaseOpen, 칸 높이 0.13·0.37·0.61·0.85 / 전체 0.88)에 책을 한 권씩 꽂음 — 한 번에 그리는 묶음(인스턴스)
+function fillBooks(group, cases) {
+  const PAL = [0x8e2b2b, 0x24527a, 0x2f6b3c, 0xc9a227, 0x5b3a7a, 0xd9d2c5, 0x9c5a2e, 0x1f3b4d, 0xb84a62, 0x3f7f86, 0x6b6b6b, 0xe0b48a];
+  const spots = [];
+  for (const bc of cases) {
+    const bx = bc.userData.box, sx = bx.max.x - bx.min.x, sz = bx.max.z - bx.min.z, alongX = sx >= sz, H = bx.max.y - bx.min.y, k = H / 0.88;
+    const len = (alongX ? sx : sz) - 0.08 * k, c0 = (alongX ? bx.min.x : bx.min.z) + 0.04 * k, mid = alongX ? (bx.min.z + bx.max.z) / 2 : (bx.min.x + bx.max.x) / 2;
+    for (const lv of [0.13, 0.37, 0.61]) { let t = 0.01; const y0 = bx.min.y + lv * k;
+      while (t < len - 0.03) { const w = rnd(0.025, 0.055), h = rnd(0.17, Math.min(0.3, 0.22 * k)), dep = rnd(0.15, 0.2);
+        if (Math.random() < 0.06) { t += rnd(0.05, 0.12); continue; }
+        spots.push({ x: alongX ? c0 + t + w / 2 : mid, z: alongX ? mid : c0 + t + w / 2, y: y0 + h / 2, w, h, dep, alongX, tilt: Math.random() < 0.05 ? rnd(-0.25, 0.25) : 0 }); t += w + 0.002; } } }
+  if (!spots.length) return;
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.75 }), spots.length), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
+  spots.forEach((b, i) => { q.setFromEuler(new THREE.Euler(b.alongX ? 0 : b.tilt, 0, b.alongX ? b.tilt : 0)); mt.compose(V(b.x, b.y, b.z), q, b.alongX ? V(b.w, b.h, b.dep) : V(b.dep, b.h, b.w)); m.setMatrixAt(i, mt); m.setColorAt(i, col.setHex(PAL[(Math.random() * PAL.length) | 0]).offsetHSL(0, 0, rnd(-0.06, 0.06))); });
+  m.castShadow = false; m.receiveShadow = true; group.add(m);
+}
+// 사물함 문 그림 (문 틈·환기구·손잡이·이름표)
+function lockerTex(color, cols = 1, rows = 2) {
+  return canvasTex(256, 512, (g, w, h) => {
+    g.fillStyle = color; g.fillRect(0, 0, w, h);
+    const cw = w / cols, rh = h / rows;
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      const x = c * cw, y = r * rh;
+      const gr = g.createLinearGradient(x, y, x + cw, y); gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(1, 'rgba(0,0,0,.10)'); g.fillStyle = gr; g.fillRect(x + 4, y + 4, cw - 8, rh - 8);
+      g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 4; g.strokeRect(x + 3, y + 3, cw - 6, rh - 6);
+      g.fillStyle = 'rgba(0,0,0,.4)'; for (let k = 0; k < 5; k++) g.fillRect(x + cw * 0.25, y + 18 + k * 10, cw * 0.5, 4);
+      g.fillStyle = '#f5f5f5'; g.fillRect(x + cw * 0.3, y + rh * 0.36, cw * 0.4, 22); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + cw * 0.34, y + rh * 0.36 + 9, cw * 0.32, 3);
+      g.fillStyle = '#cfd8dc'; g.fillRect(x + cw - 26, y + rh * 0.5, 10, 46); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + cw - 16, y + rh * 0.5, 3, 46);
+    }
+  });
+}
 
 /* ================= 서지안 박사 연구소 ================= */
 export async function buildLab({ mode = 'night' } = {}) {
-  await loadProps(); await loadPack('school');
+  const [LP] = await Promise.all([loadPhotos(['concrete', 'plaster', 'wood_floor']), loadProps(), loadPack('school'), loadPack('furn')]);
   const B = new Builder();
   const day = mode === 'day';
   B.light(day ? 0xeaf4ff : 0xb8c8ff, 0x3a3030, day ? 0.9 : 0.55, day ? 0xfff4e0 : 0xffd9b0, day ? 0.9 : 0.4, V(3, 7, 4), V(0, 0, 0), 10);
   const W = 12, D = 9, H = 3.3;
   // 바닥: 회색 에폭시 + 러그, 벽: 연한 회색 + 아래쪽 나무 판
-  B.plane(W, D, M(0xffffff, { map: canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#8f9497'; g.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.strokeStyle = 'rgba(0,0,0,.12)'; for (let x = 0; x <= w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } }, [3, 2]), roughness: 0.55 }), 0, 0, 0, 0, -Math.PI / 2);
-  const wallM = M(0xffffff, { map: canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#dfe3e2'; g.fillRect(0, 0, w, h); g.fillStyle = '#8a6a50'; g.fillRect(0, h * 0.74, w, h * 0.26); for (let x = 0; x < w; x += 48) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(x, h * 0.74, 2, h * 0.26); } }, [4, 1]), roughness: 0.85 });
+  B.plane(W, D, M(0xffffff, { map: photoTex(LP.concrete, 512, 256, { repeat: [3, 4], tint: '#b9c0c4', over: (g, w, h) => { g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 2; for (let x = 0; x <= w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } } }), roughness: 0.5 }), 0, 0, 0, 0, -Math.PI / 2);
+  const wallM = M(0xffffff, { map: photoTex(LP.plaster, 1024, 512, { repeat: [3, 1], tint: '#e6ebea', over: (g, w, h) => { if (LP.wood_floor) { g.save(); g.translate(0, h * 0.74); g.rotate(0); g.drawImage(LP.wood_floor, 0, 0, w, w); g.restore(); g.fillStyle = 'rgba(70,40,20,.25)'; g.fillRect(0, h * 0.74, w, h * 0.26); } else { g.fillStyle = '#8a6a50'; g.fillRect(0, h * 0.74, w, h * 0.26); } g.fillStyle = '#5d4433'; g.fillRect(0, h * 0.74 - 6, w, 8); } }), roughness: 0.85 });
   B.batchStart();
   B.box(W, H, 0.2, wallM, 0, 0, -D / 2, { collide: true });
   B.box(0.2, H, D, wallM, -W / 2, 0, 0, { collide: true }); B.box(0.2, H, D, wallM, W / 2, 0, 0, { collide: true });
@@ -87,7 +134,7 @@ export async function buildLab({ mode = 'night' } = {}) {
     g.beginPath(); g.moveTo(690, 180); g.lineTo(560, 260); g.stroke(); g.fillStyle = '#2e7d32'; g.font = `700 30px ${FONT}`; g.fillText('임무: 친구 1명', 560, 420); g.fillText('사귀기 ☐', 580, 462); }, { bg: '#fbfbf7' });
   B.box(3.2, 1.5, 0.05, M(0xcfd8dc, { metalness: 0.4 }), -1.6, 0.95, -D / 2 + 0.13); B.plane(3.1, 1.4, M(0xffffff, { map: wb, roughness: 0.4 }), -1.6, 1.7, -D / 2 + 0.17);
   // 책장들과 책
-  B.prop('bookcaseOpen', -5.6, 2.4, { hgt: 1.9, ry: Math.PI / 2, collide: true }); B.prop('bookcaseClosedWide', -5.6, 0.9, { hgt: 1.9, ry: Math.PI / 2, collide: true });
+  { const bc = B.prop('bookcaseOpen', -5.6, 2.4, { hgt: 1.9, ry: Math.PI / 2, collide: true }); if (bc) fillBooks(B.group, [bc]); } B.prop('bookcaseClosedWide', -5.6, 0.9, { hgt: 1.9, ry: Math.PI / 2, collide: true });
   B.prop('books', 5.3, -2.7, { hgt: 0.16, y: 0.76, ry: 0.4 });
   // 작업대: 로봇 팔 부품
   B.box(2.2, 0.9, 0.8, M(0x6d4c41, { map: TEX.wood(), roughness: 0.7 }), 5.4, 0, 1.6, { collide: true, ry: Math.PI / 2 });
@@ -127,19 +174,19 @@ export async function buildLab({ mode = 'night' } = {}) {
 
 /* ================= 하람중학교 ================= */
 export async function buildSchool({ mode = 'day' } = {}) {
-  await loadProps(); await Promise.all([loadPack('school'), loadPack('ruins')]);
+  const [P] = await Promise.all([loadPhotos(['wood_floor', 'plaster', 'brick', 'paving', 'grass', 'concrete', 'seoul_landsat']), loadProps(), loadPack('school'), loadPack('ruins'), loadPack('furn')]);
   const B = new Builder();
   const dusk = mode === 'dusk';
   B.light(dusk ? 0xffd2b0 : 0xe6f2ff, 0x5a5048, dusk ? 0.55 : 0.62, dusk ? 0xffb27a : 0xfff3df, dusk ? 0.9 : 1.0, V(-10, 18, 16), V(0, 0, 0), 40);
   const HH = 3.4; // 실내 높이
   // ---------- 바닥 ----------
-  const linoleum = M(0xffffff, { map: canvasTex(512, 512, (g, w, h) => { for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) { g.fillStyle = ((x + y) / 64) % 2 ? '#d8d3c8' : '#cfc9bd'; g.fillRect(x, y, 64, 64); } for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.04})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, [16, 4]), roughness: 0.45 });
+  const linoleum = M(0xffffff, { map: photoTex(P.concrete, 512, 256, { repeat: [16, 4], tint: '#e9e4da', light: 0.12, over: (g, w, h) => { g.strokeStyle = 'rgba(90,80,70,.22)'; g.lineWidth = 2; for (let x = 0; x <= w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } } }), roughness: 0.32, metalness: 0.02 });
   B.plane(32, 4, linoleum, 0, 0.002, 0, 0, -Math.PI / 2); // 복도
-  const wood = M(0xffffff, { map: canvasTex(512, 512, (g, w, h) => { for (let y = 0; y < h; y += 32) { g.fillStyle = `hsl(30,${35 + Math.random() * 10}%,${52 + Math.random() * 8}%)`; g.fillRect(0, y, w, 31); g.fillStyle = 'rgba(60,30,10,.25)'; g.fillRect(Math.random() * w, y, 2, 31); } }, [6, 4]), roughness: 0.6 });
+  const wood = M(0xffffff, { map: photoTex(P.wood_floor, 512, 512, { repeat: [7, 5], fallback: '#b58a5c' }), roughness: 0.55 });
   B.plane(14, 10, wood, -9, 0.002, -7, 0, -Math.PI / 2); // 교실
   B.plane(14, 10, M(0xffffff, { map: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#5b6e5a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.06})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, [8, 6]), roughness: 1 }), 9, 0.002, -7, 0, -Math.PI / 2); // 도서관 카펫
   // ---------- 벽 ----------
-  const wallM = M(0xffffff, { map: canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#f1ece2'; g.fillRect(0, 0, w, h); g.fillStyle = '#7d9a8a'; g.fillRect(0, h * 0.7, w, h * 0.3); g.fillStyle = '#5f7d6d'; g.fillRect(0, h * 0.7, w, 6); }, [4, 1]), roughness: 0.85 });
+  const wallM = M(0xffffff, { map: photoTex(P.plaster, 1024, 512, { repeat: [4, 1], tint: '#f6efe2', fallback: '#f1ece2', over: (g, w, h) => { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#8fb09d'; g.fillRect(0, h * 0.7, w, h * 0.3); g.restore(); g.fillStyle = '#5f7d6d'; g.fillRect(0, h * 0.7, w, 10); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, h * 0.7 + 10, w, 3); } }), roughness: 0.85 });
   B.batchStart();
   // 바깥벽 (북·동·서)
   B.box(32, HH, 0.25, wallM, 0, 0, -12, { collide: true });
@@ -178,7 +225,17 @@ export async function buildSchool({ mode = 'day' } = {}) {
   B.box(0.12, 1.4, 5.2, M(0x5d4037), -15.85, 0.9, -7, { cast: false }); B.plane(5.0, 1.3, M(0xffffff, { map: board, roughness: 0.9 }), -15.77, 1.6, -7, Math.PI / 2);
   B.box(0.3, 0.06, 5.0, M(0x8d6e63), -15.7, 0.88, -7); // 분필 받침
   // 전자 칠판 옆 화면 (지도 과제용)
-  const smart = liveScreen(640, 360); const drawSmart = (title = '디지털 영상 지도') => { const g = smart.g; g.fillStyle = '#0e2a3d'; g.fillRect(0, 0, 640, 360); g.fillStyle = '#2e7d4f'; g.beginPath(); g.ellipse(200, 190, 150, 100, 0.2, 0, 7); g.fill(); g.beginPath(); g.ellipse(470, 170, 110, 80, -0.3, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 640; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 360); g.stroke(); } for (let j = 0; j < 360; j += 60) { g.beginPath(); g.moveTo(0, j); g.lineTo(640, j); g.stroke(); } g.fillStyle = '#ff5252'; g.beginPath(); g.arc(300, 200, 9, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `800 30px ${FONT}`; g.fillText(title, 20, 40); smart.t.needsUpdate = true; };
+  // 전자 칠판: 실제 위성 영상(NASA Landsat, 퍼블릭 도메인) 위에 지도 앱 화면처럼 확대 버튼·축척·위치 표시
+  const smart = liveScreen(640, 360); const drawSmart = (title = '디지털 영상 지도') => { const g = smart.g, img = P.seoul_landsat;
+    if (img) { g.drawImage(img, 90, 150, 420, 236, 0, 0, 640, 360); g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, 0, 640, 360); } else { g.fillStyle = '#2f3d48'; g.fillRect(0, 0, 640, 360); }
+    g.fillStyle = 'rgba(10,20,30,.72)'; g.fillRect(0, 0, 640, 48); g.fillStyle = '#fff'; g.font = `800 26px ${FONT}`; g.fillText(title, 16, 33);
+    g.fillStyle = '#fff'; g.fillRect(470, 10, 154, 28); g.fillStyle = '#555'; g.font = `500 16px ${FONT}`; g.fillText('장소 검색', 496, 30); g.strokeStyle = '#555'; g.lineWidth = 2; g.beginPath(); g.arc(484, 23, 6, 0, 7); g.moveTo(488, 27); g.lineTo(493, 32); g.stroke();
+    for (const [y, t] of [[70, '+'], [114, '−']]) { g.fillStyle = '#fff'; g.fillRect(594, y, 34, 34); g.fillStyle = '#333'; g.font = `800 28px ${FONT}`; g.fillText(t, 602, y + 27); }
+    g.fillStyle = '#fff'; g.fillRect(594, 160, 34, 34); g.fillStyle = '#1e88e5'; g.font = `700 13px ${FONT}`; g.fillText('위성', 598, 182);
+    g.fillStyle = '#e53935'; g.beginPath(); g.arc(352, 200, 11, Math.PI, 0); g.lineTo(352, 226); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(352, 200, 4.5, 0, 7); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(16, 318, 150, 28); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(26, 338); g.lineTo(26, 344); g.lineTo(106, 344); g.lineTo(106, 338); g.stroke(); g.fillStyle = '#fff'; g.font = `600 14px ${FONT}`; g.fillText('2 km', 114, 344);
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(440, 336, 200, 24); g.fillStyle = '#ddd'; g.font = `500 12px ${FONT}`; g.fillText('위성 영상: NASA Landsat (퍼블릭 도메인)', 448, 352);
+    smart.t.needsUpdate = true; };
   drawSmart(); B.box(0.08, 1.0, 1.75, M(0x111111), -15.85, 1.05, -11.0); B.plane(1.65, 0.92, new THREE.MeshBasicMaterial({ map: smart.t, toneMapped: false }), -15.79, 1.55, -11.0, Math.PI / 2);
   // 교탁
   B.box(0.7, 1.05, 1.2, M(0x795548, { map: TEX.wood() }), -14.6, 0, -7, { collide: true });
@@ -203,10 +260,11 @@ export async function buildSchool({ mode = 'day' } = {}) {
   // 이미 앉아 있는 반 친구들 (리암·올리비아 자리와 비어 있는 자리 빼고)
   const LIAM_DESK = 13, OLIVIA_DESK = 12; // 3열의 3·4번째 (창가 쪽)
   const seated = desks.filter((_, i) => ![LIAM_DESK, OLIVIA_DESK, 4, 9, 17].includes(i)).map(([x, z]) => [x + 0.5, z]);
-  const crowd = await addSeatedCrowd(B.group, seated, { seatY: 0.46, height: 0.98, face: -Math.PI / 2, fwd: 0.04, variants: YOUTH });
+  // 반 친구들: 주인공들과 같은 그림체의 NPC 두 종류(남학생·여학생)를 앉은 자세로 굳혀 복사
+  const crowd = await addSeatedVRMCrowd(B.group, seated, ['npc2', 'npc3'], { face: -Math.PI / 2 });
   if (crowd) B.updaters.push(crowd.update);
   // 교실 뒤 사물함·게시판
-  const lockerM = M(0x6f93b8, { metalness: 0.4, roughness: 0.5 });
+  const lockerM = M(0xffffff, { map: lockerTex('#6f93b8', 1, 3), metalness: 0.35, roughness: 0.5 });
   for (let i = 0; i < 9; i++) { B.box(0.5, 1.6, 0.48, lockerM, -3.0, 0, -11.2 + i * 0.52 + 0.26, { cast: false }); }
   B.colliders.push([-3.3, -2.0, -11.8, -6.4]);
   const notice = canvasTex(768, 384, (g, w, h) => { g.fillStyle = '#c69c6d'; g.fillRect(0, 0, w, h); const items = [['#fff59d', '9월 급식표'], ['#b3e5fc', '독서 토의 동아리 모집!'], ['#c8e6c9', '지속가능 지도 예시'], ['#ffccbc', '과학 탐구 대회']]; items.forEach(([c, t], i) => { g.save(); g.translate(30 + (i % 2) * 370, 30 + Math.floor(i / 2) * 175); g.rotate(rnd(-0.05, 0.05)); g.fillStyle = c; g.fillRect(0, 0, 330, 150); g.fillStyle = '#333'; g.font = `700 30px ${FONT}`; g.fillText(t, 20, 80); g.restore(); }); });
@@ -216,7 +274,7 @@ export async function buildSchool({ mode = 'day' } = {}) {
   for (const x of [-13.5, -9.5, -5.5, 5, 9, 13]) { B.plane(3.0, 1.5, new THREE.MeshBasicMaterial({ map: winTex, toneMapped: false }), x, 2.0, -11.86); B.box(3.1, 0.08, 0.2, M(0xf5f5f5), x, 1.22, -11.8); B.box(3.1, 0.08, 0.2, M(0xf5f5f5), x, 2.75, -11.8); }
   for (const x of [-12.5, -8.5]) planter(B, x, -11.6, { r: 0.16, h: 0.22, plant: 'bush', ph: 0.35 });
   // ---------- 복도 (z -2~2) ----------
-  const lockerH = M(0x4f7fa8, { metalness: 0.45, roughness: 0.45 });
+  const lockerH = M(0xffffff, { map: lockerTex('#4f7fa8', 1, 2), metalness: 0.4, roughness: 0.45 });
   for (const [x0, x1] of [[-12.4, -5.6], [-3.4, 3.4], [5.6, 15.6]]) for (let x = x0 + 0.3; x < x1; x += 0.55) B.box(0.5, 1.75, 0.42, lockerH, x, 0, -1.6, { cast: false });
   B.colliders.push([-12.4, -5.6, -1.82, -1.38], [-3.4, 3.4, -1.82, -1.38], [5.6, 15.6, -1.82, -1.38]);
   // 복도 게시물: 세계 지도 포스터(q12) · 탐구 과정 포스터(q13) · 학교 소식 TV(q10)
@@ -234,10 +292,12 @@ export async function buildSchool({ mode = 'day' } = {}) {
   const plate = (t, x, z) => B.plane(1.0, 0.3, new THREE.MeshBasicMaterial({ map: canvasTex(256, 76, (g, w, h) => { g.fillStyle = '#1b3a57'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = `800 40px ${FONT}`; g.textAlign = 'center'; g.fillText(t, w / 2, 52); }), toneMapped: false }), x, 2.85, z);
   plate('2학년 3반', -9, -1.88); plate('도서관', 9, -1.88);
   // ---------- 도서관 (x 2~16, z -12~-2) ----------
-  for (const z of [-11.1, -9.0]) for (const x of [4.2, 6.4, 8.6]) B.prop('bookcaseOpen', x, z, { hgt: 1.9, ry: z < -10 ? 0 : Math.PI, collide: true });
+  const books = [];
+  for (const z of [-11.1, -9.0]) for (const x of [3.6, 4.5, 5.4, 6.3, 7.2, 8.1, 9.0]) { const bc = B.prop('bookcaseOpen', x, z, { hgt: 1.9, ry: z < -10 ? 0 : Math.PI, collide: true }); if (bc) books.push(bc); }
   for (const x of [12.0, 14.2]) B.prop('bookcaseClosedWide', x, -11.5, { hgt: 1.9, collide: true });
+  fillBooks(B.group, books);
   // 열람 탁자 + 의자
-  for (const [x, z] of [[6.2, -5.6], [10.4, -5.6], [10.4, -8.6]]) { B.prop('table', x, z, { hgt: 0.74, collide: true }); for (const s of [-1, 1]) B.prop('chairDesk', x + s * 0.9, z, { hgt: 0.9, ry: s > 0 ? -Math.PI / 2 : Math.PI / 2 }); B.prop('books', x + rnd(-0.3, 0.3), z + rnd(-0.2, 0.2), { hgt: 0.12, y: 0.74, ry: rnd(0, 3) }); }
+  for (const [x, z] of [[6.2, -5.6], [10.4, -5.6], [10.4, -8.6]]) { B.prop('table_medium_long', x, z, { hgt: 0.74, collide: true }); for (const s of [-1, 1]) for (const dz of [-0.45, 0.45]) B.prop('chair_A', x + s * 0.85, z + dz, { hgt: 0.9, ry: s > 0 ? -Math.PI / 2 : Math.PI / 2 }); B.prop('books', x + rnd(-0.3, 0.3), z + rnd(-0.2, 0.2), { hgt: 0.12, y: 0.74, ry: rnd(0, 3) }); }
   // 사서 로봇 대출대
   B.box(2.4, 1.0, 0.7, M(0xe0e0e0, { roughness: 0.5 }), 13.6, 0, -4.2, { collide: true }); B.prop('computerScreen', 13.3, -4.2, { hgt: 0.4, y: 1.0, ry: Math.PI });
   // 독서 토의 코너: 러그 + 둥근 탁자 + 빈백(쿠션)
@@ -252,17 +312,43 @@ export async function buildSchool({ mode = 'day' } = {}) {
   const sky = skyDome(dusk ? 'evening' : 'day', { sunDir: V(-0.3, 0.6, 0.5) }); B.group.add(sky); if (sky.userData.update) B.updaters.push(sky.userData.update); B.group.add(skylineRing(dusk ? 'evening' : 'day', { radius: 90, height: 26, z: -10 }));
   const dirt = M(0xffffff, { map: canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#c9a27a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '90,60,30' : '255,240,220'},${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, [10, 6]), roughness: 1 });
   B.plane(60, 30, dirt, 0, 0, 17, 0, -Math.PI / 2);
+  // 잔디 띠(양옆·울타리 앞)와 보도블록 길(정문 → 현관), 건물 앞 포장 (사진 재질)
+  const grassM = M(0xffffff, { map: photoTex(P.grass, 512, 512, { repeat: [3, 10], fallback: '#6d8f4e' }), roughness: 1 });
+  for (const x of [-21, 21]) B.plane(12, 22, grassM, x, 0.004, 13, 0, -Math.PI / 2);
+  { const gm = grassM.clone(); gm.map = grassM.map.clone(); gm.map.repeat.set(12, 1.2); gm.map.needsUpdate = true; B.plane(60, 3.2, gm, 0, 0.004, 22.4, 0, -Math.PI / 2); }
+  const pave = (w, d, x, z, r) => { const m = M(0xffffff, { map: photoTex(P.paving, 512, 512, { repeat: r, tint: '#d9d3cc', fallback: '#a99a90' }), roughness: 0.9 }); B.plane(w, d, m, x, 0.006, z, 0, -Math.PI / 2); };
+  pave(32, 2.6, 0, 3.3, [16, 1.3]); pave(3.2, 19, 0, 13.2, [1.6, 9.5]);
+  // 보도 경계석
+  for (const s2 of [-1, 1]) B.box(0.14, 0.1, 19, M(0xbdb6ad, { roughness: 0.9 }), s2 * 1.67, 0, 13.2, { cast: false });
   // 트랙 선
   const track = new THREE.Mesh(new THREE.RingGeometry(7.6, 7.75, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })); track.rotation.x = -Math.PI / 2; track.position.set(0, 0.01, 15); track.scale.set(1.6, 1, 1); B.group.add(track);
   // 건물 바깥 벽(2층 정면)과 이름판
-  const facade = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#e9e2d5'; g.fillRect(0, 0, w, h); g.fillStyle = '#9fb9cb'; for (let x = 20; x < w; x += 64) g.fillRect(x, 40, 44, 70); g.fillStyle = '#b4613e'; g.fillRect(0, 0, w, 14); });
-  B.box(32, 3.6, 0.3, M(0xffffff, { map: facade, roughness: 0.85 }), 0, HH, 2.1, { cast: false });
+  // 2층 정면: 벽돌(사진 재질) + 창틀·유리창 + 처마 띠
+  const brickM = M(0xffffff, { map: photoTex(P.brick, 512, 512, { repeat: [24, 3], fallback: '#a5553d' }), roughness: 0.9 });
+  B.box(32, 3.6, 0.3, brickM, 0, HH, 2.1, { cast: false });
+  B.box(32.4, 0.35, 0.6, M(0xe9e4da, { roughness: 0.8 }), 0, HH + 3.6, 2.15, { cast: false }); // 지붕 처마
+  B.box(32.2, 0.14, 0.42, M(0xd9d2c5), 0, HH - 0.02, 2.2, { cast: false }); // 층 사이 띠
+  { const glassTex = canvasTex(128, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, dusk ? '#f3b58c' : '#cfe6f7'); gr.addColorStop(0.45, dusk ? '#7a5a6a' : '#6f93ad'); gr.addColorStop(1, dusk ? '#3b2f3d' : '#3a5268'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(10, 0); g.lineTo(60, 0); g.lineTo(10, 120); g.fill(); });
+    const gMat = new THREE.MeshStandardMaterial({ map: glassTex, roughness: 0.15, metalness: 0.3 }), frM = M(0xf4f4f0, { roughness: 0.6 });
+    const win = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.7, 1.55), gMat, 14), mt2 = new THREE.Matrix4(); let wi = 0;
+    B.batchStart();
+    for (let x = -14; x <= 14.01; x += 2.15) { if (Math.abs(x) < 1.2) continue; mt2.makeTranslation(x, HH + 1.85, 2.26); win.setMatrixAt(wi++, mt2);
+      B.box(1.86, 0.08, 0.12, frM, x, HH + 1.03, 2.29, { cast: false }); B.box(1.86, 0.08, 0.12, frM, x, HH + 2.6, 2.29, { cast: false });
+      for (const dx of [-0.89, 0, 0.89]) B.box(0.07, 1.6, 0.12, frM, x + dx, HH + 1.05, 2.29, { cast: false });
+      B.box(1.95, 0.06, 0.25, M(0xcfc8bb), x, HH + 0.98, 2.35, { cast: false }); }
+    B.batchEnd(); win.count = wi; B.group.add(win); }
   B.plane(4.2, 0.7, new THREE.MeshBasicMaterial({ map: canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#123f5c'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = `800 56px ${FONT}`; g.textAlign = 'center'; g.fillText('하람중학교', w / 2, 70); }), toneMapped: false }), 0, 3.05, 2.27);
   // 나무·벤치·울타리
   for (const [x, z] of [[-14, 6], [-11, 21], [14, 7], [11, 21], [-15, 14], [15, 15]]) B.prop('tree_oak', x, z, { hgt: rnd(4.5, 6) });
   for (const [x, z, ry] of [[-9, 4.2, 0], [9, 4.2, 0], [-13.5, 11, Math.PI / 2]]) B.prop('bench', x, z, { hgt: 0.8, ry, collide: true });
   for (let x = -16; x <= 16; x += 2.2) B.prop('fence', x, 24, { hgt: 1.1 });
   B.colliders.push([-30, 30, 24, 26]);
+  // 학교 밖 동네: KayKit 시티 건물(CC0)·가로등 — 울타리 너머로 보이는 실제 같은 거리
+  { const blds = ['building_A', 'building_B', 'building_C', 'building_D', 'building_E', 'building_F', 'building_G', 'building_H'];
+    [-26, -17, -8, 8, 17, 26].forEach((x, k) => B.prop(blds[(k * 3) % 8], x, 33, { s: 3.4, ry: Math.PI, cast: false }));
+    [[-30, 8], [-30, 17], [30, 8], [30, 17]].forEach(([x, z], k) => B.prop(blds[(k * 5 + 1) % 8], x, z, { s: 3.4, ry: x < 0 ? Math.PI / 2 : -Math.PI / 2, cast: false }));
+    for (const z of [7, 17]) for (const sx of [-1, 1]) B.prop('streetlight', sx * 2.3, z, { hgt: 3.4, ry: sx < 0 ? 0 : Math.PI });
+    for (const [x, z] of [[-3.5, 21], [3.5, 21], [-17, 3.4], [17, 3.4]]) B.prop('bush', x, z, { hgt: 0.8 }); }
   // 과학 동아리 낙하산 실험대 (q14)
   { const g = new THREE.Group(); g.position.set(7.5, 0, 10.5); B.group.add(g); const leg = M(0x8d6e63);
     for (const [x, z] of [[-0.6, -0.4], [0.6, -0.4], [-0.6, 0.4], [0.6, 0.4]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 6), leg); l.position.set(x, 1.3, z); g.add(l); }

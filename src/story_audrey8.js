@@ -98,7 +98,7 @@ async function ch8Start(d) {
   } else await UI.fade(false, 700);
 
   // 첫 번째 둘러보기: 문항 5
-  if (!s.path['8A']) {
+  if (s.path['8A'] === undefined) {
     const QS = ['c8q1', 'c8q2', 'c8q3', 'c8q4', 'c8q5'];
     const X = explorer(d, QS, '공청회 전 로비 둘러보기');
     const after = () => { X.objective(); if (X.done() >= QS.length) d.endExplore('all'); };

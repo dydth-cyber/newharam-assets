@@ -619,7 +619,7 @@ async function ch2Town(d) {
     spot('caster', 'caster', '기상 캐스터 로봇', ['c2q11'], async () => { d.place('audrey', V(20, 0, -4.2), 'caster'); d.face('caster', 'audrey', true); d.cam({ pos: V(18.6, 1.4, -3.2), look: V(20, 0.9, -5.8) }); await d.line('caster', '삐빅. 오늘의 날씨! 낮 최고 38도, 폭염 경보 7일째입니다!', { name: '기상 캐스터 로봇' }); await d.quiz('c2q11', '기상 캐스터 로봇'); }),
     spot('courier', 'courier', '나무 그늘의 배달 로봇', ['c2q12'], async () => { d.place('audrey', V(32, 0, -3.8), 'courier'); d.face('courier', 'audrey', true); d.cam({ pos: V(30.6, 1.5, -2.6), look: V(33.6, 0.8, -4.6) }); await d.line('courier', '삐빅… 배터리 과열 방지를 위해 그늘에서 쉬는 중. 이상해. 해는 12시 반에 제일 높았는데, 지금이 더 더워.', { name: '배달 로봇' }); await d.quiz('c2q12', '배달 로봇'); }),
     spot('repair', 'repair', '정전 복구 로봇', ['c2q13'], async () => { d.place('audrey', V(-26, 0, -4.6), 'repair'); d.face('repair', 'audrey', true); d.cam({ pos: V(-24.4, 1.5, -3.4), look: V(-26, 0.9, -6) }); await d.line('repair', '정전 구역 안전 점검 중. 주민 안전 수칙 확인을 도와주십시오.', { name: '정전 복구 로봇' }); await d.quiz('c2q13', '정전 복구 로봇'); }),
-    { id: 'tony', at: V(-9, 0, 4.2), label: '수리점 앞의 토니', main: false, color: 0xffb36b, enabled: () => !s.path['2C'] && s.path['2C'] !== 0, run: async () => { await tonyCameo(d); d.hide(); }, after },
+    { id: 'tony', at: V(-9, 0, 4.2), label: '수리점 앞의 토니', main: false, color: 0xffb36b, enabled: () => s.path['2C'] === undefined && s.path['2C'] !== 0, run: async () => { await tonyCameo(d); d.hide(); }, after },
   ];
   if (done() < 10) await d.explore('옛 주거구역 수거하며 둘러보기', hs.filter(h => h.enabled()), { count: `${done()} / 10` });
   stop(); UI.setExplore(false); UI.setObjective('');

@@ -240,7 +240,7 @@ async function ch1School(d) {
   let busy = false;
   const after = async () => {
     objective();
-    if (!s.path['1A'] && done() >= 4 && !busy) { busy = true; UI.setExplore(false); await whereFrom(d); UI.setExplore(true); d.E.follow(); busy = false; }
+    if (s.path['1A'] === undefined && done() >= 4 && !busy) { busy = true; UI.setExplore(false); await whereFrom(d); UI.setExplore(true); d.E.follow(); busy = false; }
     if (done() >= QS.length && mainDone()) d.endExplore('all');
   };
   const spot = (id, at, label, qs, run, o = {}) => ({ id, at, label, after, enabled: () => !qs.every(q => s.quiz[q]?.done), run: async () => { await run(); d.hide(); }, ...o });
@@ -329,7 +329,7 @@ async function ch1School(d) {
   objective();
   if (done() < QS.length || !mainDone()) await d.explore('학교 둘러보기', hs.filter(h => h.enabled()), { count: `${done()} / ${QS.length}` });
   UI.setExplore(false); UI.setObjective('');
-  if (!s.path['1A']) await whereFrom(d);
+  if (s.path['1A'] === undefined) await whereFrom(d);
   d.hide(); await UI.fade(true, 900);
   d.save('ch1-yard');
 }

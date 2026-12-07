@@ -1,0 +1,13 @@
+textures/ — 출처와 이용 조건
+
+wood_floor.jpg  ← ambientCG WoodFloor051 (CC0 1.0)
+grass.jpg       ← ambientCG Grass004 (CC0 1.0)
+plaster.jpg     ← ambientCG PaintedPlaster017 (CC0 1.0)
+paving.jpg      ← ambientCG PavingStones130 (CC0 1.0)
+brick.jpg       ← ambientCG Bricks059 (CC0 1.0)
+concrete.jpg    ← ambientCG Concrete034 (CC0 1.0)
+  Created using the above materials from ambientCG.com,
+  licensed under the Creative Commons CC0 1.0 Universal License.
+
+seoul_landsat.jpg ← NASA Landsat 위성 영상 "Large Seoul Landsat.jpg" (Wikimedia Commons, 퍼블릭 도메인 / PD-USGov-NASA)
+  게임 안 디지털 영상 지도 화면에 '위성 영상: NASA Landsat' 표기.

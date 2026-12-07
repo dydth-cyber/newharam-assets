@@ -207,7 +207,7 @@ async function ch6Shelter(d) {
   ];
   if (X.done() < QS.length) { X.objective(); await d.explore('대피소 돕기', hs.filter(h => h.enabled()), { count: `${X.done()} / ${QS.length}` }); }
   UI.setExplore(false); UI.setObjective('');
-  if (!s.path['6B']) await rumorScene(d);
+  if (s.path['6B'] === undefined) await rumorScene(d);
   await generatorScene(d, map);
 }
 
