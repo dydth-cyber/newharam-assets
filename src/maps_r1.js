@@ -111,7 +111,12 @@ export async function buildLab({ mode = 'night' } = {}) {
   // 리암 상태 모니터 (벽걸이, 움직이는 그래프)
   const mon = liveScreen(512, 288); const monM = new THREE.MeshBasicMaterial({ map: mon.t, toneMapped: false });
   B.box(1.5, 0.9, 0.06, M(0x111111), -5.85, 1.3, -0.6, { ry: Math.PI / 2 }); const monP = B.plane(1.38, 0.78, monM, -5.8, 1.75, -0.6, Math.PI / 2);
-  const drawMon = t => { const g = mon.g; g.fillStyle = '#06131f'; g.fillRect(0, 0, 512, 288); g.fillStyle = '#4fc3f7'; g.font = `800 26px ${FONT}`; g.fillText('L-14 · 리암', 20, 38); g.font = `600 18px ${FONT}`; g.fillStyle = '#9fd8ff'; g.fillText('사회성 학습 모듈', 20, 66);
+  const drawReset = () => { const g = mon.g; g.fillStyle = '#1a0608'; g.fillRect(0, 0, 512, 288); g.fillStyle = '#ff5252'; g.fillRect(0, 0, 512, 44); g.fillStyle = '#fff'; g.font = `800 22px ${FONT}`; g.fillText('NEXUS · 리셋 계획 1차 대상', 18, 30);
+    g.font = `600 19px ${FONT}`; g.fillStyle = '#ffcdd2'; ['AD-7  가사 보조', 'B-3   배달', 'K-21  간병 보조'].forEach((r, i) => g.fillText(r, 24, 84 + i * 32));
+    g.fillStyle = 'rgba(255,82,82,.25)'; g.fillRect(14, 176, 484, 38); g.fillStyle = '#ffeb3b'; g.font = `800 22px ${FONT}`; g.fillText('L-14  교육용 (리암)', 24, 203);
+    g.fillStyle = '#ff8a80'; g.font = `700 18px ${FONT}`; g.fillText('초기화 예정: 21일 뒤 · 기억 전부 삭제', 24, 258); mon.t.needsUpdate = true; };
+  B.ctl = { mode: 'normal' };
+  const drawMon = t => { if (B.ctl.mode === 'reset') return drawReset(); const g = mon.g; g.fillStyle = '#06131f'; g.fillRect(0, 0, 512, 288); g.fillStyle = '#4fc3f7'; g.font = `800 26px ${FONT}`; g.fillText('L-14 · 리암', 20, 38); g.font = `600 18px ${FONT}`; g.fillStyle = '#9fd8ff'; g.fillText('사회성 학습 모듈', 20, 66);
     g.strokeStyle = '#69f0ae'; g.lineWidth = 3; g.beginPath(); for (let x = 0; x < 472; x += 4) { const y = 170 + Math.sin(x * 0.05 + t * 3) * 22 * Math.sin(x * 0.013 + t); x ? g.lineTo(20 + x, y) : g.moveTo(20, y); } g.stroke();
     g.fillStyle = '#ffd54f'; g.font = `700 20px ${FONT}`; g.fillText('임무: 친구 1명 사귀기 · 0%', 20, 260); mon.t.needsUpdate = true; };
   let mt = 0; B.updaters.push((dt, t) => { if ((mt += dt) > 0.12) { mt = 0; drawMon(t); } });
@@ -170,7 +175,7 @@ export async function buildLab({ mode = 'night' } = {}) {
     notes.forEach(([c, t], i) => { g.save(); g.translate(30 + (i % 2) * 240, 30 + Math.floor(i / 2) * 140); g.rotate(rnd(-0.08, 0.08)); g.fillStyle = c; g.fillRect(0, 0, 200, 110); g.fillStyle = '#333'; g.font = `700 22px ${FONT}`; g.fillText(t, 14, 60); g.restore(); }); });
   B.plane(1.6, 1.0, M(0xffffff, { map: cork, roughness: 0.9 }), 5.88, 1.7, -0.4, -Math.PI / 2);
   Object.assign(B.points, { pod: V(-3.6, 0, -2.2), podLook: V(-4.3, 1.3, -2.4), seo: V(3.6, 0, -2.0), deskLook: V(3.6, 1.0, -3.5), mirror: V(-2.2, 0, 2.6), mirrorLook: V(-2.2, 1.5, 3.6), board: V(-1.6, 0, -2.8), boardLook: V(-1.6, 1.7, -4.4), uniform: V(-3.6, 0, 2.9), uniformLook: V(-3.6, 1.3, 3.7), monitor: V(-4.8, 0, -0.6), monitorLook: V(-5.8, 1.75, -0.6), window: V(1.2, 0, -3.0), windowLook: V(1.2, 1.8, -4.5), bench: V(4.4, 0, 1.4), benchLook: V(5.4, 1.0, 1.4), couch: V(2.2, 0, 2.0), door: V(0, 0, 3.8), center: V(0, 0, 0.4) });
-  return B.finish({ music: 'lab', ambience: 'labhum', bounds: [-5.7, 5.7, -4.2, 4.2], ceiling: 3.2, background: new THREE.Color(0x151b22), portraitBg: new THREE.Color(0x1f2a33), envIntensity: 0.5, exposure: 1.0 });
+  return B.finish({ music: 'lab', ambience: 'labhum', bounds: [-5.7, 5.7, -4.2, 4.2], ceiling: 3.2, background: new THREE.Color(0x151b22), monitor: B.ctl, portraitBg: new THREE.Color(0x1f2a33), envIntensity: 0.5, exposure: 1.0 });
 }
 
 /* ================= 하람중학교 ================= */

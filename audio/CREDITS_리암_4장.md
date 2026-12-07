@@ -1,0 +1,5 @@
+# 리암 4장 「같은 꿈」 음악 출처 (모두 CC0, audioscape-music 카탈로그)
+- dusk_r4 — Heart of the Old Country / John Bartmann (해 질 녘 옛 주거구역)
+- poem_r4 — Esther / Kistol (밤의 토니 수리점, 엘라의 상자)
+- star_r4 — A Midnights Dream / Tsorthan Grove (옥상 밤하늘)
+- reset_r4 — Waves of Longing / Ondrosik (연구소, 리셋 명단)

@@ -9,7 +9,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 /* ================= 토니 수리점 (밤, 따뜻한 조명) ================= */
-export async function buildWorkshop({ mode = 'night', dinner = false } = {}) {
+export async function buildWorkshop({ mode = 'night', dinner = false, momBox = false } = {}) {
   const dawn = mode === 'dawn', dark = mode === 'blackout'; // blackout: 정전된 밤 (전등 꺼짐, 건전지 랜턴만)
   await loadProps();
   const B = new Builder();
@@ -70,6 +70,15 @@ export async function buildWorkshop({ mode = 'night', dinner = false } = {}) {
   // 의자, 상자, 깔개
   B.prop('chair_C', -3.6, -2.3, { hgt: 0.85, ry: Math.PI * 0.85 }); B.prop('chair_stool', 1.4, -2.6, { hgt: 0.6 }); B.prop('rug_oval_A', 0, 0.6, { s: 1.5, cast: false });
   for (const [x, z] of [[2.9, -3.45], [3.4, -3.1]]) B.prop('Box_B', x, z, { hgt: 0.45, collide: true });
+  // 엘라의 상자 (작업대 위): 나무 상자 + 시가 적힌 공책 + 누렇게 바랜 신문 + 사진 한 장
+  if (momBox) {
+    B.prop('Box_A', -1.75, -3.35, { hgt: 0.2, y: 0.92, ry: 0.2 });
+    const nb = canvasTex(256, 340, (g, w, h) => { g.fillStyle = '#f7efd9'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(90,120,170,.25)'; for (let y = 50; y < h; y += 22) { g.beginPath(); g.moveTo(14, y); g.lineTo(w - 14, y); g.stroke(); } g.fillStyle = '#4a3a2a'; g.font = '700 22px serif'; g.fillText('불빛 하나', 70, 36); g.font = '15px serif'; ['골목 끝 창문에', '불빛 하나 켜 둔다', '', '늦게 오는 사람', '길 잃지 말라고'].forEach((t, i) => g.fillText(t, 24, 70 + i * 22)); g.fillText('— 엘라', 170, 320); });
+    const np = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.26), M(0xffffff, { map: nb, roughness: 0.9 })); np.rotation.x = -Math.PI / 2; np.rotation.z = -0.2; np.position.set(-3.05, 0.925, -2.95); B.group.add(np);
+    const nw = canvasTex(320, 240, (g, w, h) => { g.fillStyle = '#e6dcc0'; g.fillRect(0, 0, w, h); g.fillStyle = '#2a2a2a'; g.font = '800 24px serif'; g.fillText('하람 타워 화재', 20, 40); g.fillStyle = 'rgba(40,40,40,.55)'; for (let y = 60; y < h - 10; y += 14) g.fillRect(20, y, w - 40 - (y % 3) * 20, 6); g.fillStyle = '#7a6a50'; g.fillRect(200, 60, 100, 70); });
+    const wp = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.22), M(0xffffff, { map: nw, roughness: 0.95 })); wp.rotation.x = -Math.PI / 2; wp.rotation.z = 0.15; wp.position.set(-2.0, 0.926, -2.92); B.group.add(wp);
+    B.points.box = V(-2.2, 0, -2.3); B.points.boxLook = V(-2.2, 0.95, -3.1);
+  }
   // 정전된 밤의 저녁상 (2층이 찜통이라 가게 바닥에 차림): KayKit 식탁·의자(CC0) + 건전지 랜턴 + 반찬 + 건전지 라디오
   if (dinner) {
     const tbl = B.prop('table_medium', 0.2, 0.9, { hgt: 0.74, collide: true }); const tb = tbl.userData.box; const cx = (tb.min.x + tb.max.x) / 2, cz = (tb.min.z + tb.max.z) / 2, ty = tb.max.y;

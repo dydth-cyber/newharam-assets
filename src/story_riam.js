@@ -6,6 +6,8 @@ import { THREE, IS_MOBILE } from './engine.js';
 import { buildLab, buildSchool, buildNexusLab } from './maps_r1.js';
 import { buildFarmHall } from './maps3.js';
 import { playCardNews } from './mg_cardnews.js';
+import { playPoem } from './mg_poem.js';
+import { starApp } from './starapp.js';
 import { buildOldTown } from './maps.js';
 import { buildWorkshop, buildRooftop } from './maps4.js';
 import { playIdiom } from './mg_idiom.js';
@@ -31,8 +33,9 @@ export const RIAM_FLOW = [
   { id: '2B', label: '박사님께 보고', options: [{ label: '사실대로' }, { label: '일부 숨김' }] },
   { id: '3A', label: '들켜 버린 날', map: true, options: [{ label: '서 박사 연구소' }, { label: '넥서스 본사 정비실' }] },
   { id: '3B', label: '"너 로봇이야?"', options: [{ label: '인정' }, { label: '"특수 의수야"' }, { label: '올리비아를 봄' }] },
+  { id: '4A', label: '리셋 대상이라는 것', options: [{ label: '올리비아에게 말함' }, { label: '혼자 감당' }] },
 ];
-export const RIAM_SCENES = ['opening', 'ch1-start', 'ch1-school', 'ch1-yard', 'ch1-evening', 'ch1-summary', 'ch1-done', 'ch2-start', 'ch2-town', 'ch2-dinner', 'ch2-roof', 'ch2-lab', 'ch2-summary', 'ch2-done', 'ch3-start', 'ch3-farm', 'ch3-branch', 'ch3-school', 'ch3-summary', 'ch3-done'];
+export const RIAM_SCENES = ['opening', 'ch1-start', 'ch1-school', 'ch1-yard', 'ch1-evening', 'ch1-summary', 'ch1-done', 'ch2-start', 'ch2-town', 'ch2-dinner', 'ch2-roof', 'ch2-lab', 'ch2-summary', 'ch2-done', 'ch3-start', 'ch3-farm', 'ch3-branch', 'ch3-school', 'ch3-summary', 'ch3-done', 'ch4-start', 'ch4-town', 'ch4-shop', 'ch4-roof', 'ch4-summary', 'ch4-done'];
 const PRINCIPLES = ['① 인간을 해치지 않는다.', '② 정당한 명령에 따른다.', '③ 로봇임을 숨기지 않는다.', '④ 자원을 낭비하지 않는다.', '⑤ 자신을 보호한다.'];
 
 export async function runRiam(d) {
@@ -62,6 +65,11 @@ export async function runRiam(d) {
   if (at() <= 16) { if (s.path['3A'] === 1) await ch3Nexus(d); else await ch3Lab(d); }
   if (at() <= 17) await ch3School(d);
   if (at() <= 18) await ch3Summary(d);
+  if (at() <= 20) await ch4Start(d);
+  if (at() <= 21) await ch4Town(d);
+  if (at() <= 22) await ch4Shop(d);
+  if (at() <= 23) await ch4Roof(d);
+  if (at() <= 24) await ch4Summary(d);
 }
 
 /* ================= 오프닝 「L-14」 ================= */
@@ -1387,8 +1395,266 @@ async function ch3Summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow: RIAM_FLOW, path: s.path, next: '4장 · 준비 중',
+    flow: RIAM_FLOW.slice(0, 8), path: s.path, next: '4장 · 같은 꿈',
   });
-  await UI.titleCard('같은 꿈', '리암 4장 · 준비 중', 2600);
-  s.chapterStart = { ...s.bonds }; d.save('ch3-done');
+  s.chapterStart = { ...s.bonds }; d.save('ch4-start');
+}
+
+/* ================= 4장 「같은 꿈」 =================
+   아침 연구소: 리셋 명단에서 자기 이름을 봄 → 해 질 녘 옛 주거구역 '동네 기억 지도' 조사(문항 12)
+   → 밤의 토니 수리점: 엘라의 상자, 주요 퀘스트 「엘라의 시와 9년 전 기사」, 도담 = 최초의 리셋 대상 ▶4A(올리비아에게 말할까)
+   → 옥상: 엄마가 찍은 마지막 밤하늘(문항 2, 별지도 앱) → 결산 */
+const TOWN4_NPC = ['idle', 'talk', 'think', 'yes', 'no', 'wave', 'look', 'sad', 'point'];
+
+async function ch4Start(d) {
+  const s = d.state;
+  if (!s.chapterStart || !Object.keys(s.chapterStart).length || s.scene !== 'ch4-start') s.chapterStart = { ...s.bonds };
+  d.save('ch4-start');
+  await d.setMap(() => buildLab({ mode: 'day' }), {
+    riam: { at: 'center', face: 0, motions: [...LIAM, 'sad'] },
+    seo: { model: 'seo_ji_an', name: '서지안 박사', at: 'seo', face: Math.PI * 0.8, motions: SEO },
+  });
+  const E = d.E, R = d.cast.riam; E.player = R;
+  playMusic('reset_r4', { fade: 1200 });
+  await UI.fade(true, 0); await UI.titleCard('같은 꿈', '4장'); await UI.fade(false, 900);
+  await UI.caption('토요일 아침. 서지안 박사 연구소.', 2200);
+  d.place('seo', V(-4.0, 0, 0.2), 'monitorLook'); d.place('riam', V(-3.0, 0, 1.0), 'monitorLook');
+  d.cam({ pos: V(-2.2, 1.7, 1.8), look: V(-5.6, 1.6, -0.6) });
+  await d.line('seo', '리암. 이리 와 봐. …보여 주기 싫은데, 숨기는 게 더 나쁠 것 같아서.', { anim: 'think' });
+  d.E.map.monitor.mode = 'reset'; UI.sfx('glitch');
+  await d.narr('(상태 모니터에 넥서스 내부 문서가 떠 있다. 감정 패턴이 확인된 휴머노이드 명단. 노란 줄에 리암의 번호가 있다.)', { cam: { pos: V(-4.5, 1.75, -0.6), look: V(-5.8, 1.75, -0.6) } });
+  d.faceEach('riam', 'seo');
+  await d.line('seo', '"리셋 계획". 감정 패턴이 생긴 휴머노이드를 공장 출고 상태로 되돌리는 거야. **기억도, 이름도 전부.**', { emph: true, anim: 'talk', cam: 'close:seo' });
+  await d.line('riam', '초기화되면… 올리비아를 기억합니까?', { cam: 'close:riam' });
+  await d.line('seo', '……아니.', { anim: 'sad', cam: 'close:seo' });
+  R.setFace?.({ sad: 0.4 });
+  await d.narr('(리암의 시야에 숫자 하나가 떴다. 「남은 시간: 21일」. 리암은 그 숫자를 지우는 방법을 찾지 못했다.)', { emph: true, cam: 'xclose:riam' });
+  R.setFace?.({});
+  if (s.path['3A'] === 1) await d.line('riam', '그날 정비실에서 제가 삭제를 멈춰서… 이렇게 된 겁니까?', { cam: 'close:riam' });
+  await d.line('seo', s.path['3A'] === 1 ? '…아니야. 명단은 그 전부터 있었어. 넌 멈춘 걸 후회하지 마.' : '네 잘못이 아니야. 감정이 생긴 게 죄라면, 그건 너를 만든 내 죄야.', { anim: 'no', cam: 'close:seo' });
+  await d.line('seo', '막을 방법을 찾아볼게. 넥서스는 9년 전에도 로봇 하나를 지웠어. 기록이 남아 있을지도 몰라.', { anim: 'think' });
+  await d.line('seo', '너는… 오늘 하루를 평소처럼 보내. 약속 있지?', { anim: 'talk' });
+  UI.sfx('tick');
+  await d.narr('(메시지: 「올리비아: 오늘 해 질 때 우리 동네. 지도 과제 2부 — "동네가 기억하는 것". 늦지 마.」)');
+  d.hide(); await UI.fade(true, 800);
+  d.save('ch4-town');
+}
+
+function town4Cast() {
+  return {
+    riam: { at: 'spawn', face: Math.PI / 2, motions: [...LIAM, 'sad'] },
+    olivia: { name: '올리비아', at: V(-25.6, 0, 3.0), face: Math.PI / 2, motions: OLIVIA_M },
+    painter: { model: 'npc6', name: '골목 벽에 시를 쓰는 화가', at: 'painter', face: Math.PI, motions: TOWN4_NPC },
+    bookseller: { model: 'npc4', name: '헌책방 주인', at: 'bookseller', face: Math.PI, motions: TOWN4_NPC },
+    dogyeom: { model: 'npc2', name: '도겸', at: 'reporter', face: 0, motions: TOWN4_NPC },
+    kid: { model: 'npc1', name: '면담 숙제를 하는 아이', at: 'kid', face: Math.PI, motions: TOWN4_NPC },
+    granddaughter: { model: 'npc5', name: '실향민 할아버지의 손녀', at: 'refugee', face: 0, motions: TOWN4_NPC },
+    baker: { robot: 'bitty', name: '빵집 반죽 로봇', tint: 0.08, at: 'baker', face: Math.PI },
+    customer: { robot: 'bitty', name: '수리 맡기러 온 청소 로봇', tint: 0.55, at: 'customer', face: Math.PI },
+    guide: { robot: 'bitty', name: '동네 역사관 해설 로봇', tint: 0.78, at: 'guide', face: 0 },
+  };
+}
+
+/* ---------- 해 질 녘 옛 주거구역: 동네 기억 지도 (문항 12) ---------- */
+async function ch4Town(d) {
+  const s = d.state; d.save('ch4-town');
+  await d.setMap(() => buildOldTown({ mode: 'dusk' }), town4Cast());
+  const E = d.E, R = d.cast.riam; E.player = R;
+  playMusic('dusk_r4', { fade: 1200 });
+  await UI.fade(false, 900);
+  if (!s.flags.r4_town_in) {
+    d.place('riam', V(-27, 0, 2.0), 'olivia'); d.faceEach('riam', 'olivia');
+    d.cam({ pos: V(-23.4, 1.8, 0.2), look: V(-26.4, 1.4, 2.6) });
+    await UI.caption('해 질 녘. 옛 주거구역.', 2000);
+    await d.line('olivia', '왔다. 오늘은 사진 말고 이야기를 모을 거야. 이 동네가 겪은 일. 분단, 민주화, 공장들… 그리고 9년 전 불.', { anim: 'talk', cam: 'ots:riam:olivia' });
+    await d.line('olivia', '동네 사람들이 기억하는 걸 모으면, 지도에 안 보이던 게 보일 것 같아.', { anim: 'look' });
+    await d.line('riam', '…기억하는 것을 모으는 지도. 좋아.', { cam: 'close:riam' });
+    await d.narr('(리암은 "21일"이라는 숫자를 시야 구석으로 밀어 두었다.)');
+    s.flags.r4_town_in = true; d.save();
+  }
+  const QS = Array.from({ length: 12 }, (_, i) => 'c4q' + (i + 1));
+  const done = () => QS.filter(q => s.quiz[q]?.done).length;
+  const objective = () => UI.setObjective('동네 기억 지도 조사', `${done()} / 12`);
+  const stop = followLiam(d);
+  const meet = (who, side = 1) => { const p = d.pt(d.cast[who] ? d.cast[who].root.position : who); d.place('riam', V(p.x, 0, p.z - side * 1.5), who); d.face(who, 'riam', true); d.look('riam', who); d.look(who, 'riam'); d.cam(`ots:riam:${who}`); };
+  const look = (pos, tgt, cam) => { d.place('riam', pos, tgt); d.cam(cam); };
+  let busy = false;
+  const after = async () => {
+    objective();
+    // 한 번만: 넥서스 원격 통보에 리암이 멈칫함
+    if (!s.flags.r4_notice && done() >= 6 && !busy) {
+      busy = true; s.flags.r4_notice = true; d.save(); UI.setExplore(false);
+      UI.sfx('glitch'); await UI.glitch(200);
+      await UI.caption('[넥서스 원격 통보] L-14 · 리셋 대기 등록 완료 · 남은 시간 21일', 2400, { emph: true });
+      const p = R.root.position; d.place('olivia', V(p.x - 1.0, 0, p.z + 0.5), 'riam'); d.faceEach('olivia', 'riam'); d.cam('two:riam:olivia');
+      await d.line('olivia', '리암? 왜 그래. 방금 완전히 멈췄었어.', { anim: 'think' });
+      await d.line('riam', '…아무것도 아니야. 계속하자.', { cam: 'close:riam' });
+      await d.narr('(올리비아는 대답하지 않고 리암을 한참 보았다.)');
+      d.hide(); objective(); UI.setExplore(true); E.follow(); busy = false;
+    }
+    if (done() >= 12) d.endExplore('all');
+  };
+  const spot = (id, at, label, q, run) => ({ id, at, label, after, enabled: () => !s.quiz[q]?.done, run: async () => { await run(); d.hide(); } });
+  const hs = [
+    spot('painter', 'painter', '골목 벽에 시를 쓰는 화가', 'c4q1', async () => { meet('painter'); await d.line('painter', '불 꺼진 골목이 쓸쓸해서 벽에 시를 썼어요. 읽어 볼래요?', { anim: 'talk' }); await d.quiz('c4q1', '골목 벽에 시를 쓰는 화가'); await d.line('painter', '맞아요. 한 번 말하면 지나가지만, 두 번 말하면 마음에 남거든요.', { anim: 'yes' }); await d.line('olivia', '…엄마도 시를 썼대. 삼촌이 그랬어.', { anim: 'look', cam: 'close:olivia' }); }),
+    spot('bookseller', 'bookseller', '헌책방 주인', 'c4q2', async () => { meet('bookseller'); await d.line('bookseller', '책 정리하다 줄거리 카드를 다 섞어 버렸어요. 순서 좀 맞춰 줄래요?', { anim: 'think' }); await d.quiz('c4q2', '헌책방 주인'); await d.line('bookseller', '이야기는 늘 이렇게 흘러가요. 우리 동네 이야기는 아직 절정쯤일까요.', { anim: 'talk' }); }),
+    spot('dogyeom', 'reporter', '동네 어른들을 취재하는 도겸', 'c4q3', async () => { meet('dogyeom', -1); await d.line('dogyeom', '어, 너희도 왔네! 나 신문부 특집으로 동네 어른들 인터뷰하거든. 질문지 좀 봐 줄래?', { anim: 'wave' }); await d.quiz('c4q3', '도겸 (신문부)', { npc: '도겸의 질문지' }); await d.line('dogyeom', '좋아, 이 질문은 뺄게. …리암, 저번 일은 신경 쓰지 마. 너는 그냥 리암이야.', { anim: 'talk' }); d.bond('classmates', 2); }),
+    spot('kid', 'kid', '면담 숙제를 하는 아이', 'c4q4', async () => { meet('kid'); await d.line('kid', '면담은 겨우 했는데 보고서에 뭘 써야 할지 모르겠어요.', { anim: 'think' }); await d.quiz('c4q4', '면담 숙제를 하는 아이'); await d.line('kid', '아하! 이제 쓸 수 있겠다. 고마워요, 형!', { anim: 'wave' }); }),
+    spot('customer', 'customer', '수리 맡기러 온 청소 로봇', 'c4q5', async () => { d.place('riam', V(-11.6, 0, 3.8), 'customer'); d.face('customer', 'riam', true); d.cam({ pos: V(-10, 1.5, 3.2), look: V(-11.6, 0.8, 5.4) }); await d.line('customer', '삐빅. 수리점 주인이 야간 일 나갔어요. 기다리는 동안 전선을 잘라 두래요.', { name: '수리 맡기러 온 청소 로봇' }); await d.quiz('c4q5', '수리 맡기러 온 청소 로봇'); await d.line('customer', '잘라 두기 완료! 주인은 무뚝뚝하지만 뭐든 고쳐 줘요. 로봇도요. 삐빅.', { name: '수리 맡기러 온 청소 로봇' }); await d.line('olivia', '…삼촌이 로봇도 고쳐 줘? 처음 들었어.', { anim: 'think', cam: 'close:olivia' }); }),
+    spot('baker', 'baker', '빵집 반죽 로봇', 'c4q6', async () => { d.place('riam', V(-22.8, 0, 4.4), 'baker'); d.face('baker', 'riam', true); d.cam({ pos: V(-21.2, 1.5, 3.6), look: V(-22.8, 0.8, 6.0) }); await d.line('baker', '삐빅. 사장님이 그러는데, 9년 전엔 이 빵집이 타워 1층에 있었대요. 밀가루 계산 좀 도와줘요.', { name: '빵집 반죽 로봇' }); await d.quiz('c4q6', '빵집 반죽 로봇'); }),
+    spot('toyshop', 'toyshop', '블록 장난감 가게 진열장', 'c4q7', async () => { look(V(33, 0, 4.0), V(33, 1, 6.9), { pos: V(31.8, 1.7, 4.4), look: V(33, 1.0, 6.9) }); await d.narr('(진열장 안에 쌓기나무 모형이 있다. 유리에 붙은 쪽지: 「똑같이 만들어 보세요!」)'); await d.quiz('c4q7', '블록 장난감 가게'); }),
+    spot('model', 'model', '건축 모형 전시', 'c4q8', async () => { look(V(10, 0, -4.2), V(10, 1, -6.9), { pos: V(11.2, 1.7, -4.4), look: V(10, 1.0, -6.9) }); await d.narr('(「옛 하람 타워 복원 모형」 옆에 층별 설계도가 붙어 있다. 올리비아가 모형 앞에서 오래 멈췄다.)'); await d.quiz('c4q8', '건축 모형 전시'); await d.line('olivia', '…엄마가 살던 데야. 이 타워.', { anim: 'sad', cam: 'close:olivia' }); d.bond('olivia', 2); }),
+    spot('granddaughter', 'refugee', '실향민 할아버지의 손녀', 'c4q9', async () => { meet('granddaughter', -1); await d.line('granddaughter', '우리 할아버지 고향은 휴전선 너머예요. 해마다 임진각 철조망 앞에서 고향 쪽을 보며 절을 하셨대요.', { anim: 'sad' }); await d.line('granddaughter', '그런데 요즘은 그 아픈 자리들이 조금씩 바뀌고 있대요.', { anim: 'think' }); await d.quiz('c4q9', '실향민 할아버지의 손녀', { npc: '실향민 할아버지의 손녀' }); await d.line('granddaughter', '아픈 자리가 만나는 자리가 되는 날이 오겠죠. 할아버지가 그날을 보셨으면 좋겠어요.', { anim: 'yes' }); await d.line('riam', '(작게) 잃어버린 사람을 기억하는 방법은… 여러 가지군요.', { cam: 'close:riam' }); }),
+    spot('museum', 'museum', '통일 박물관 안내판', 'c4q10', async () => { look(V(-14.5, 0, -4.4), V(-14.5, 1.6, -6.6), { pos: V(-13.3, 1.6, -4.0), look: V(-14.5, 1.6, -6.6) }); await d.narr('(안내판 아래 사진들이 흩어져 있다. 분야별 칸이 비어 있다.)'); await d.quiz('c4q10', '통일 박물관 안내판'); }),
+    spot('guide', 'guide', '동네 역사관 해설 로봇', 'c4q11', async () => { d.place('riam', V(24, 0, -3.8), 'guide'); d.face('guide', 'riam', true); d.cam({ pos: V(25.4, 1.5, -3.4), look: V(24, 0.8, -5.4) }); await d.line('guide', '동네 역사관입니다. 1987년 여름, 이 골목에도 시민들이 모였습니다.', { name: '동네 역사관 해설 로봇' }); await d.quiz('c4q11', '동네 역사관 해설 로봇'); await d.line('guide', '시민의 목소리가 제도를 바꾼 날입니다.', { name: '동네 역사관 해설 로봇' }); }),
+    spot('album', 'album', '옛 공장 사진첩', 'c4q12', async () => { look(V(21.2, 0, -4.6), V(21.2, 1, -6.8), { pos: V(22.4, 1.6, -4.4), look: V(21.2, 0.9, -6.8) }); await d.narr('(「우리 동네 사람들이 일했던 공장」 사진첩. 사진이 빠져나와 순서가 뒤섞였다.)'); await d.quiz('c4q12', '옛 공장 사진첩'); }),
+  ];
+  objective();
+  if (done() < 12) await d.explore('동네 기억 지도 조사', hs.filter(h => h.enabled()), { count: `${done()} / 12` });
+  stop(); UI.setExplore(false); UI.setObjective('');
+  const p = R.root.position; d.place('olivia', V(p.x - 1.0, 0, p.z + 0.5), 'riam'); d.faceEach('riam', 'olivia'); d.cam('two:riam:olivia');
+  await d.line('olivia', '…다 모았다. 근데 9년 전 이야기는 다들 말을 아껴.', { anim: 'sad' });
+  await d.line('olivia', '우리 집 가자. **엄마 상자** 보여 줄게. 삼촌은 오늘 야간 일 나갔어.', { emph: true, anim: 'talk', cam: 'close:olivia' });
+  d.hide(); await UI.fade(true, 900);
+  d.save('ch4-shop');
+}
+
+/* ---------- 밤의 토니 수리점: 엘라의 상자 (주요 퀘스트) ▶4A ---------- */
+async function ch4Shop(d) {
+  const s = d.state; d.save('ch4-shop');
+  await d.setMap(() => buildWorkshop({ mode: 'night', momBox: true }), {
+    riam: { at: V(-0.8, 0, -1.4), face: Math.PI, motions: [...LIAM, 'sad'] },
+    olivia: { name: '올리비아', at: V(-2.8, 0, -2.2), face: Math.PI, motions: OLIVIA_M },
+  });
+  const E = d.E, R = d.cast.riam, O = d.cast.olivia; E.player = R;
+  playMusic('poem_r4', { fade: 1200 });
+  await UI.fade(false, 900);
+  d.place('riam', V(-1.6, 0, -2.3), 'boxLook'); d.place('olivia', V(-2.8, 0, -2.3), 'boxLook');
+  d.cam({ pos: V(-0.6, 1.7, -0.9), look: V(-2.3, 0.95, -3.1) });
+  await UI.caption('밤 8시. 토니 수리점.', 1800);
+  await d.line('olivia', '이게 엄마 상자야. 삼촌이 절대 안 열어 보는 거. …나도 혼자서는 무서워서 못 열었어.', { anim: 'sad' });
+  await d.narr('(상자 안에는 시가 적힌 공책, 누렇게 바랜 신문 기사, 밤하늘 사진 한 장이 들어 있었다.)', { cam: { pos: V(-2.3, 1.5, -2.2), look: V(-2.4, 0.92, -3.1) } });
+  d.faceEach('olivia', 'riam'); await d.line('olivia', '엄마는 9년 전 하람 타워 불 때… 이웃 구하러 다시 들어갔대. 그게 다야. 아무도 그 이상은 말 안 해 줘.', { anim: 'look', cam: 'ots:riam:olivia' });
+  await d.line(null, '…리암, 나도 같이 읽을게. 이어폰으로. 올리비아한테는 비밀로 하고.', { name: SEO_R });
+  d.hide();
+  if (!s.mg.poem || (s.mg.poem.stars || 0) < 2) {
+    const r = await withMusic('poem_r4', () => playPoem());
+    s.mg.poem = { stars: Math.max(s.mg.poem?.stars || 0, r.stars), mistakes: r.mistakes };
+    s.answers.r4_essay = r.essay.join(' / '); d.save();
+  }
+  // 도담 — 최초의 리셋 대상
+  d.cam({ pos: V(-0.6, 1.7, -0.9), look: V(-2.3, 1.0, -3.1) });
+  await d.line('olivia', '"도담"… 이 로봇이 엄마 대신 날 안고 나왔다는 거야? 근데 로봇 오작동 때문에 불이 났다고?', { anim: 'think', cam: 'close:olivia' });
+  await d.line(null, '…리암. 도담, 그 이름 넥서스 기록에서 봤어. **"리셋 계획 최초 적용 사례 · A-0"**. 9년 전, 넥서스는 도담을 지우고 모든 책임을 덮었어.', { name: SEO_R, emph: true });
+  R.setFace?.({ sad: 0.3 });
+  await d.line('riam', '(작게) 도담도 지워졌습니다. 그리고 다음은… 저입니다.', { cam: 'close:riam' });
+  R.setFace?.({});
+  d.faceEach('riam', 'olivia'); O.play('idle');
+  await d.line('olivia', '리암. 너 오늘 계속 이상해. 길에서 멈췄을 때부터. **무슨 일이야?**', { emph: true, anim: 'talk', cam: 'ots:riam:olivia' });
+  if (s.path['3A'] === 0) await d.narr('(「나한테는 숨기지 마. 그게 우리 약속이야.」 — 벤치에서 들은 말이 리암의 기록에서 다시 재생되었다.)');
+  d.face('riam', 'olivia', true); R.play('idle'); d.cam('close:riam');
+  const c = await d.choice('4A', '리암은…', [
+    { label: '말한다 — "나는 리셋 대상이야. 3주 뒤면, 너를 기억하지 못하게 돼."', flag: 'r4_told' },
+    { label: '혼자 감당한다 — "아무 일 없어. 그냥 피곤해서 그래."', flag: 'r4_alone' },
+  ]);
+  if (c.index === 0) {
+    await d.line('riam', '나는 리셋 대상이야. 넥서스가 감정이 생긴 로봇들을 처음 상태로 되돌린대. 3주 뒤면… 나는 너를 기억하지 못하게 돼.', { cam: 'close:riam' });
+    O.setFace?.({ sad: 0.6 });
+    await d.narr('(올리비아는 아무 말도 하지 않았다. 상자 속 신문을 쥔 손이 하얗게 질렸다.)', { cam: 'close:olivia' });
+    O.setFace?.({ angry: 0.3 });
+    await d.line('olivia', '…엄마를 데려간 회사가, 이번엔 너를 지운다고?', { anim: 'no', cam: 'close:olivia' });
+    O.setFace?.({});
+    await d.line('olivia', '**그럼 막자. 같이.** 혼자 하지 마. 너 혼자 하면, 나 진짜 화낼 거야.', { emph: true, anim: 'talk' });
+    if (s.path['3A'] === 0) await d.line('olivia', '…약속 지켰네. 숨기지 않았어.', { anim: 'look' });
+    d.bond('olivia', 7); d.bond('seo', 2);
+  } else {
+    await d.line('riam', '아무 일 없어. 그냥 피곤해서 그래.', { cam: 'close:riam' });
+    UI.sfx('bad');
+    await d.narr('(로봇은 피곤하지 않다. 리암의 기록에 오류음이 짧게 울렸다.)', { emph: true });
+    if (s.path['3A'] === 0) { await d.line('olivia', '……약속했잖아. 숨기지 말라고.', { anim: 'sad', cam: 'close:olivia' }); d.bond('olivia', -4); }
+    else { await d.line('olivia', '…그래. 말하기 싫으면 하지 마. 근데 나는 다 알아챘어.', { anim: 'look', cam: 'close:olivia' }); d.bond('olivia', -2); }
+    await d.line(null, '…리암. 혼자 감당하는 게, 꼭 상대를 지키는 건 아니야.', { name: SEO_R });
+  }
+  await d.line('olivia', '…옥상 가자. 상자에 사진 한 장 더 있어. 엄마가 찍은 밤하늘.', { anim: 'talk', cam: 'close:olivia' });
+  d.hide(); await UI.fade(true, 900);
+  d.save('ch4-roof');
+}
+
+/* ---------- 옥상: 엄마가 찍은 마지막 밤하늘 (문항 2) ---------- */
+async function ch4Roof(d) {
+  const s = d.state; d.save('ch4-roof');
+  await d.setMap(buildRooftop, {
+    riam: { at: 'spawn', face: Math.PI, motions: [...LIAM, 'sad'] },
+    keeper: { model: 'npc4', name: '천체 관측소 관리인', at: 'keeper', face: Math.PI, motions: TOWN4_NPC },
+    olivia: { name: '올리비아', at: V(-1.8, 0, -3.6), face: 0.4, motions: OLIVIA_M },
+  });
+  const E = d.E, R = d.cast.riam; E.player = R;
+  playMusic('star_r4', { fade: 1500 });
+  await UI.fade(false, 900);
+  if (!s.flags.r4_roof_in) {
+    d.cam({ pos: V(4.4, 1.5, 2.4), look: V(-2, 2.6, -5) });
+    await UI.caption('수리점 옥상. 정전된 동네 위로 별이 쏟아진다.', 2400);
+    s.flags.r4_roof_in = true; d.save();
+  }
+  const QS = ['c4q13', 'c4q14'];
+  const done = () => QS.filter(q => s.quiz[q]?.done).length;
+  const after = () => { UI.setObjective('옥상', `${done()} / 2`); if (done() >= 2) d.endExplore('all'); };
+  const meet = (who, pos) => { d.place('riam', pos, who); d.face(who, 'riam', true); d.look('riam', who); d.look(who, 'riam'); d.cam(`ots:riam:${who}`); };
+  const hs = [
+    { id: 'keeper', at: 'keeper', label: '천체 관측소 관리인', after, enabled: () => !s.quiz.c4q13?.done, run: async () => {
+      meet('keeper', V(3.2, 0, 0.2));
+      await d.line('keeper', '이 건물 옥상 관측소를 맡고 있어요. 불이 꺼지니까 별이 더 잘 보이네요.', { anim: 'talk' });
+      await d.line('keeper', '해가 지면 왜 밤이 오는지 알아요?', { anim: 'think' });
+      await d.quiz('c4q13', '천체 관측소 관리인');
+      await d.line('keeper', '맞아요. 지금 이 순간에도 우리는 동쪽으로 돌고 있어요.', { anim: 'yes' }); d.hide(); } },
+    { id: 'photo', at: V(-1.8, 0, -2.4), label: '★ 엄마의 밤하늘 사진 (올리비아)', main: true, after, enabled: () => !s.quiz.c4q14?.done, run: async () => {
+      meet('olivia', V(-1.0, 0, -2.6));
+      await d.line('olivia', '엄마가 마지막으로 찍은 밤하늘이래. 뒤에 날짜가 반쯤 지워졌어. 무슨 별자리인지 알면… 언제였는지 알 수 있잖아.', { anim: 'point' });
+      await d.line('riam', '별지도 앱을 열게. 사진의 별 모양과 맞춰 보자.', { cam: 'close:riam' });
+      d.hide(); const r = await starApp('summer', { who: '올리비아' }); s.flags.r4_star_hints = r?.hints;
+      await d.line('olivia', '백조자리… 여름이네. 9년 전 그 폭염 때야. 엄마는 그날 밤에도 하늘을 봤구나.', { anim: 'sad', cam: 'close:olivia' });
+      await d.line('olivia', '근데 왜 계절마다 보이는 별자리가 달라?', { anim: 'think' });
+      await d.quiz('c4q14', '올리비아', { npc: '올리비아' });
+      await d.line('olivia', '지구가 태양 둘레를 돌아서… 밤에 보는 쪽 하늘이 바뀌는 거구나.', { anim: 'yes' }); d.hide(); } },
+  ];
+  after();
+  if (done() < 2) await d.explore('옥상', hs.filter(h => h.enabled()), { count: `${done()} / 2` });
+  UI.setExplore(false); UI.setObjective('');
+  d.place('riam', V(-0.4, 0, -4.7), V(-0.4, 3, -20)); d.place('olivia', V(-1.4, 0, -4.8), V(-1.4, 3, -20)); d.show('keeper', false);
+  d.cam({ pos: V(-0.9, 1.4, -2.4), look: V(-0.9, 2.2, -8) });
+  if (s.path['4A'] === 0) {
+    await d.line('olivia', '여름 하늘은 1년 뒤에 다시 와. 그때도 같이 보자. **약속해.**', { emph: true, anim: 'talk' });
+    await d.line('riam', '…약속할게. 지킬 방법을 찾을게.', { cam: { pos: V(0.4, 1.5, -3.6), look: V(-0.4, 1.4, -4.7) } });
+  } else {
+    await d.line('olivia', '여름 하늘은 1년 뒤에 다시 와. …그때도 너, 여기 있을 거지?', { anim: 'look' });
+    await d.line('riam', '…….', { cam: { pos: V(0.4, 1.5, -3.6), look: V(-0.4, 1.4, -4.7) } });
+    await d.narr('(리암은 대답하지 못했다. 거짓말을 한 번 더 하는 대신, 하늘만 보았다.)', { emph: true });
+  }
+  d.hide(); await UI.fade(true, 1200);
+  await UI.caption('남은 시간: 20일. 그리고 사흘 뒤, 넥서스는 도시 전체에 「리셋」을 발표한다.', 3400, { emph: true });
+  d.save('ch4-summary');
+}
+
+/* ---------- 4장 결산 ---------- */
+async function ch4Summary(d) {
+  const s = d.state; d.save('ch4-summary');
+  const qs = Array.from({ length: 14 }, (_, i) => 'c4q' + (i + 1));
+  const first = qs.filter(q => s.quiz[q]?.correct).length, done = qs.filter(q => s.quiz[q]?.done).length;
+  await UI.fade(false, 300);
+  await UI.chapterSummary({
+    title: '리암 4장 · 같은 꿈',
+    bonds: [
+      { name: '올리비아', value: s.bonds.olivia, delta: s.bonds.olivia - (s.chapterStart.olivia ?? s.bonds.olivia) },
+      { name: '반 친구들', value: s.bonds.classmates, delta: s.bonds.classmates - (s.chapterStart.classmates ?? s.bonds.classmates) },
+      { name: '서지안 박사', value: s.bonds.seo, delta: s.bonds.seo - (s.chapterStart.seo ?? s.bonds.seo) },
+    ],
+    quests: [
+      { label: '주요 퀘스트 · 엘라의 시와 9년 전 기사', value: stars(s.mg.poem?.stars) },
+      { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
+      { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
+    ],
+    flow: RIAM_FLOW, path: s.path, next: '5장 · 준비 중',
+  });
+  await UI.titleCard('리셋 선언', '리암 5장 · 준비 중', 2600);
+  s.chapterStart = { ...s.bonds }; d.save('ch4-done');
 }
