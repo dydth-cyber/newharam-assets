@@ -48,7 +48,7 @@ export function playFloodCross(d) {
       st.t += dt; st.inv = Math.max(0, st.inv - dt);
       const k = S.stick(), p = R.root.position;
       const inWater = p.z > ZN + 0.6 && p.z < ZS - 0.6; const sp = inWater ? 3.0 : 4.2;
-      if (Math.hypot(k.x, k.y) > 0.1) { p.x = clamp(p.x + k.x * sp * dt, XC - HW, XC + HW); p.z = clamp(p.z + k.y * sp * dt, ZN - 0.6, ZS + 0.6); R.turnGoal = Math.atan2(k.x, k.y); R.play('run', 0.15, 1, inWater ? 0.8 : 1.1); } else if (R.state === 'run') R.play('idle', 0.2);
+      if (Math.hypot(k.x, k.y) > 0.1) { p.x = clamp(p.x - k.x * sp * dt, XC - HW, XC + HW); p.z = clamp(p.z + k.y * sp * dt, ZN - 0.6, ZS + 0.6); R.turnGoal = Math.atan2(-k.x, k.y); R.play('run', 0.15, 1, inWater ? 0.8 : 1.1); } else if (R.state === 'run') R.play('idle', 0.2);
       if (!inWater) st.safeZ = p.z < 0 ? ZN : ZS;
       // 잔해
       LANES.forEach((L, i) => { st.next[i] -= dt; if (st.next[i] <= 0) { spawn(i); st.next[i] = rnd(1.6, 3.0) / (1 + st.t * 0.01); } });

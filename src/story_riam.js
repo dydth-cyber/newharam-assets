@@ -1947,9 +1947,13 @@ async function ch5Class(d) {
     await d.line('olivia', '…리암? 리암 어디 갔어?', { anim: 'look', cam: 'close:olivia' });
     d.bond('olivia', -3); d.bond('classmates', -1);
   }
-  d.hide(); await UI.fade(true, 1000);
-  await UI.caption('오후 5시 50분. 서 박사 연구소 앞.', 2200);
-  await UI.caption('검은 넥서스 회수 차량이 멈춰 섰다. 하늘은 낮게 내려앉았고, 라디오는 "오늘 밤 강한 폭풍"을 알렸다.', 3600, { emph: true });
+  d.hide();
+  // 검은 화면 대신 리암의 자리(떠났다면 빈자리)를 보여 주며 시간을 건너뜀
+  d.cam({ pos: V(-5.6, 1.6, -7.4), look: V(-8.4, 0.9, -5.5) });
+  UI.sfx('tick');
+  await UI.caption('오후 5시 50분.', 1400);
+  await UI.caption('서 박사의 메시지: "넥서스 회수 차량이 연구소 앞에 도착했어." 라디오: "오늘 밤 강한 폭풍."', 2800, { emph: true });
+  await UI.fade(true, 500);
   d.save('ch5-summary');
 }
 
