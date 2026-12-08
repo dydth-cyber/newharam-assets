@@ -250,15 +250,15 @@ export function chapterSummary({ title, bonds, quests, flow, path, next }) {
   });
 }
 /* ---------- 엔딩 카드 (6갈래 중 본 것만 밝게) ---------- */
-export function endingCard({ key, title, sub, text, seen = [], all = {} }) {
+export function endingCard({ key, title, sub, text, seen = [], all = {}, who = '오드리', hint = '결말은 마지막 선택과, 토니·비티·올리비아가 오드리를 얼마나 믿는지에 따라 달라져요. 순위는 없어요.' }) {
   return new Promise(res => {
     const cells = ['A', 'B', 'C'].map(k => ['high', 'low'].map(l => { const id = `${k}-${l}`, e = all[id], on = seen.includes(id);
       return `<div class="ecell ${on ? 'on' : ''} ${id === key ? 'now' : ''}"><small>${esc(e?.sub || '')}</small><b>${on ? esc(e?.title || '') : '???'}</b></div>`; }).join('')).join('');
     const sheet = openModal(`
       <small class="eyebrow">엔딩</small><h2 class="etitle">${esc(title)}</h2><p class="esub">${esc(sub || '')}</p>
       <p class="etext">${esc(text || '')}</p>
-      <section><h3>오드리의 결말 <span class="ecount">${seen.length} / 6</span></h3><div class="egrid">${cells}</div>
-      <p class="fhint">결말은 마지막 선택과, 토니·비티·올리비아가 오드리를 얼마나 믿는지에 따라 달라져요. 순위는 없어요.</p></section>
+      <section><h3>${who}의 결말 <span class="ecount">${seen.length} / 6</span></h3><div class="egrid">${cells}</div>
+      <p class="fhint">${hint}</p></section>
       <div class="sumfoot"><button class="btn" id="endNext">계속</button></div>`, 'summary ending');
     sfx('title');
     $('#endNext', sheet).onclick = () => { closeModal(); res(); };
