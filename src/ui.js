@@ -266,8 +266,10 @@ export function endingCard({ key, title, sub, text, seen = [], all = {} }) {
 }
 function drawFlow(el, flow, path) {
   // flow: [{id, label, options:[{label}]}] 순서대로, path: {id: index}
-  const W = 1000, colW = W / flow.length, H = 250;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
+  // 선택이 많아지면 칸이 겹치지 않게 한 칸 너비를 고정하고 옆으로 넘겨 보게 함 (가장 최근 선택이 보이도록 오른쪽 끝으로 이동)
+  const colW = Math.max(1000 / flow.length, 168), W = Math.max(1000, colW * flow.length), H = 250, wide = W > 1000;
+  const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" ${wide ? `style="width:${Math.round(W * 0.9)}px;max-width:none"` : ''}>`;
   let prev = null;
   flow.forEach((node, ci) => {
     const x = colW * ci + colW / 2, n = node.options.length;
@@ -282,12 +284,13 @@ function drawFlow(el, flow, path) {
     }
     node.options.forEach((o, i) => {
       const on = picked === i, seen = picked !== undefined;
-      svg += `<g class="n ${on ? 'on' : ''}"><rect x="${x - 70}" y="${ys[i] - 18}" width="140" height="36" rx="18"/><text x="${x}" y="${ys[i] + 5}" text-anchor="middle">${esc(on ? o.label : '???')}</text></g>`;
+      svg += `<g class="n ${on ? 'on' : ''}"><rect x="${x - 70}" y="${ys[i] - 18}" width="140" height="36" rx="18"/><text x="${x}" y="${ys[i] + 5}" text-anchor="middle">${esc(on ? cut(o.label, 9) : '???')}</text>${on ? `<title>${esc(o.label)}</title>` : ''}</g>`;
     });
-    svg += `<text class="col" x="${x}" y="16" text-anchor="middle">${node.map ? "🗺 " : ""}${esc(node.label)}</text>`;
+    svg += `<text class="col" x="${x}" y="16" text-anchor="middle">${node.map ? "🗺 " : ""}${esc(cut(node.label, 10))}<title>${esc(node.label)}</title></text>`;
     prev = { x, ys, picked };
   });
   el.innerHTML = svg + '</svg>';
+  if (wide) requestAnimationFrame(() => { el.scrollLeft = el.scrollWidth; });
 }
 
 /* ---------- 전체 화면 ---------- */

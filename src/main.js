@@ -16,6 +16,7 @@ import { playAppeal } from './mg_appeal.js';
 import { playStealth } from './mg_stealth.js';
 import { playFloodCross } from './mg_floodcross.js';
 import { playCircle6 } from './mg_circle6.js';
+import { playFireStop } from './mg_firestop.js';
 import { playIntro } from './intro.js';
 import { loginPanel, teacherDash } from './account.js';
 import { playHeatRun } from './mg_heatrun.js';
@@ -44,7 +45,7 @@ async function loadSave() {
 let saveTimer = 0, sending = false;
 const obKey = () => 'nh-outbox-' + profile.id;
 // 미니게임 이름·장 정보를 저장 기록에 함께 실어 보냄 (새 장이 생겨도 Apps Script를 고칠 필요 없음)
-const MG_META = { sortline: ['분류 라인', 1], graph: ['그래프 조립', 2], heatrun: ['폭염 수거 달리기', 2], ratio: ['부품 추적', 3], dodge: ['흔들리는 온실', 3], interview: ['마음을 여는 면담', 4], rhythm: ['라디오 리듬 수리', 4], power: ['전력 분배기', 5], firewall: ['기억 방화벽', 5], drone: ['구조 드론', 6], memnet: ['기억 조각 전개도', 7], memrun: ['기억 터널', 7], testimony: ['증언 준비', 8], bookclub: ['도서관 독서 토의 (리암)', 1], idiom: ['저녁 식탁의 관용어 (리암)', 2], cardnews: ['카드 뉴스 만들기 (리암)', 3], poem: ['엘라의 시와 9년 전 기사 (리암)', 4], dodgeball: ['체육 시간 피구 (리암)', 1], alleyrun: ['골목 달리기 시합 (리암)', 2], pestguard: ['스마트팜 지키기 (리암)', 3], lanterns: ['불빛 하나 켜 두기 (리암)', 4], appeal: ['토니의 호소문 (리암)', 5], stealth: ['광장 빠져나가기 (리암)', 5], floodcross: ['흙탕물 건너기 (리암)', 6], circle6: ['원의 둘레와 넓이 (리암)', 6] };
+const MG_META = { sortline: ['분류 라인', 1], graph: ['그래프 조립', 2], heatrun: ['폭염 수거 달리기', 2], ratio: ['부품 추적', 3], dodge: ['흔들리는 온실', 3], interview: ['마음을 여는 면담', 4], rhythm: ['라디오 리듬 수리', 4], power: ['전력 분배기', 5], firewall: ['기억 방화벽', 5], drone: ['구조 드론', 6], memnet: ['기억 조각 전개도', 7], memrun: ['기억 터널', 7], testimony: ['증언 준비', 8], bookclub: ['도서관 독서 토의 (리암)', 1], idiom: ['저녁 식탁의 관용어 (리암)', 2], cardnews: ['카드 뉴스 만들기 (리암)', 3], poem: ['엘라의 시와 9년 전 기사 (리암)', 4], dodgeball: ['체육 시간 피구 (리암)', 1], alleyrun: ['골목 달리기 시합 (리암)', 2], pestguard: ['스마트팜 지키기 (리암)', 3], lanterns: ['불빛 하나 켜 두기 (리암)', 4], appeal: ['토니의 호소문 (리암)', 5], stealth: ['광장 빠져나가기 (리암)', 5], floodcross: ['흙탕물 건너기 (리암)', 6], circle6: ['원의 둘레와 넓이 (리암)', 6], firestop: ['불길 차단 (리암)', 7] };
 function tagMg(o) { if (!o || typeof o !== 'object') return; if (o.mg && typeof o.mg === 'object') for (const k in o.mg) { const m = MG_META[k]; if (m && o.mg[k] && typeof o.mg[k] === 'object') { o.mg[k].name = m[0]; o.mg[k].ch = m[1]; } } for (const k in o) if (o[k] && typeof o[k] === 'object' && k !== 'mg') tagMg(o[k]); }
 function persist() {
   clearTimeout(saveTimer);
@@ -107,7 +108,7 @@ const CHAPTERS = [{ scene: 'opening', label: '오프닝' }, { scene: 'ch1-start'
 // 캐릭터마다 체험 모드 장 목록·마지막 장면·다시 하기
 const STORY = {
   audrey: { chapters: () => CHAPTERS, last: 'ch8-done', doneMsg: '오드리의 이야기를 모두 마쳤어요', replay: { scene: 'ch8-start', label: '8장 다시 하기 (다른 결말 보기)' } },
-  riam: { chapters: () => [{ scene: 'opening', label: '오프닝' }, { scene: 'ch1-start', label: '1장' }, { scene: 'ch2-start', label: '2장' }, { scene: 'ch3-start', label: '3장' }, { scene: 'ch4-start', label: '4장' }, { scene: 'ch5-start', label: '5장' }, { scene: 'ch6-start', label: '6장' }], last: 'ch6-done', doneMsg: '지금까지 나온 리암의 이야기를 마쳤어요 (7장 준비 중)', replay: { scene: 'ch6-start', label: '6장 다시 하기' } },
+  riam: { chapters: () => [{ scene: 'opening', label: '오프닝' }, { scene: 'ch1-start', label: '1장' }, { scene: 'ch2-start', label: '2장' }, { scene: 'ch3-start', label: '3장' }, { scene: 'ch4-start', label: '4장' }, { scene: 'ch5-start', label: '5장' }, { scene: 'ch6-start', label: '6장' }, { scene: 'ch7-start', label: '7장' }], last: 'ch7-done', doneMsg: '지금까지 나온 리암의 이야기를 마쳤어요 (8장 준비 중)', replay: { scene: 'ch7-start', label: '7장 다시 하기' } },
 };
 function selectScreen() {
   return new Promise(res => {
@@ -158,7 +159,7 @@ async function boot() {
   let engine;
   try { engine = new Engine(canvas); } catch (e) { document.body.innerHTML = '<p class="fatal">이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저(크롬)로 열어 주세요.</p>'; return; }
   UI.mountUI(engine);
-  window.__NH = Object.assign(window.__NH || {}, { engine, UI, mg: { heatrun: playHeatRun, dodge: playDodge, rhythm: playRhythm, interview: playInterview, power: playPower, firewall: playFirewall, drone: () => playDrone(engine), memnet: () => playMemNet(engine), memrun: playMemRun, testimony: playTestimony, bookclub: playBookclub, idiom: playIdiom, cardnews: playCardNews, poem: playPoem, dodgeball: o => playDodgeball(window.__NH.d, o), alleyrun: () => playAlleyRun(window.__NH.d), pestguard: o => playPestGuard(window.__NH.d, o), lanterns: o => playLanterns(window.__NH.d, o), appeal: playAppeal, stealth: o => playStealth(window.__NH.d, o), floodcross: () => playFloodCross(window.__NH.d), circle6: v => playCircle6(v) } });
+  window.__NH = Object.assign(window.__NH || {}, { engine, UI, mg: { heatrun: playHeatRun, dodge: playDodge, rhythm: playRhythm, interview: playInterview, power: playPower, firewall: playFirewall, drone: () => playDrone(engine), memnet: () => playMemNet(engine), memrun: playMemRun, testimony: playTestimony, bookclub: playBookclub, idiom: playIdiom, cardnews: playCardNews, poem: playPoem, dodgeball: o => playDodgeball(window.__NH.d, o), alleyrun: () => playAlleyRun(window.__NH.d), pestguard: o => playPestGuard(window.__NH.d, o), lanterns: o => playLanterns(window.__NH.d, o), appeal: playAppeal, stealth: o => playStealth(window.__NH.d, o), floodcross: () => playFloodCross(window.__NH.d), circle6: v => playCircle6(v), firestop: () => playFireStop(window.__NH.d) } });
   await loadSave();
   // 인물 목록 미리 받기 (작음)
   characterInfo().catch(() => {});

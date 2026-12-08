@@ -1,0 +1,6 @@
+# 리암 7장 「9년 전 그날」 음악 출처 (모두 CC0, audioscape-music 카탈로그)
+- queue_r7 — outpost / Tsorthan Grove (본사 지하 리셋 대기열)
+- fire_r7 — Running from something / Augmentality (Brandon Morris) (주요 퀘스트 「불길 차단」)
+- truth_r7 — the world fell silent / Tsorthan Grove (점검서 · A-0 기록)
+- ruins_r7 — refraction / Tsorthan Grove (하람 타워 화재 현장, 걷는 구간)
+- noon_r7 — Blessed Return / John Bartmann (리셋 집행 정지)

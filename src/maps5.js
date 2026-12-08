@@ -181,7 +181,7 @@ function robotDummy(mat, glow) {
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return g;
 }
-export async function buildRecallCenter({ liam = false } = {}) {
+export async function buildRecallCenter({ liam = false, hq = false } = {}) {
   await loadProps();
   const B = new Builder();
   B.light(0xdde8f2, 0x3a424c, 0.75, 0xffffff, 0.9, V(6, 20, 8), V(0, 0, 0), 22);
@@ -243,6 +243,16 @@ export async function buildRecallCenter({ liam = false } = {}) {
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5252 })); lamp.position.y = -0.05; fly.add(lamp);
     B.updaters.push((dt, t) => { const a = t * 0.785; fly.position.set(12.5 + Math.cos(a) * 4, 2.6, Math.sin(a) * 4); fly.rotation.y = -a; lamp.visible = Math.sin(t * 8) > 0; });
     B.points.gateRing = V(8.2, 0, 2.6); B.points.gateLook = V(12.5, 1.2, 0); B.points.b3 = V(16.8, 0, 2.4);
+  }
+  // 리암 7장: 넥서스 본사 지하 2층 리셋 대기열 — 외래어 안내문, 저장소 도면
+  if (hq) {
+    B.sign([{ t: '본사 지하 2층', size: 44, color: '#ff8a80' }, { t: '리셋 대기열', size: 70 }], 4.2, 1.2, 0, 6.4, -15.2, 0, { w: 1024, h: 300, bg: '#1a0d0d' });
+    B.sign([{ t: '넥서스 케어 스케줄 안내', size: 44, color: '#4fc3f7' }, { t: '미션 완료 기체는 매뉴얼에 따라', size: 34, weight: 500 }, { t: '리셋 프로세스를 진행합니다', size: 34, weight: 500 }], 3.0, 1.5, 9.0, 2.3, -15.2, 0, { w: 900, h: 450, bg: '#0e1621' });
+    const bp = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.62), new THREE.MeshBasicMaterial({ map: canvasTex(512, 352, (g, w, h) => { g.fillStyle = '#0d3b66'; g.fillRect(0, 0, w, h); g.strokeStyle = '#bbdefb'; g.lineWidth = 3; g.strokeRect(14, 14, w - 28, h - 28); g.fillStyle = '#e3f2fd'; g.font = '700 28px "Noto Sans KR",sans-serif'; g.fillText('지하 3층 배터리 저장소 도면', 30, 54);
+      g.beginPath(); g.moveTo(150, 110); g.lineTo(90, 290); g.lineTo(210, 290); g.closePath(); g.stroke(); g.beginPath(); g.ellipse(150, 290, 60, 14, 0, 0, Math.PI * 2); g.stroke(); g.strokeRect(300, 120, 120, 170); g.beginPath(); g.ellipse(360, 120, 60, 14, 0, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.ellipse(360, 290, 60, 14, 0, 0, Math.PI * 2); g.stroke(); }), toneMapped: false }));
+    bp.rotation.x = -Math.PI / 2; bp.position.set(-16, 1.32, -9); B.group.add(bp);
+    const red = new THREE.PointLight(0xff3d00, 10, 20, 1.6); red.position.set(0, 6, -8); B.group.add(red);
+    Object.assign(B.points, { notice: V(9, 0, -13.4), noticeLook: V(9, 2.2, -15.2), blueprint: V(-16, 0, -7.6), blueprintLook: V(-16, 1.3, -9) });
   }
   Object.assign(B.points, { spawn: V(-17, 0, 0), queueEnd: V(-14.6, 0, 0), terminal: V(-6, 0, -11.6), board: V(2, 0, -12.6), printer: V(-16, 0, -7.6), union: V(-19.4, 0, 6), mech: V(15, 0, 7.6), wallRust: V(20.2, 0, -4), scanner: V(10.4, 0, 0), dock: V(0, 0, 13.6), packs: V(-9, 0, -12.8), center: V(0, 0, 6) });
   return B.finish({ ambience: 'hall', music: 'recall', bounds: [-21.4, 21.4, -15.4, 15.4], ceiling: 8.6, background: new THREE.Color(0x20262c), portraitBg: new THREE.Color(0x2a323a), envIntensity: 0.5, exposure: 0.95, setDoor: open => { door.position.y = open ? 6.6 : 2.7; } });

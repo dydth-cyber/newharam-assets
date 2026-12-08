@@ -5,7 +5,7 @@
 // 사진 재질: ambientCG(CC0) 나무 바닥·회벽·벽돌·보도블록·잔디·콘크리트, 영상 지도: NASA Landsat(퍼블릭 도메인) — textures/NOTICE.txt
 import { THREE, ASSET_BASE } from './engine.js';
 import { loadProps, loadPack } from './props.js';
-import { Builder, M, TEX, canvasTex } from './maps.js';
+import { Builder, M, TEX, canvasTex, textTexture } from './maps.js';
 import { skyDome, skylineRing } from './street.js';
 import { planter, stringLights } from './deco.js';
 import { addSeatedVRMCrowd } from './crowdvrm.js';
@@ -462,4 +462,79 @@ export async function buildNexusLab() {
     snack: V(-3.6, 0, 2.0), snackLook: V(-4.2, 0.8, 2.8), window: V(0, 0, -3.8), windowLook: V(0, 1.8, -5.2), center: V(0, 0, 1.6),
   });
   return B.finish({ music: 'nexus_r3', ambience: 'labhum', bounds: [-6.2, 6.2, -4.7, 4.7], ceiling: 3.6, background: new THREE.Color(0x0a0f16), portraitBg: new THREE.Color(0x18222e), envIntensity: 0.6, exposure: 0.95, drawPR, drawWall, setScan: on => { scanOn = on; } });
+}
+
+// ===== 리암 7장: 넥서스 본사 지하 3층 배터리 저장소 (불길 차단) =====
+//  원기둥 배터리 탱크 두 줄, 냉각수 밸브, 벽 환풍기, 상자 더미, 냉각유 드럼, 방화문, 점검 책상(점검서·A-0 기록 단말)
+export async function buildVault() {
+  const [P] = await Promise.all([loadPhotos(['concrete']), loadProps()]);
+  const B = new Builder();
+  B.light(0xffc9a8, 0x1a1210, 0.35, 0xffd0b0, 0.25, V(2, 8, 3), V(0, 0, 0), 12);
+  const W = 18, D = 14, H = 4.2;
+  const floorM = M(0xffffff, { map: photoTex(P.concrete, 512, 512, { repeat: [4, 3], tint: '#b9b2aa', over: (g, w, h) => { g.strokeStyle = 'rgba(255,200,0,.55)'; g.lineWidth = 10; g.setLineDash([30, 22]); g.strokeRect(40, 40, w - 80, h - 80); } }), roughness: 0.85 });
+  B.plane(W, D, floorM, 0, 0, 0, 0, -Math.PI / 2);
+  const wallM = M(0xffffff, { map: photoTex(P.concrete, 1024, 512, { repeat: [3, 1], tint: '#8f8a84', over: (g, w, h) => { g.fillStyle = 'rgba(255,193,7,.85)'; for (let x = 0; x < w; x += 60) { g.save(); g.translate(x, h * 0.9); g.rotate(-0.6); g.fillRect(0, 0, 26, 90); g.restore(); } g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, h * 0.88, w, 4); } }) });
+  B.batchStart();
+  B.box(0.3, H, D, wallM, -W / 2, 0, 0, { collide: true }); B.box(0.3, H, D, wallM, W / 2, 0, 0, { collide: true });
+  B.box(W, H, 0.3, wallM, 0, 0, -D / 2, { collide: true }); B.box(W / 2 - 1.2, H, 0.3, wallM, -W / 4 - 0.6, 0, D / 2, { collide: true }); B.box(W / 2 - 1.2, H, 0.3, wallM, W / 4 + 0.6, 0, D / 2, { collide: true });
+  B.batchEnd();
+  const overhead = new THREE.Group(); B.group.add(overhead);
+  B.box(W, 0.15, D, M(0x3a3632), 0, H, 0, { cast: false, parent: overhead });
+  // 방화문 (남쪽)
+  const doorM = M(0xb71c1c, { metalness: 0.4, roughness: 0.5 });
+  B.box(2.4, 0.4, 0.32, M(0x5d4037), 0, H - 0.4, D / 2);
+  B.box(1.1, 2.6, 0.08, doorM, -1.25, 0, D / 2 + 0.25, { ry: 0.5 }); B.box(1.1, 2.6, 0.08, doorM, 1.25, 0, D / 2 + 0.25, { ry: -0.5 });
+  B.sign([{ t: '방화문', size: 60, color: '#fff' }, { t: '지하 3층 배터리 저장소', size: 34, weight: 500 }], 1.8, 0.5, 0, 3.2, D / 2 - 0.17, Math.PI, { w: 512, h: 150, bg: '#b71c1c' });
+  // 비상등 (붉은 빛) + 천장 케이블 트레이
+  for (const [x, z] of [[-5, -3], [5, -3], [0, 3]]) { const l = new THREE.PointLight(0xff7043, 6, 12, 1.6); l.position.set(x, H - 0.4, z); B.group.add(l);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.12, 0.2), new THREE.MeshStandardMaterial({ color: 0x400000, emissive: 0xff3d00, emissiveIntensity: 1.6 })); lamp.position.set(x, H - 0.1, z); overhead.add(lamp); }
+  const trayM = M(0x78909c, { metalness: 0.7, roughness: 0.4 });
+  for (const z of [-4, 4]) { B.box(W - 1, 0.06, 0.5, trayM, 0, H - 0.6, z, { cast: false, parent: overhead }); for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, W - 1, 8), M([0x212121, 0xd32f2f, 0x1565c0, 0x212121][i])); c.rotation.z = Math.PI / 2; c.position.set(0, H - 0.52, z - 0.18 + i * 0.12); overhead.add(c); } }
+  // 원기둥 배터리 탱크 (반지름 0.6 m, 높이 2.2 m) — 수입품 라벨
+  const label = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#eceff1'; g.fillRect(0, 0, w, h); g.fillStyle = '#263238'; g.font = '800 52px "Noto Sans KR",sans-serif'; g.fillText('NX-BAT 7', 24, 70); g.font = '600 30px "Noto Sans KR",sans-serif'; g.fillStyle = '#c62828'; g.fillText('수입품 · 안전 인증 없음', 24, 130); g.fillStyle = '#455a64'; g.fillText('냉각 필수 · 과열 주의', 24, 180); g.fillStyle = '#ffca28'; g.fillRect(0, 210, w, 46); });
+  const tankM = M(0x90a4ae, { metalness: 0.75, roughness: 0.3 }), bandM = M(0x37474f, { metalness: 0.6 }), labM = new THREE.MeshStandardMaterial({ map: label, roughness: 0.6 });
+  const tanks = {};
+  [[-6, -4.2], [-3, -4.2], [0, -4.2], [3, -4.2], [6, -4.2], [-4.5, 1.2], [4.5, 1.2]].forEach(([x, z], i) => {
+    const t = new THREE.Group(); t.position.set(x, 0, z); B.group.add(t);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.2, 1.5), bandM); base.position.y = 0.1; t.add(base);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 2.2, 28), tankM.clone()); body.position.y = 1.3; t.add(body);
+    for (const y of [0.55, 1.3, 2.05]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.615, 0.615, 0.08, 28), bandM); b.position.y = y; t.add(b); }
+    const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.612, 0.612, 0.5, 28, 1, true, -0.7, 1.4), labM); lab.position.y = 1.0; lab.rotation.y = Math.PI; t.add(lab);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.35, 28), tankM); cap.position.y = 2.58; t.add(cap);
+    B.colliders.push([x - 0.75, x + 0.75, z - 0.75, z + 0.75]);
+    tanks['t' + i] = { g: t, body };
+  });
+  // 냉각수 밸브 (바퀴형 손잡이 + 배관)
+  const pipeM = M(0x1e88e5, { metalness: 0.6, roughness: 0.35 });
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, W - 2, 12), pipeM); pipe.rotation.z = Math.PI / 2; pipe.position.set(0, 3.1, -6.6); B.group.add(pipe);
+  const valve = new THREE.Group(); valve.position.set(-6.8, 1.3, -6.65); B.group.add(valve);
+  const vp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.8, 12), pipeM); vp.position.y = 0.9; valve.add(vp);
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.035, 8, 24), M(0xd32f2f, { metalness: 0.4 })); wheel.position.set(0, 0, 0.18); valve.add(wheel);
+  for (let i = 0; i < 4; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.03), M(0xd32f2f)); sp.rotation.z = i * Math.PI / 4; sp.position.z = 0.18; valve.add(sp); }
+  B.sign([{ t: '냉각수 밸브', size: 44, color: '#fff' }], 0.9, 0.28, -6.8, 1.85, -6.5, 0, { w: 360, h: 110, bg: '#1565c0' });
+  // 벽 환풍기 (서쪽 벽) — 돌아가는 날개
+  const fan = new THREE.Group(); fan.position.set(-8.75, 2.4, 2.6); fan.rotation.y = Math.PI / 2; B.group.add(fan);
+  const frame = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 8, 32), M(0x546e7a, { metalness: 0.6 })); fan.add(frame);
+  const blades = new THREE.Group(); fan.add(blades);
+  for (let i = 0; i < 5; i++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.02), M(0xb0bec5, { metalness: 0.5 })); bl.position.x = 0.27; const piv = new THREE.Group(); piv.rotation.z = i / 5 * Math.PI * 2; piv.add(bl); blades.add(piv); }
+  const hubF = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.1, 12), M(0x263238)); hubF.rotation.x = Math.PI / 2; fan.add(hubF);
+  B.sign([{ t: '환풍기 스위치', size: 40, color: '#fff' }], 0.8, 0.26, -8.7, 1.4, 2.6, Math.PI / 2, { w: 360, h: 110, bg: '#37474f' });
+  let fanOn = true;
+  // 상자 더미 · 냉각유 드럼
+  for (const [x, z, n] of [[-1.5, 2.2, 'Box_A'], [-1.0, 2.8, 'Box_B'], [-1.6, 2.9, 'Box_A'], [6.8, 3.2, 'Box_B'], [7.4, 2.6, 'Box_A'], [2.2, 4.6, 'Box_A'], [2.8, 4.9, 'Box_B']]) B.prop(n, x, z, { hgt: 0.6, ry: rnd(0, 1) });
+  for (const [x, z] of [[1.6, -1.4], [2.2, -1.9]]) B.prop('barrel', x, z, { hgt: 0.9, tint: 0x8d6e63 });
+  B.sign([{ t: '냉각유', size: 40, color: '#fff' }], 0.6, 0.2, 1.9, 1.15, -1.1, 0, { w: 300, h: 100, bg: '#6d4c41' });
+  // 점검 책상: 점검서 + A-0 기록 단말
+  B.prop('table_medium', 6.8, -1.4, { hgt: 0.76, collide: true });
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.46), new THREE.MeshStandardMaterial({ map: textTexture([{ t: '정기 점검서', size: 40, color: '#263238' }, { t: '과열 위험 · 교체 필요', size: 26, color: '#c62828' }, { t: '→ 교체 보류 (비용)', size: 28, color: '#263238' }, { t: '— 9년 전과 같은 판단', size: 22, weight: 500, color: '#6d4c41' }], { w: 256, h: 340, bg: '#fafafa' }), roughness: 0.9 }));
+  sheet.rotation.x = -Math.PI / 2; sheet.position.set(6.5, 0.775, -1.35); B.group.add(sheet);
+  const scr = canvasTex(512, 320, (g, w, h) => { g.fillStyle = '#06131d'; g.fillRect(0, 0, w, h); g.fillStyle = '#4fc3f7'; g.font = '700 28px monospace'; g.fillText('A-0 \"DODAM\" LOG', 20, 44); g.fillStyle = '#b3e5fc'; g.font = '500 22px monospace'; ['명령: 없음', '요청: "올리비아 먼저. 약속해."', '행동: 아이를 안고 계단으로', '판정(넥서스): 오작동', '판정(로그): 약속 이행'].forEach((t, i) => g.fillText(t, 20, 96 + i * 42)); });
+  const monBack = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.43, 0.04), M(0x212121)); monBack.position.set(7.1, 1.06, -1.75); B.group.add(monBack);
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.06), M(0x212121)); stand.position.set(7.1, 0.82, -1.75); B.group.add(stand);
+  const mon = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.39), new THREE.MeshBasicMaterial({ map: scr, toneMapped: false })); mon.position.set(7.1, 1.06, -1.725); B.group.add(mon);
+  B.updaters.push(dt => { if (fanOn) blades.rotation.z += dt * 12; });
+  Object.assign(B.points, { spawn: V(0, 0, 5.8), center: V(0, 0, 0), desk: V(6.8, 0, -0.2), deskLook: V(6.8, 0.9, -1.5), guard: V(-3.2, 0, -2.4), door: V(0, 0, 6.2) });
+  return B.finish({ music: 'fire_r7', ambience: 'labhum', bounds: [-8.6, 8.6, -6.6, 6.6], ceiling: 4.1, background: new THREE.Color(0x120c0a), portraitBg: new THREE.Color(0x2a1a14), envIntensity: 0.45, exposure: 0.9,
+    tanks, overhead, fan: { set: on => { fanOn = on; } }, hazards: {
+      box: V(-1.3, 0, 2.6), boxNext: V(2.5, 0, 4.7), oil: V(1.9, 0, -1.6), tankA: V(-3, 0, -4.2), tankB: V(4.5, 0, 1.2), fan: V(-8.0, 0, 2.6), boxFar: V(7.1, 0, 2.9) } });
 }
