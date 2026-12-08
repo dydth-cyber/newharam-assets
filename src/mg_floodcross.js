@@ -36,9 +36,12 @@ export function playFloodCross(d) {
     };
     const spawn = (i, x0) => {
       const [z, dir, sp] = LANES[i]; const k = pick(['log', 'barrel', 'Box_B', 'log', 'crate']);
-      const g = new THREE.Group(); const o = prop(g, k, 0, 0, { hgt: k === 'log' ? 0.4 : 0.5, ry: k === 'log' ? Math.PI / 2 : rnd(0, 3) }); if (!o) return;
+      const g = new THREE.Group(); const o = prop(g, k, 0, 0, { hgt: k === 'log' ? 0.5 : 0.75, ry: k === 'log' ? Math.PI / 2 : rnd(0, 3) }); if (!o) return;
       const x = x0 ?? (dir > 0 ? XC - HW - 3 : XC + HW + 3); g.position.set(x, 0.22, z); root.add(g);
-      st.deb.push({ g, z, dir, sp: sp * rnd(0.85, 1.15), hx: k === 'log' ? 0.95 : 0.45, ph: Math.random() * 6 });
+      // 판정 크기는 실제로 보이는 모양의 크기에서 가져옴 (보이지 않는 곳에서 부딪히지 않게)
+      const bb = new THREE.Box3().setFromObject(g);
+      const hx = Math.max(0.15, (bb.max.x - bb.min.x) / 2 * 0.85), hz = Math.max(0.15, (bb.max.z - bb.min.z) / 2 * 0.85);
+      st.deb.push({ g, z, dir, sp: sp * rnd(0.85, 1.15), hx, hz, ph: Math.random() * 6 });
     };
     S.onDown = p => { S.joy = { x0: p.x, y0: p.y, x: p.x, y: p.y }; };
     S.onMove = t => { if (S.joy) { S.joy.x = t.x; S.joy.y = t.y; } };
@@ -54,7 +57,7 @@ export function playFloodCross(d) {
       LANES.forEach((L, i) => { st.next[i] -= dt; if (st.next[i] <= 0) { spawn(i); st.next[i] = rnd(1.6, 3.0) / (1 + st.t * 0.01); } });
       for (const o of st.deb) {
         o.g.position.x += o.dir * o.sp * dt; o.g.position.y = 0.22 + Math.sin(st.t * 2 + o.ph) * 0.05; o.g.rotation.z = Math.sin(st.t * 1.3 + o.ph) * 0.08;
-        if (st.inv <= 0 && Math.abs(o.g.position.z - p.z) < 0.6 && Math.abs(o.g.position.x - p.x) < o.hx + 0.3) {
+        if (st.inv <= 0 && Math.abs(o.g.position.z - p.z) < o.hz + 0.22 && Math.abs(o.g.position.x - p.x) < o.hx + 0.22) {
           st.hearts--; st.inv = 1.6; sfx('bad'); S.shake = 8; P.add(p.clone().add(V3(0, 2, 0)), '휩쓸렸다!', '#ff8a80');
           p.z = st.safeZ; p.x = clamp(p.x, XC - HW, XC + HW);
         }
