@@ -1857,13 +1857,13 @@ async function ch5Announce(d) {
     await d.line('tony', '뭐? 등록 로봇? …너 설마.', { anim: 'look', cam: 'close:tony' });
     if (s.path['4A'] === 0) await d.line('olivia', '삼촌, 나중에 설명할게. 지금은 리암 보내야 해!', { anim: 'no', cam: 'close:olivia' });
     else await d.line('olivia', '리암…? 무슨 말이야. 너 왜 그래?', { anim: 'think', cam: 'close:olivia' });
-    await d.line('tony', '……. 이 전단 세 묶음, 옛 주거구역 골목 입구까지만 갖다 줘. 넌 거기서 빠져.', { anim: 'talk', cam: 'close:tony', emph: true });
+    await d.line('tony', '……. 전단 여덟 묶음을 광장 여기저기 내려놨어. 챙겨서 옛 주거구역 골목 입구까지만 갖다 줘. 넌 거기서 빠져.', { anim: 'talk', cam: 'close:tony', emph: true });
     s.flags.r5_announced = true; d.save();
   }
   d.hide();
   if (!s.mg.stealth || (s.mg.stealth.stars || 0) < 2) {
     d.show('olivia', false); d.show('tony', false);
-    const r = await withMusic('stealth_r5', () => playStealth(d, { start: V(8.3, 0, -13.6), exit: V(-25.5, 0, 15), packs: [V(-9, 0, -4), V(10, 0, 7.4), V(-12.5, 0, 5.4)] }));
+    const r = await withMusic('stealth_r5', () => playStealth(d, { start: V(8.3, 0, -13.6), exit: V(-25.5, 0, 15), packs: [V(-9, 0, -4), V(10, 0, 7.4), V(-12.5, 0, 5.4), V(11, 0, -4.5), V(-17, 0, -3), V(19, 0, 8), V(-2.5, 0, 9), V(0, 0, -5.5)] }));
     s.mg.stealth = { stars: Math.max(s.mg.stealth?.stars || 0, r.stars), peak: r.peak }; d.save();
     d.show('olivia', true); d.show('tony', true);
   }

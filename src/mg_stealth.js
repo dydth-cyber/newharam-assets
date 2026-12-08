@@ -6,7 +6,7 @@ import { makeDrone } from './mg_drone.js';
 import { prop, loadProps } from './props.js';
 import { sfx } from './ui.js';
 
-const LIMIT = 80, SR = 2.3;
+const LIMIT = 120, SR = 2.3;
 export function playStealth(d, { start, exit, packs }) {
   return new Promise(async resolve => {
     await loadProps();
@@ -68,8 +68,8 @@ export function playStealth(d, { start, exit, packs }) {
     };
     reset(); S.cam(V3(start.x, 8.6, start.z + 6.6), V3(start.x, 0, start.z - 1.0), 1);
     await S.panel(introHtml({ tag: '5장 · 액션', title: '광장 빠져나가기', mobile: S.mobile,
-      story: '소집 명령이 떨어지자 넥서스 감시 드론이 광장 위를 돌며 탐조등으로 로봇을 찾기 시작했어요. 토니가 맡긴 호소문 전단 3묶음을 챙겨, 들키지 않게 남서쪽 골목 입구로 빠져나가요!',
-      rules: ['탐조등(밝은 원) 안에 있으면 들킴 게이지가 올라가요 — 가득 차면 실패', '초록 고리의 전단 3묶음을 모두 줍고 파란 고리(골목 입구)로', '80초 안에 · ★★★: 들킴 게이지를 60% 넘기지 않기'],
+      story: '소집 명령이 떨어지자 넥서스 감시 드론이 광장 위를 돌며 탐조등으로 로봇을 찾기 시작했어요. 토니가 광장 곳곳에 내려놓은 호소문 전단 8묶음을 모두 챙겨, 들키지 않게 남서쪽 골목 입구로 빠져나가요!',
+      rules: ['탐조등(밝은 원) 안에 있으면 들킴 게이지가 올라가요 — 가득 차면 실패', '초록 고리의 전단 8묶음을 모두 줍고 파란 고리(골목 입구)로', '120초 안에 · ★★★: 들킴 게이지를 60% 넘기지 않기'],
       kb: '방향키·WASD 이동', touch: '화면 아무 곳이나 끌어서 이동' }));
     for (;;) {
       reset(); window.__ARC = { win: () => { st.got = items.length; items.forEach(i => { i.got = true; i.g.visible = false; }); R.root.position.set(exit.x, 0, exit.z); } };
