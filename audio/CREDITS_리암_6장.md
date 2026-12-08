@@ -1,0 +1,7 @@
+# 리암 6장 「폭풍의 밤」 음악 출처 (모두 CC0, audioscape-music 카탈로그)
+- shelter_r6 — light through a pale window / Tsorthan Grove (돔 체육관 대피소)
+- flood_r6 — Cut Scene 1 / Pro Sensory (물에 잠긴 큰길)
+- cross_r6 — Emotional Blockbuster 2 / Rafael Krux (액션 「흙탕물 건너기」)
+- circle_r6 — Whispered / Ondrosik (주요 퀘스트 「원의 둘레와 넓이」)
+- recall_r6 — Dark Ambience / SpringySpringo (넥서스 회수 센터 입구)
+- capture_r6 — Alien Invasion / Rafael Krux (회수 드론)

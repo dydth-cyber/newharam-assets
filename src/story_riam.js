@@ -21,7 +21,10 @@ import { playPestGuard } from './mg_pestguard.js';
 import { playLanterns } from './mg_lanterns.js';
 import { playAppeal } from './mg_appeal.js';
 import { playStealth } from './mg_stealth.js';
-import { buildPlaza } from './maps5.js';
+import { buildPlaza, buildRecallCenter } from './maps5.js';
+import { buildShelter } from './maps6.js';
+import { playFloodCross } from './mg_floodcross.js';
+import { playCircle6 } from './mg_circle6.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -42,8 +45,9 @@ export const RIAM_FLOW = [
   { id: '3B', label: '"너 로봇이야?"', options: [{ label: '인정' }, { label: '"특수 의수야"' }, { label: '올리비아를 봄' }] },
   { id: '4A', label: '리셋 대상이라는 것', options: [{ label: '올리비아에게 말함' }, { label: '혼자 감당' }] },
   { id: '5A', label: '학급 토론이 끝나고', options: [{ label: '반 전체에 털어놓음' }, { label: '올리비아에게만' }, { label: '조용히 떠남' }] },
+  { id: '6A', label: '물에 잠긴 이송차', map: true, options: [{ label: '이송차 사고 현장' }, { label: '넥서스 회수 센터 입구' }, { label: '침수된 옛 주거구역 골목' }] },
 ];
-export const RIAM_SCENES = ['opening', 'ch1-start', 'ch1-school', 'ch1-yard', 'ch1-evening', 'ch1-summary', 'ch1-done', 'ch2-start', 'ch2-town', 'ch2-dinner', 'ch2-roof', 'ch2-lab', 'ch2-summary', 'ch2-done', 'ch3-start', 'ch3-farm', 'ch3-branch', 'ch3-school', 'ch3-summary', 'ch3-done', 'ch4-start', 'ch4-town', 'ch4-shop', 'ch4-roof', 'ch4-summary', 'ch4-done', 'ch5-start', 'ch5-announce', 'ch5-class', 'ch5-summary', 'ch5-done'];
+export const RIAM_SCENES = ['opening', 'ch1-start', 'ch1-school', 'ch1-yard', 'ch1-evening', 'ch1-summary', 'ch1-done', 'ch2-start', 'ch2-town', 'ch2-dinner', 'ch2-roof', 'ch2-lab', 'ch2-summary', 'ch2-done', 'ch3-start', 'ch3-farm', 'ch3-branch', 'ch3-school', 'ch3-summary', 'ch3-done', 'ch4-start', 'ch4-town', 'ch4-shop', 'ch4-roof', 'ch4-summary', 'ch4-done', 'ch5-start', 'ch5-announce', 'ch5-class', 'ch5-summary', 'ch5-done', 'ch6-start', 'ch6-flood', 'ch6-branch', 'ch6-summary', 'ch6-done'];
 const PRINCIPLES = ['① 인간을 해치지 않는다.', '② 정당한 명령에 따른다.', '③ 로봇임을 숨기지 않는다.', '④ 자원을 낭비하지 않는다.', '⑤ 자신을 보호한다.'];
 
 export async function runRiam(d) {
@@ -82,6 +86,10 @@ export async function runRiam(d) {
   if (at() <= 27) await ch5Announce(d);
   if (at() <= 28) await ch5Class(d);
   if (at() <= 29) await ch5Summary(d);
+  if (at() <= 31) await ch6Shelter(d);
+  if (at() <= 32) await ch6Flood(d);
+  if (at() <= 33) { const b = s.path['6A']; if (b === 1) await ch6Recall(d); else if (b === 2) await ch6Alley(d); else await ch6Driver(d); }
+  if (at() <= 34) await ch6Summary(d);
 }
 
 /* ================= 오프닝 「L-14」 ================= */
@@ -1964,8 +1972,336 @@ async function ch5Summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow: RIAM_FLOW, path: s.path, next: '6장 · 준비 중',
+    flow: RIAM_FLOW.slice(0, 10), path: s.path, next: '6장 · 폭풍의 밤',
   });
-  await UI.titleCard('폭풍의 밤', '리암 6장 · 준비 중', 2600);
-  s.chapterStart = { ...s.bonds }; d.save('ch5-done');
+  s.chapterStart = { ...s.bonds }; d.save('ch6-start');
+}
+
+/* ================= 6장 「폭풍의 밤」 =================
+   저녁 7시 돔 체육관 임시 대피소(이송 중 구호 지원 명령): 문항 6 → 밤 9시 이송 재개, 침수 도로에서 이송차 사고
+   → 액션 「흙탕물 건너기」 → 🗺 6A 운전자 돕기 / 복귀 / 올리비아에게 감 (길마다 문항 6 + 주요 퀘스트 「원의 둘레와 넓이」)
+   → 모든 길: 회수 드론에게 붙잡힘 → 7장 리셋 대기열 */
+const DRIVER = { model: 'npc5', name: '이송차 운전사', motions: ['idle', 'talk', 'think', 'yes', 'no', 'sad', 'point', 'kneel'] };
+function ch6Explorer(d, QS, title, extra) {
+  const s = d.state;
+  const done = () => QS.filter(q => s.quiz[q]?.done).length;
+  const objective = () => UI.setObjective(title, `${done()} / ${QS.length}${extra && !extra() ? ' · ★ 주요 퀘스트' : ''}`);
+  const meetAt = (who, pos) => { d.place('riam', pos, who); d.face(who, 'riam', true); d.look('riam', who); d.look(who, 'riam'); d.cam(`ots:riam:${who}`); };
+  return { done, objective, meetAt };
+}
+
+/* ---------- 저녁 7시 돔 체육관 임시 대피소 (문항 6) ---------- */
+async function ch6Shelter(d) {
+  const s = d.state;
+  if (s.scene !== 'ch6-start') s.chapterStart = { ...s.bonds };
+  d.save('ch6-start');
+  await d.setMap(buildShelter, {
+    riam: { at: 'spawn', face: Math.PI, motions: [...LIAM, 'sad'] },
+    driver: { ...DRIVER, at: V(3.2, 0, 9.0), face: Math.PI },
+    olivia: { name: '올리비아', at: 'olivia', face: -2.4, motions: OLIVIA_M },
+    tony: { name: '토니', at: V(-3.6, 0, 6.8), face: 2.6, motions: TONY_M },
+    speaker: { model: 'npc6', name: '대피소 반장', at: V(0, 0.3, -10.0), face: 0, motions: [...NPC, 'point'] },
+    staff: { model: 'npc1', name: '담요를 나누는 직원', at: V(-6.2, 0, -1.8), face: 1.2, motions: NPC },
+    manager: { model: 'npc4', name: '돔 체육관 관리인', at: V(7.0, 0, 3.8), face: -2.0, motions: NPC },
+    band: { model: 'npc3', name: '안전 띠를 두르는 자원봉사자', at: V(7.8, 0, 6.6), face: -2.4, motions: NPC },
+    place: { robot: 'bitty', name: '배치 안내 로봇', tint: 0.55, at: V(-7.6, 0, 4.4), face: 2.2 },
+    activist: { model: 'npc2', name: '구호 단체 활동가', at: V(-9.2, 0, -2.6), face: 1.6, motions: NPC },
+  });
+  const E = d.E, R = d.cast.riam; E.player = R;
+  playMusic('shelter_r6', { fade: 1500 });
+  if (!s.flags.r6_in) {
+    await UI.fade(true, 0); await UI.titleCard('폭풍의 밤', '6장'); await UI.fade(false, 900);
+    await UI.caption('저녁 7시. 하람 초등학교 돔 체육관 · 임시 대피소.', 2400);
+    await d.narr('(연구소를 떠난 회수 차량은 십 분도 못 가 멈췄다. 강이 넘쳐 길이 막혔다. 넥서스 본부의 새 명령: "이송 대기 기체는 길이 열릴 때까지 대피소 구호를 지원할 것. 홍보 사진 촬영 예정.")', { emph: true, cam: { pos: V(5.6, 3.2, 10.4), look: V(-1, 1.2, -4) } });
+    d.place('riam', V(2.0, 0, 8.4), 'driver'); d.faceEach('riam', 'driver'); d.cam('ots:riam:driver');
+    await d.line('driver', '길 열리면 바로 간다. 그 전까지는 사람들 도와. …명령이라서 하는 말이야.', { anim: 'talk' });
+    await d.line('driver', '그리고, 어… 너 진짜 사람 같다. 그냥 학생 같아.', { anim: 'think' });
+    d.place('riam', V(-1.4, 0, 6.0), 'olivia'); d.faceEach('riam', 'olivia'); d.cam('two:riam:olivia');
+    const a5 = s.path['5A'];
+    if (a5 === 1) await d.line('olivia', '…6시에 데리러 간다고 했잖아. 연구소 앞에 갔는데 차가 벌써 떠났어. 그런데 여기서 만나네.', { anim: 'sad', emph: true });
+    else if (a5 === 2) { await d.line('olivia', '……. 말도 없이 사라졌다가, 넥서스 조끼 입고 나타나는구나.', { anim: 'look' }); await d.line('riam', '…미안해. 말하면, 네가 붙잡을 것 같았어.', { cam: 'close:riam' }); await d.line('olivia', '붙잡을 거였어. 지금도.', { anim: 'sad', cam: 'close:olivia' }); }
+    else await d.line('olivia', '반 애들이 탄원서 쓰다가 다 대피했어. …너, 괜찮아?', { anim: 'talk' });
+    d.faceEach('tony', 'riam');
+    await d.line('tony', '…집은 물에 잠겼다. 우리는 여기 있을 거야. 넌 할 일 해. 대신 올리비아 눈에 띄는 데 있어.', { anim: 'talk', cam: 'close:tony' });
+    s.flags.r6_in = true; d.save();
+  } else await UI.fade(false, 800);
+  const QS = ['c6q1', 'c6q6', 'c6q7', 'c6q8', 'c6q9', 'c6q10'];
+  const X = ch6Explorer(d, QS, '대피소 돕기');
+  const after = () => { X.objective(); if (X.done() >= QS.length) d.endExplore('all'); };
+  const spot = (id, at, label, q, run) => ({ id, at, label, after, enabled: () => !s.quiz[q]?.done, run: async () => { await run(); d.hide(); } });
+  const stop = followLiam(d);
+  const hs = [
+    spot('speaker', V(0, 0, -8.0), '대피소 반장', 'c6q1', async () => { X.meetAt('speaker', V(0, 0, -8.0)); d.cam({ pos: V(1.6, 1.6, -6.6), look: V(0, 1.9, -10) }); await d.line('speaker', '넥서스 로봇이 왔다고 웅성거려요. 확성기로 안심시켜야 하는데, 근거를 제대로 대야 믿어 주겠죠.', { anim: 'think' }); await d.quiz('c6q1', '대피소 반장'); await d.line('speaker', '좋아요. 느낌 말고 사실로 말할게요.', { anim: 'yes' }); }),
+    spot('staff', V(-4.6, 0, -1.4), '담요를 나누는 직원', 'c6q6', async () => { X.meetAt('staff', V(-4.6, 0, -1.2)); await d.line('staff', '담요가 모자라서 천을 잘라 나눠야 해요. 똑같이요.', { anim: 'talk' }); await d.quiz('c6q6', '담요를 나누는 직원'); await d.line('staff', '로봇이 계산해 주니까 빠르네. …고마워요.', { anim: 'yes' }); }),
+    spot('manager', V(5.6, 0, 2.8), '돔 체육관 관리인', 'c6q7', async () => { X.meetAt('manager', V(5.6, 0, 2.6)); await d.line('manager', '이 체육관은 바닥이 완전한 원이에요. 너희 반도 여기서 원주율 배웠지?', { anim: 'talk' }); await d.quiz('c6q7', '돔 체육관 관리인'); }),
+    spot('band', V(6.4, 0, 5.4), '안전 띠를 두르는 자원봉사자', 'c6q8', async () => { X.meetAt('band', V(6.2, 0, 5.2)); await d.line('band', '전선이 지나는 바깥쪽에 안전 띠를 둘러야 해. 띠를 얼마나 잘라 와야 할까?', { anim: 'think' }); await d.quiz('c6q8', '안전 띠를 두르는 자원봉사자'); await d.line('band', '딱 맞네! 하윤이가 너 수학 잘한다더니.', { anim: 'yes' }); }),
+    spot('place', V(-6.4, 0, 3.2), '배치 안내 로봇', 'c6q9', async () => { X.meetAt('place', V(-6.2, 0, 3.0)); d.cam({ pos: V(-4.8, 1.5, 2.2), look: V(-7.6, 0.8, 4.4) }); await d.line('place', '구역별 정원 초과 경고. 같은 공간에 사람이 늘고 있습니다. 삐.', { name: '배치 안내 로봇' }); await d.quiz('c6q9', '배치 안내 로봇'); await d.line('place', '…당신도 이송 대기 기체입니까. 삐. 행운을.', { name: '배치 안내 로봇' }); }),
+    spot('activist', V(-8.2, 0, -1.4), '구호 단체 활동가', 'c6q10', async () => { X.meetAt('activist', V(-8.0, 0, -1.2)); d.cam({ pos: V(-6.4, 1.8, -0.4), look: V(-11, 2.2, -4.6) }); await d.line('activist', '우리는 세계 여러 곳에서 구호 활동을 해요. 나라마다 나이 구성이 달라서 필요한 도움도 달라요.', { anim: 'talk' }); await d.quiz('c6q10', '구호 단체 활동가'); }),
+  ];
+  X.objective();
+  if (X.done() < QS.length) await d.explore('대피소 돕기', hs.filter(h => h.enabled()), { count: `${X.done()} / ${QS.length}` });
+  stop(); UI.setExplore(false); UI.setObjective('');
+  // 9시: 이송 재개
+  d.place('riam', V(2.0, 0, 8.4), 'driver'); d.place('olivia', V(0.6, 0, 7.6), 'riam'); d.faceEach('riam', 'driver'); d.cam('two:riam:driver');
+  await UI.caption('밤 9시. 빗소리가 더 커졌다.', 1800);
+  await d.line('driver', '본부에서 연락 왔어. 옛 주거구역 큰길로 돌아가면 된대. 가자.', { anim: 'talk' });
+  await d.line('olivia', '그 길 다 잠겼다고 방송 나왔잖아요! 지금 가면…', { anim: 'no', cam: 'close:olivia' });
+  await d.line('driver', '…명령이야. 나도 어쩔 수 없어.', { anim: 'sad' });
+  d.face('riam', 'olivia', true); R.play('idle');
+  await d.line('riam', '올리비아. 오늘 대피소에서 담요를 나누고, 띠를 둘렀어. 그건 명령이 아니었어. 내가 하고 싶었어.', { cam: 'close:riam', emph: true });
+  await d.line('olivia', '…알아. 그러니까 꼭 돌아와.', { anim: 'sad', cam: 'close:olivia' });
+  d.hide(); await UI.fade(true, 700);
+  d.save('ch6-flood');
+}
+
+function floodCast(extra = {}) {
+  return {
+    riam: { at: V(-28.4, 0, -5.0), face: 0, motions: [...LIAM, 'run', 'sad', 'kneel'] },
+    driver: { ...DRIVER, at: V(-30.2, 0, -3.8), face: Math.PI / 2 },
+    ...extra,
+  };
+}
+/* ---------- 밤 9시 20분, 물에 잠긴 큰길 · 이송차 사고 → 액션 → 🗺 6A ---------- */
+async function ch6Flood(d) {
+  const s = d.state; d.save('ch6-flood');
+  const map = await d.setMap(() => buildOldTown({ mode: 'flood', bike: true }), floodCast());
+  const E = d.E, R = d.cast.riam; E.player = R;
+  if (map.storm) map.storm.onStrike = () => setTimeout(() => UI.sfx('thunder'), 300 + Math.random() * 900);
+  playMusic('flood_r6', { fade: 1000 });
+  if (!s.flags.r6_crash) {
+    UI.sfx('impact'); await UI.glitch(300);
+    await UI.fade(false, 700);
+    await UI.caption('밤 9시 20분. 옛 주거구역 큰길.', 1800);
+    d.cam({ pos: V(-25.4, 2.2, -6.4), look: V(-31.5, 1.2, -1.8) });
+    await d.narr('(이송차는 물에 잠긴 큰길로 들어서자마자 미끄러져 멈췄다. 흙탕물이 무릎까지 차올랐다. 경광등만 빗속에서 빙글빙글 돈다.)', { emph: true });
+    d.faceEach('riam', 'driver'); R.play('idle'); d.cast.driver.play('kneel');
+    await d.line('driver', '윽… 다리가 문에 끼었다가 빠졌어. 걷는 건 어떻게든 되겠는데…', { anim: 'kneel', cam: { pos: V(-26.4, 1.6, -5.6), look: V(-30.0, 0.8, -3.9) } });
+    await d.line('riam', '뒤에서 차가 또 들어오면 위험합니다. 비상 신호등부터 켜겠습니다.', { cam: 'close:riam' });
+    s.flags.r6_crash = true; d.save();
+  } else await UI.fade(false, 700);
+  if (!s.mg.floodcross || (s.mg.floodcross.stars || 0) < 2) {
+    d.hide();
+    const r = await withMusic('cross_r6', () => playFloodCross(d));
+    s.mg.floodcross = { stars: Math.max(s.mg.floodcross?.stars || 0, r.stars), hearts: r.hearts }; d.save();
+    playMusic('flood_r6', { fade: 800 });
+  }
+  d.place('riam', V(-28.4, 0, -5.0), 'driver'); d.faceEach('riam', 'driver'); d.cam({ pos: V(-26.2, 1.7, -6.2), look: V(-29.6, 1.0, -4.0) });
+  await d.line('driver', '신호등까지… 고맙다. 근데 너, 이제 어쩔 거야? 회수 센터는 다리 건너 바로 저기야.', { anim: 'think' });
+  UI.sfx('tick');
+  await d.narr('(메시지: 「올리비아: 대피소에서 나왔어. 토니 수리점 쪽 골목. 물이 너무 빨리 차. 리암 어디야」)', { emph: true });
+  await d.line(null, '…리암, 들려? 위치 신호가 끊겼다 이어졌다 해. 넥서스 회수 드론이 신호를 쫓고 있어. 어느 쪽이든… 네가 골라.', { name: SEO_R });
+  d.face('riam', 'driver', true); R.play('idle'); d.cam('close:riam');
+  playMusic('choice_r5', { fade: 800 });
+  const c = await d.choice('6A', '물은 계속 차오른다. 리암은…', [
+    { label: '다친 운전사를 돕는다 — 원칙 ①, 사람을 해치지 않고 지킨다', flag: 'r6_driver' },
+    { label: '명령대로 혼자 회수 센터로 걸어간다', flag: 'r6_return' },
+    { label: '원칙을 어기고 올리비아에게 달려간다', flag: 'r6_olivia' },
+  ]);
+  if (c.index === 0) await d.line('riam', '먼저 당신부터 안전한 곳으로 옮기겠습니다. 회수는, 그다음입니다.', { cam: 'close:riam', emph: true });
+  else if (c.index === 1) await d.line('riam', '…제가 도망치면 서 박사님이 곤란해집니다. 혼자 가겠습니다.', { cam: 'close:riam' });
+  else { UI.sfx('glitch'); await UI.glitch(250); await d.line('riam', '명령 위반 경고. …무시합니다. 올리비아가 물속에 있어요.', { cam: 'xclose:riam', emph: true }); }
+  d.hide(); await UI.fade(true, 700);
+  d.save('ch6-branch');
+}
+
+/* ---------- 마지막: 회수 드론 (모든 길이 만나는 곳) ---------- */
+async function captureScene(d, who, cam) {
+  const s = d.state;
+  playMusic('capture_r6', { fade: 600 });
+  UI.sfx('glitch'); await UI.glitch(250);
+  await UI.caption('[넥서스 회수 드론] L-14 신호 확인 · 회수를 집행합니다', 2400, { emph: true });
+  if (cam) d.cam(cam);
+  if (who) await d.line(who.id, who.text, { anim: who.anim || 'no', emph: true });
+  await d.narr('(하얀 탐조등이 리암을 감쌌다. 몸이 무거워지고, 시야 구석의 숫자가 하나씩 꺼졌다.)', { emph: true });
+  await d.line('riam', '…기억 저장. 올리비아. 토니. 서 박사님. 도겸, 하윤, 지호… 대피소의 담요. 지우지 마세요.', { cam: 'xclose:riam' });
+  d.hide(); await UI.fade(true, 1200);
+  await UI.caption('밤 11시. 넥서스 본사 지하 · 리셋 대기열.', 2600, { emph: true });
+  s.flags.r6_captured = true; d.save('ch6-summary');
+}
+
+/* ---------- 🗺 ① 운전자 돕기: 이송차 사고 현장 (문항 6 + 원형 위험 구역) ---------- */
+async function ch6Driver(d) {
+  const s = d.state; d.save('ch6-branch');
+  const map = await d.setMap(() => buildOldTown({ mode: 'flood', bike: true }), floodCast({
+    rumor: { model: 'npc4', name: '소문을 퍼뜨리는 주민', at: 'rumor', face: Math.PI, motions: NPC },
+    cardnews: { model: 'npc1', name: '카드 뉴스를 보는 주민', at: 'cardnews', face: 0, motions: NPC },
+    teen: { model: 'npc2', name: '휴대폰을 든 중학생', at: 'teen', face: Math.PI, motions: NPC },
+    volunteer: { model: 'npc3', name: '모래주머니를 쌓는 자원봉사자', at: 'volunteer', face: Math.PI, motions: NPC },
+    amb: { model: 'npc6', name: '구급차 운전사', at: 'driver', face: 0, motions: NPC },
+    traffic: { robot: 'bitty', name: '교통정리 로봇', tint: 0.08, at: 'traffic', face: -Math.PI / 2 },
+  }));
+  const E = d.E, R = d.cast.riam; E.player = R;
+  if (map.storm) map.storm.onStrike = () => setTimeout(() => UI.sfx('thunder'), 300 + Math.random() * 900);
+  playMusic('flood_r6', { fade: 1000 });
+  await UI.fade(false, 700);
+  if (!s.flags.r6b_in) {
+    d.cam('ots:riam:driver');
+    await d.line('driver', '…얘야, 고맙다. 아, 미안. 로봇한테 "얘야"라니.', { anim: 'sad' });
+    await d.line('riam', '괜찮습니다. 그렇게 불리는 게… 싫지 않습니다.', { cam: 'close:riam' });
+    await d.line('driver', '본부 규칙상 배터리 사고 땐 반지름 몇 km 안을 다 대피시켜야 해. 구조대에 알려 줘야 하는데, 계산 좀 해 줄래? 그리고 길에 사람들이 많아.', { anim: 'talk', emph: true });
+    s.flags.r6b_in = true; d.save();
+  }
+  const QS = ['c6q2', 'c6q3', 'c6q4', 'c6q5', 'c6q11', 'c6q12'];
+  const X = ch6Explorer(d, QS, '사고 현장 돕기', () => s.mg.circle6);
+  const after = () => { X.objective(); if (X.done() >= QS.length && s.mg.circle6) d.endExplore('all'); };
+  const spot = (id, at, label, q, run) => ({ id, at, label, after, enabled: () => !s.quiz[q]?.done, run: async () => { await run(); d.hide(); } });
+  const front = (n, dz) => { const p = d.pt(n); return V(p.x, 0, p.z + dz); };
+  const hs = [
+    spot('rumor', 'rumor', '소문을 퍼뜨리는 주민', 'c6q4', async () => { X.meetAt('rumor', front('rumor', -1.6)); await d.line('rumor', '저 넥서스 차 봤어요? 로봇들이 일부러 둑을 무너뜨렸대요! 단체 대화방에 다 퍼졌어요!', { anim: 'talk' }); await d.line('riam', '그 소식, 누가 처음 올렸는지 확인하셨습니까?', { cam: 'close:riam' }); await d.quiz('c6q4', '소문을 퍼뜨리는 주민'); await d.line('rumor', '…올리기 전에 확인부터 할게요.', { anim: 'sad' }); }),
+    spot('cardnews', 'cardnews', '카드 뉴스를 보는 주민', 'c6q2', async () => { X.meetAt('cardnews', front('cardnews', 1.6)); await d.line('cardnews', '「폭풍의 진짜 원인!」 카드 뉴스가 왔는데, 믿어도 될까?', { anim: 'think' }); await d.quiz('c6q2', '카드 뉴스를 보는 주민'); }),
+    spot('teen', 'teen', '휴대폰을 든 중학생', 'c6q3', async () => { X.meetAt('teen', front('teen', -1.6)); await d.line('teen', '밤새 폭풍 영상만 봤어요. 배터리가 5%밖에 안 남았는데…', { anim: 'sad' }); await d.quiz('c6q3', '휴대폰을 든 중학생'); }),
+    spot('volunteer', 'volunteer', '모래주머니를 쌓는 자원봉사자', 'c6q5', async () => { X.meetAt('volunteer', front('volunteer', -1.6)); await d.line('volunteer', '둑을 구간별로 나눠 모래주머니를 쌓아요. 한 구간 길이를 알아야 해요!', { anim: 'talk' }); await d.quiz('c6q5', '모래주머니를 쌓는 자원봉사자'); }),
+    spot('amb', 'driver', '구급차 운전사', 'c6q11', async () => { X.meetAt('amb', front('driver', 1.6)); await d.line('amb', '이송차 운전사분 다리 다쳤다고요? 병원 가는 길 기록부터 정리할게요.', { anim: 'talk' }); await d.quiz('c6q11', '구급차 운전사'); await d.line('amb', '좋아요. 운전사분은 우리가 태워 갈게요.', { anim: 'yes' }); }),
+    spot('traffic', 'traffic', '교통정리 로봇', 'c6q12', async () => { X.meetAt('traffic', V(16.4, 0, 2.4)); d.cam({ pos: V(15.6, 1.5, 0.6), look: V(18, 0.8, 2.4) }); await d.line('traffic', '침수 구간. 속력을 줄이게 하는 장치와 몸을 지키는 장치를 구분해 안내합니다. 삐.', { name: '교통정리 로봇' }); await d.quiz('c6q12', '교통정리 로봇'); await d.line('traffic', '신호등을 켠 것은 당신이군요. 삐. 덕분에 추돌 0건.', { name: '교통정리 로봇' }); }),
+    { id: 'area', at: V(-28.4, 0, -4.4), label: '★ 운전사의 대피 범위 계산', main: true, radius: 1.8, after, enabled: () => !s.mg.circle6 || (s.mg.circle6.stars || 0) < 2, run: async () => {
+      X.meetAt('driver', V(-28.2, 0, -5.0));
+      await d.line('driver', '배터리에서 연기가 나. 규칙은 "사고 지점을 중심으로 원 모양 위험 구역". 넓이를 알아야 구조대를 몇 팀 보낼지 정해.', { anim: 'point' });
+      d.hide(); const r = await withMusic('circle_r6', () => playCircle6('area'));
+      s.mg.circle6 = { stars: Math.max(s.mg.circle6?.stars || 0, r.stars), variant: 'area' }; d.save(); playMusic('flood_r6', { fade: 800 });
+      d.cam('ots:riam:driver');
+      await d.line('driver', '이 숫자면 구조대도 바로 움직인다. …넌 로봇이 아니라 구조대원이다.', { anim: 'yes', emph: true });
+    } },
+  ];
+  const stop = () => {};
+  X.objective();
+  if (X.done() < QS.length || !s.mg.circle6) await d.explore('사고 현장 돕기', hs.filter(h => h.enabled()), { count: `${X.done()} / ${QS.length}` });
+  stop(); UI.setExplore(false); UI.setObjective('');
+  d.place('riam', V(-27.6, 0, -4.6), 'driver'); d.place('driver', V(-29.0, 0, -4.4), 'riam'); d.faceEach('riam', 'driver');
+  await captureScene(d, { id: 'driver', text: '잠깐! 이 아이가 날 구했어요! 회수는 무슨…! 내가 증언할 거예요, 언젠가!' }, { pos: V(-25.8, 2.0, -6.4), look: V(-28.4, 1.4, -4.4) });
+  d.bond('seo', 2);
+}
+
+/* ---------- 🗺 ② 복귀: 넥서스 회수 센터 입구 (문항 6 + 원형 순찰 경로) ---------- */
+async function ch6Recall(d) {
+  const s = d.state; d.save('ch6-branch');
+  await d.setMap(() => buildRecallCenter({ liam: true }), {
+    riam: { at: 'spawn', face: Math.PI / 2, motions: [...LIAM, 'sad'] },
+    rumorbot: { robot: 'bitty', name: '대기열의 청소 로봇', tint: 0.3, at: V(-11.4, 0, -3.4), face: Math.PI / 2 },
+    guard: { model: 'npc6', name: '카드 뉴스를 보는 경비 직원', at: V(-1.6, 0, -11.0), face: 0, motions: NPC },
+    rookie: { model: 'npc5', name: '밤새 휴대폰을 보는 신입 직원', at: V(-18.0, 0, 4.6), face: 0.6, motions: NPC },
+    sandbot: { robot: 'bitty', name: '하역장 모래주머니를 쌓는 정비 로봇', tint: 0.86, at: V(2.6, 0, 12.6), face: Math.PI },
+    dispatch: { model: 'npc4', name: '회수 센터 배차 담당 직원', at: V(-15.6, 0, -6.4), face: 0.4, motions: NPC },
+    gatebot: { robot: 'bitty', name: '출입 통제 로봇', tint: 0.08, at: V(8.6, 0, -3.8), face: Math.PI / 2 },
+    b3: { robot: 'bitty', name: 'B-3', tint: 0.62, at: 'b3', face: -Math.PI / 2 },
+  });
+  const E = d.E, R = d.cast.riam; E.player = R;
+  playMusic('recall_r6', { fade: 1200 });
+  await UI.fade(false, 700);
+  if (!s.flags.r6r_in) {
+    await UI.caption('밤 9시 50분. 넥서스 회수 센터 입구.', 2000);
+    d.cam({ pos: V(-13, 2.4, 4.6), look: V(0, 1.2, 0) });
+    await d.narr('(줄지어 선 로봇들이 고개를 들었다. 스스로 걸어 들어온 기체는 처음이라는 듯.)', { emph: true });
+    await d.line('riam', '(작게) 들어가기 전에, 할 수 있는 건 하고 가자.', { cam: 'close:riam' });
+    s.flags.r6r_in = true; d.save();
+  }
+  const QS = ['c6q2', 'c6q3', 'c6q4', 'c6q5', 'c6q11', 'c6q12'];
+  const X = ch6Explorer(d, QS, '회수 센터 입구', () => s.mg.circle6);
+  const after = () => { X.objective(); if (X.done() >= QS.length && s.mg.circle6) d.endExplore('all'); };
+  const spot = (id, at, label, q, run) => ({ id, at, label, after, enabled: () => !s.quiz[q]?.done, run: async () => { await run(); d.hide(); } });
+  const near = (id, dx, dz) => { const p = d.cast[id].root.position; return V(p.x + dx, 0, p.z + dz); };
+  const hs = [
+    spot('rumorbot', V(-11.4, 0, -3.4), '대기열의 청소 로봇', 'c6q4', async () => { X.meetAt('rumorbot', near('rumorbot', -1.4, -0.2)); await d.line('rumorbot', '삐빅. 들었어? 리셋되면 아프대. 아니, 리셋된 로봇은 고철로 팔린대. 다들 그래.', { name: '대기열의 청소 로봇' }); await d.quiz('c6q4', '대기열의 청소 로봇', { npc: '소문을 옮기는 청소 로봇' }); await d.line('rumorbot', '…확인하지 않은 말은 옮기지 않겠습니다. 삐.', { name: '대기열의 청소 로봇' }); }),
+    spot('guard', V(-1.6, 0, -11.0), '카드 뉴스를 보는 경비 직원', 'c6q2', async () => { X.meetAt('guard', near('guard', 0, 1.5)); await d.line('guard', '본사에서 「리셋은 로봇에게도 휴식입니다」라는 카드 뉴스를 보내왔는데… 이거 그대로 믿어도 되나.', { anim: 'think' }); await d.quiz('c6q2', '카드 뉴스를 보는 경비 직원'); }),
+    spot('rookie', V(-18.0, 0, 4.6), '밤새 휴대폰을 보는 신입 직원', 'c6q3', async () => { X.meetAt('rookie', near('rookie', 1.2, -0.6)); await d.line('rookie', '폭풍 때문에 집에도 못 가고 밤새 영상만 봤어요. 눈이 아파요.', { anim: 'sad' }); await d.quiz('c6q3', '밤새 휴대폰을 보는 신입 직원'); }),
+    spot('sandbot', V(2.6, 0, 12.6), '모래주머니를 쌓는 정비 로봇', 'c6q5', async () => { X.meetAt('sandbot', near('sandbot', 0, -1.4)); await d.line('sandbot', '하역장으로 물이 들어옵니다. 둑을 구간별로 나눠 쌓아야 합니다. 삐.', { name: '정비 로봇' }); await d.quiz('c6q5', '하역장 모래주머니를 쌓는 정비 로봇'); }),
+    spot('dispatch', V(-15.6, 0, -6.4), '회수 센터 배차 담당 직원', 'c6q11', async () => { X.meetAt('dispatch', near('dispatch', 1.2, 0.6)); await d.line('dispatch', '이송차들 운행 기록을 정리해야 해. 넌… L-14? 차가 사고 났다던데, 혼자 걸어왔다고?', { anim: 'think' }); await d.quiz('c6q11', '회수 센터 배차 담당 직원'); }),
+    spot('gatebot', V(8.6, 0, -3.8), '출입 통제 로봇', 'c6q12', async () => { X.meetAt('gatebot', near('gatebot', -1.4, 0)); await d.line('gatebot', '출입 통제. 센터 안 운반 차량 안전장치 점검. 분류를 도와주십시오.', { name: '출입 통제 로봇' }); await d.quiz('c6q12', '출입 통제 로봇'); }),
+    { id: 'gate', at: 'gateRing', label: '★ 원형 순찰 경로 (B-3에게 신호)', main: true, radius: 1.8, after, enabled: () => !s.mg.circle6 || (s.mg.circle6.stars || 0) < 2, run: async () => {
+      d.place('riam', 'gateRing', 'gateLook'); d.cam({ pos: V(5.6, 2.6, 5.4), look: V(12.5, 1.0, 0) });
+      await d.narr('(게이트 둘레를 경비 드론이 일정한 빠르기로 돈다. 반대편 줄에 옛 동료 B-3이 서 있다. 오드리와 같은 센터에서 일하던 구형 로봇이다.)');
+      d.hide(); const r = await withMusic('circle_r6', () => playCircle6('gate'));
+      s.mg.circle6 = { stars: Math.max(s.mg.circle6?.stars || 0, r.stars), variant: 'gate' }; d.save(); playMusic('recall_r6', { fade: 800 });
+      d.cam({ pos: V(14.6, 1.6, 4.4), look: V(16.8, 1.0, 2.4) });
+      await d.line('b3', '…신호 받음. "기억해, 나는 리암." 삐릭. 나도 기억할게. 오드리한테도 전할게.', { name: 'B-3', emph: true });
+    } },
+  ];
+  X.objective();
+  if (X.done() < QS.length || !s.mg.circle6) await d.explore('회수 센터 입구', hs.filter(h => h.enabled()), { count: `${X.done()} / ${QS.length}` });
+  UI.setExplore(false); UI.setObjective('');
+  d.place('riam', V(11.2, 0, 0), V(16, 1, 0));
+  await captureScene(d, null, { pos: V(14.2, 1.8, 3.6), look: V(11.2, 1.2, 0) });
+  s.flags.r6_self_return = true; d.save();
+}
+
+/* ---------- 🗺 ③ 올리비아에게 감: 침수된 옛 주거구역 골목 (문항 6 + 자전거 바퀴) ---------- */
+async function ch6Alley(d) {
+  const s = d.state; d.save('ch6-branch');
+  const map = await d.setMap(() => buildOldTown({ mode: 'flood', bike: true }), floodCast({
+    olivia: { name: '올리비아', at: V(34.2, 0, -5.4), face: -Math.PI / 2, motions: OLIVIA_M },
+    rumor: { model: 'npc4', name: '지붕 위에서 소리치는 주민', at: 'rumor', face: Math.PI, motions: NPC },
+    cardnews: { model: 'npc1', name: '창문으로 카드 뉴스를 보여 주는 주민', at: 'cardnews', face: 0, motions: NPC },
+    teen: { model: 'npc2', name: '휴대폰을 든 중학생', at: 'teen', face: Math.PI, motions: NPC },
+    volunteer: { model: 'npc3', name: '모래주머니를 쌓는 자원봉사자', at: 'volunteer', face: Math.PI, motions: NPC },
+    amb: { model: 'npc6', name: '구급차 운전사', at: 'driver', face: 0, motions: NPC },
+    traffic: { robot: 'bitty', name: '교통정리 로봇', tint: 0.08, at: 'traffic', face: -Math.PI / 2 },
+  }));
+  const E = d.E, R = d.cast.riam; E.player = R;
+  if (map.storm) map.storm.onStrike = () => setTimeout(() => UI.sfx('thunder'), 300 + Math.random() * 900);
+  d.show('driver', false);
+  playMusic('flood_r6', { fade: 1000 });
+  await UI.fade(false, 700);
+  if (!s.flags.r6a_in) {
+    d.cam({ pos: V(-17, 2.4, -2), look: V(-21, 0.4, -5.6) });
+    await d.narr('(운전사를 구급차 쪽으로 보낸 뒤, 리암은 반대쪽으로 달렸다. 길가에 바퀴 하나가 휜 자전거가 쓰러져 있다.)', { emph: true });
+    await d.line('riam', '토니 수리점 쪽 골목, 전봇대 앞. 지도는 꺼졌어. …거리를 재야 해.', { cam: 'close:riam' });
+    s.flags.r6a_in = true; d.save();
+  }
+  const QS = ['c6q2', 'c6q3', 'c6q4', 'c6q5', 'c6q11', 'c6q12'];
+  const X = ch6Explorer(d, QS, '올리비아에게 가는 길', () => s.mg.circle6);
+  const after = () => { X.objective(); if (X.done() >= QS.length && s.mg.circle6) d.endExplore('all'); };
+  const spot = (id, at, label, q, run) => ({ id, at, label, after, enabled: () => !s.quiz[q]?.done, run: async () => { await run(); d.hide(); } });
+  const front = (n, dz) => { const p = d.pt(n); return V(p.x, 0, p.z + dz); };
+  const hs = [
+    { id: 'bike', at: 'bike', label: '★ 부서진 자전거 (바퀴로 길 재기)', main: true, radius: 1.8, after, enabled: () => !s.mg.circle6 || (s.mg.circle6.stars || 0) < 2, run: async () => {
+      d.place('riam', 'bike', 'bikeLook'); d.cam({ pos: V(-18.8, 1.4, -3.6), look: V(-20.6, 0.3, -5.7) });
+      await d.narr('(앞바퀴는 휘었지만 뒷바퀴는 멀쩡하다. 리암은 뒷바퀴를 빼어 들었다.)');
+      d.hide(); const r = await withMusic('circle_r6', () => playCircle6('wheel'));
+      s.mg.circle6 = { stars: Math.max(s.mg.circle6?.stars || 0, r.stars), variant: 'wheel' }; d.save(); playMusic('flood_r6', { fade: 800 });
+      await d.line('riam', '…이 방향. 이 거리. 가자.', { cam: 'close:riam', emph: true });
+    } },
+    spot('rumor', 'rumor', '지붕 위에서 소리치는 주민', 'c6q4', async () => { X.meetAt('rumor', front('rumor', -1.6)); await d.line('rumor', '저쪽 골목에 로봇들이 둑을 일부러 부쉈대! 다들 대화방에 올리고 있어!', { anim: 'talk' }); await d.quiz('c6q4', '지붕 위에서 소리치는 주민'); }),
+    spot('cardnews', 'cardnews', '카드 뉴스를 보여 주는 주민', 'c6q2', async () => { X.meetAt('cardnews', front('cardnews', 1.6)); await d.line('cardnews', '학생! 이 카드 뉴스 봤어? 「폭풍의 진짜 원인!」 이거 믿어도 돼?', { anim: 'think' }); await d.quiz('c6q2', '카드 뉴스를 보여 주는 주민'); }),
+    spot('teen', 'teen', '휴대폰을 든 중학생', 'c6q3', async () => { X.meetAt('teen', front('teen', -1.6)); await d.line('teen', '형, 혹시 사진 찍는 여자애 못 봤어요? 아까 이쪽으로… 저도 배터리가 5%예요.', { anim: 'sad' }); await d.quiz('c6q3', '휴대폰을 든 중학생'); await d.line('teen', '그 누나, 토니 아저씨네 가게 쪽으로 갔어요!', { anim: 'point' }); }),
+    spot('volunteer', 'volunteer', '모래주머니를 쌓는 자원봉사자', 'c6q5', async () => { X.meetAt('volunteer', front('volunteer', -1.6)); await d.line('volunteer', '여기 둑 구간 나누는 것만 도와줘! 그럼 골목 길 터 줄게!', { anim: 'talk' }); await d.quiz('c6q5', '모래주머니를 쌓는 자원봉사자'); }),
+    spot('amb', 'driver', '구급차 운전사', 'c6q11', async () => { X.meetAt('amb', front('driver', 1.6)); await d.line('amb', '아까 이송차 운전사분 태웠어. 네 얘기 하더라. 운행 기록 좀 같이 보자.', { anim: 'talk' }); await d.quiz('c6q11', '구급차 운전사'); }),
+    spot('traffic', 'traffic', '교통정리 로봇', 'c6q12', async () => { X.meetAt('traffic', V(16.4, 0, 2.4)); d.cam({ pos: V(15.6, 1.5, 0.6), look: V(18, 0.8, 2.4) }); await d.line('traffic', '침수 구간. 안전장치 안내. …L-14, 회수 명령 위반 상태입니다. 삐. 못 본 것으로 하겠습니다.', { name: '교통정리 로봇' }); await d.quiz('c6q12', '교통정리 로봇'); }),
+  ];
+  const stop = () => {};
+  X.objective();
+  if (X.done() < QS.length || !s.mg.circle6) await d.explore('올리비아에게 가는 길', hs.filter(h => h.enabled()), { count: `${X.done()} / ${QS.length}` });
+  stop(); UI.setExplore(false); UI.setObjective('');
+  playMusic('choice_r5', { fade: 800 });
+  d.place('riam', V(32.6, 0, -5.2), 'olivia'); d.faceEach('riam', 'olivia'); d.cam('two:riam:olivia');
+  await d.line('olivia', '리암…! 진짜 왔어? 명령은? 회수는?', { anim: 'sad', emph: true });
+  await d.line('riam', '어겼어. 처음으로, 내가 정했어.', { cam: 'close:riam', emph: true });
+  await d.line('olivia', '…바보. 그럼 같이 가. 어디든.', { anim: 'talk', cam: 'close:olivia' });
+  d.bond('olivia', 8);
+  await captureScene(d, { id: 'olivia', text: '안 돼! 놔! 리암, 내 손 잡아—!' }, { pos: V(30.6, 2.0, -3.2), look: V(33.4, 1.4, -5.4) });
+  s.flags.r6_olivia_saw = true; d.save();
+}
+
+/* ---------- 6장 결산 ---------- */
+async function ch6Summary(d) {
+  const s = d.state; d.save('ch6-summary');
+  const qs = Array.from({ length: 12 }, (_, i) => 'c6q' + (i + 1));
+  const first = qs.filter(q => s.quiz[q]?.correct).length, done = qs.filter(q => s.quiz[q]?.done).length;
+  const mq = { area: '원형 위험 구역', gate: '원형 순찰 경로', wheel: '자전거 바퀴로 길 재기' }[s.mg.circle6?.variant] || '원의 둘레와 넓이';
+  await UI.fade(false, 300);
+  await UI.chapterSummary({
+    title: '리암 6장 · 폭풍의 밤',
+    bonds: [
+      { name: '올리비아', value: s.bonds.olivia, delta: s.bonds.olivia - (s.chapterStart.olivia ?? s.bonds.olivia) },
+      { name: '반 친구들', value: s.bonds.classmates, delta: s.bonds.classmates - (s.chapterStart.classmates ?? s.bonds.classmates) },
+      { name: '서지안 박사', value: s.bonds.seo, delta: s.bonds.seo - (s.chapterStart.seo ?? s.bonds.seo) },
+    ],
+    quests: [
+      { label: `주요 퀘스트 · ${mq}`, value: stars(s.mg.circle6?.stars) },
+      { label: '액션 · 흙탕물 건너기', value: stars(s.mg.floodcross?.stars) },
+      { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
+      { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
+    ],
+    flow: RIAM_FLOW, path: s.path, next: '7장 · 준비 중',
+  });
+  await UI.titleCard('9년 전 그날', '리암 7장 · 준비 중', 2600);
+  s.chapterStart = { ...s.bonds }; d.save('ch6-done');
 }

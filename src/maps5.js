@@ -181,7 +181,7 @@ function robotDummy(mat, glow) {
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return g;
 }
-export async function buildRecallCenter() {
+export async function buildRecallCenter({ liam = false } = {}) {
   await loadProps();
   const B = new Builder();
   B.light(0xdde8f2, 0x3a424c, 0.75, 0xffffff, 0.9, V(6, 20, 8), V(0, 0, 0), 22);
@@ -233,6 +233,17 @@ export async function buildRecallCenter() {
   B.plane(4, 3.2, rust, 21.8, 1.6, -4, -Math.PI / 2);
   // 출구: 이송차가 기다리는 하역장
   B.box(8, 6, 0.4, M(0x37474f), 0, 0, 15.8); const door = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 5.4), M(0x90a4ae, { map: TEX.corrugated('#90a4ae'), metalness: 0.4 })); door.position.set(0, 2.7, 15.55); door.rotation.y = Math.PI; B.group.add(door);
+  // 리암 6장: 검사 게이트 둘레의 원형 순찰 경로(지름 8 m) + 순찰 드론
+  if (liam) {
+    const ringPts = []; for (let i = 0; i < 64; i++) { const a0 = i / 64 * Math.PI * 2; if (i % 2) continue; const a1 = (i + 1) / 64 * Math.PI * 2; for (const a of [a0, a1]) ringPts.push(new THREE.Vector3(12.5 + Math.cos(a) * 4, 0.02, Math.sin(a) * 4)); }
+    const dash = new THREE.Mesh(new THREE.RingGeometry(3.93, 4.07, 96), new THREE.MeshBasicMaterial({ color: 0xffca28, transparent: true, opacity: 0.85 })); dash.rotation.x = -Math.PI / 2; dash.position.set(12.5, 0.015, 0); B.group.add(dash);
+    B.sign([{ t: '순찰 경로', size: 46, color: '#ffca28' }, { t: '원형 · 지름 8 m', size: 34, weight: 500 }], 1.4, 0.6, 17.6, 1.9, -3.2, -Math.PI / 2 - 0.5, { w: 512, h: 220, bg: '#263238' });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 1.6, 8), M(0x37474f, { metalness: 0.6 })); pole.position.set(17.6, 0.8, -3.2); B.group.add(pole);
+    const fly = new THREE.Group(); B.group.add(fly); const fp = B.prop('robot_flyer', 0, 0, { hgt: 0.42 }); if (fp) { B.group.remove(fp); fly.add(fp); }
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5252 })); lamp.position.y = -0.05; fly.add(lamp);
+    B.updaters.push((dt, t) => { const a = t * 0.785; fly.position.set(12.5 + Math.cos(a) * 4, 2.6, Math.sin(a) * 4); fly.rotation.y = -a; lamp.visible = Math.sin(t * 8) > 0; });
+    B.points.gateRing = V(8.2, 0, 2.6); B.points.gateLook = V(12.5, 1.2, 0); B.points.b3 = V(16.8, 0, 2.4);
+  }
   Object.assign(B.points, { spawn: V(-17, 0, 0), queueEnd: V(-14.6, 0, 0), terminal: V(-6, 0, -11.6), board: V(2, 0, -12.6), printer: V(-16, 0, -7.6), union: V(-19.4, 0, 6), mech: V(15, 0, 7.6), wallRust: V(20.2, 0, -4), scanner: V(10.4, 0, 0), dock: V(0, 0, 13.6), packs: V(-9, 0, -12.8), center: V(0, 0, 6) });
   return B.finish({ ambience: 'hall', music: 'recall', bounds: [-21.4, 21.4, -15.4, 15.4], ceiling: 8.6, background: new THREE.Color(0x20262c), portraitBg: new THREE.Color(0x2a323a), envIntensity: 0.5, exposure: 0.95, setDoor: open => { door.position.y = open ? 6.6 : 2.7; } });
 }

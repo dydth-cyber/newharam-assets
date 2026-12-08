@@ -480,6 +480,7 @@ export async function buildOldTown(opts = {}) {
   if (dusk) dressDusk(B, poles);
   let storm = null;
   if (flood) { neon.forEach(n => n.material.color.set(0x222222)); storm = dressFlood(B, poles, L); }
+  if (flood && opts.bike) { const bk = bicycle({ bent: true }); bk.position.set(-20.6, 0.08, -5.7); bk.rotation.set(0, 0.6, Math.PI / 2 - 0.12); B.group.add(bk); B.points.bike = V(-20.6, 0, -4.6); B.points.bikeLook = V(-20.6, 0.4, -5.7); }
   const blackout = () => { neon.forEach(n => n.material.color.set(0x333333)); L.hemi.intensity = 0.85; };
   Object.assign(B.points, {
     spawn: V(-27.5, 0, 2.2), truck: V(-29.5, 0, 1.2), tony: V(-9, 0, 5.6), tonyFan: V(-10.4, 0.82, 6.6),
@@ -627,3 +628,36 @@ export async function buildColdRoom() {
 }
 
 export { Builder, M, TEX, canvasTex };
+
+// 자전거 (리암 6장 침수 골목) — 바퀴 테·바큇살·타이어·삼각 프레임·핸들·안장·체인링을 실제 비율로 (바퀴 지름 약 60 cm)
+export function bicycle({ bent = false, color = 0x1e88e5 } = {}) {
+  const g = new THREE.Group();
+  const tireM = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.9 }), rimM = new THREE.MeshStandardMaterial({ color: 0xb0bec5, metalness: 0.85, roughness: 0.25 });
+  const frameM = new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.35 }), dark = new THREE.MeshStandardMaterial({ color: 0x263238, metalness: 0.5, roughness: 0.5 });
+  const R = 0.3, wb = 1.02;
+  const wheel = (x, bendIt) => {
+    const w = new THREE.Group(); w.position.set(x, R, 0);
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(R, 0.028, 10, 40), tireM); w.add(tire);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R - 0.03, 0.01, 6, 40), rimM); w.add(rim);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.09, 10), rimM); hub.rotation.x = Math.PI / 2; w.add(hub);
+    const pts = []; for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, side = i % 2 ? 0.035 : -0.035; pts.push(new THREE.Vector3(0, 0, side), new THREE.Vector3(Math.cos(a) * (R - 0.035), Math.sin(a) * (R - 0.035), 0)); }
+    w.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xcfd8dc })));
+    if (bendIt) { w.scale.set(1, 0.82, 1); w.rotation.x = 0.25; }
+    g.add(w); return w;
+  };
+  wheel(-wb / 2, false); wheel(wb / 2, bent);
+  const tube = (a, b, r = 0.018, m = frameM) => { const d = b.clone().sub(a), L = d.length(); const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), m); t.position.copy(a).add(b).multiplyScalar(0.5); t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(t); return t; };
+  const V3 = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+  const rear = V3(-wb / 2, R), crank = V3(-0.06, R - 0.02), seatTop = V3(-0.2, R + 0.5), head = V3(wb / 2 - 0.16, R + 0.46), headLow = V3(wb / 2 - 0.12, R + 0.36), front = V3(wb / 2, R);
+  tube(crank, seatTop); tube(seatTop, head); tube(crank, headLow, 0.022); tube(rear, crank, 0.012); tube(rear, seatTop, 0.012); tube(head, front, 0.016); tube(headLow, head, 0.022);
+  for (const z of [-0.05, 0.05]) { tube(V3(-wb / 2, R, z), V3(-0.06, R - 0.02, z * 0.4), 0.01); }
+  tube(head, V3(wb / 2 - 0.2, R + 0.6), 0.016, dark);
+  const bar = tube(V3(wb / 2 - 0.2, R + 0.6, -0.26), V3(wb / 2 - 0.2, R + 0.6, 0.26), 0.014, dark);
+  for (const z of [-0.26, 0.26]) { const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 8), tireM); grip.rotation.x = Math.PI / 2; grip.position.set(wb / 2 - 0.2, R + 0.6, z + Math.sign(z) * 0.04); g.add(grip); }
+  tube(seatTop, V3(-0.24, R + 0.6), 0.014, dark);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.12), new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.8 })); seat.position.set(-0.22, R + 0.63, 0); g.add(seat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 6, 24), rimM); ring.position.copy(crank); ring.position.z = 0.05; g.add(ring);
+  for (const s of [-1, 1]) { const arm = tube(V3(-0.06, R - 0.02, 0.07 * s), V3(-0.06 + 0.06 * s, R - 0.18, 0.07 * s), 0.01, dark); const ped = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.06), dark); ped.position.set(-0.06 + 0.06 * s, R - 0.18, 0.11 * s); g.add(ped); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
