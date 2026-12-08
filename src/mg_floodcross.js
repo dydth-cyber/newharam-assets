@@ -18,6 +18,25 @@ function flare() {
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.7, 28), new THREE.MeshBasicMaterial({ color: 0x69f0ae, transparent: true, opacity: 0.8, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.46; g.add(ring);
   return { g, head, lens, glow, ring, lit: false };
 }
+// 위에서 내려다본 실제 모양(실루엣)을 5 cm 칸으로 기록 — 비스듬히 놓여도, 오목해도 보이는 테두리 그대로 판정
+const CELL = 0.05, MASKS = {};
+function silhouette(kind, g) {
+  if (MASKS[kind]) return MASKS[kind];
+  g.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(g), rc = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), o = new THREE.Vector3();
+  const x0 = b.min.x - g.position.x, z0 = b.min.z - g.position.z, nx = Math.ceil((b.max.x - b.min.x) / CELL) + 1, nz = Math.ceil((b.max.z - b.min.z) / CELL) + 1;
+  const cells = new Uint8Array(nx * nz);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { o.set(g.position.x + x0 + (i + 0.5) * CELL, b.max.y + 2, g.position.z + z0 + (j + 0.5) * CELL); rc.set(o, down); if (rc.intersectObject(g, true).some(h => h.object.isMesh)) cells[i * nz + j] = 1; }
+  return MASKS[kind] = { x0, z0, nx, nz, cells };
+}
+function solidAt(m, lx, lz) { const i = Math.floor((lx - m.x0) / CELL), j = Math.floor((lz - m.z0) / CELL); return i >= 0 && j >= 0 && i < m.nx && j < m.nz && m.cells[i * m.nz + j] === 1; }
+// 리암 발 둘레(반지름 r)의 9점 중 하나라도 잔해 실루엣 안이면 부딪힘
+const RING = [[0, 0], ...Array.from({ length: 8 }, (_, k) => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)])];
+function touches(o, px, pz, r = 0.2) {
+  const c = Math.cos(o.ry), sn = Math.sin(o.ry);
+  for (const [ux, uz] of RING) { const dx = px + ux * r - o.g.position.x, dz = pz + uz * r - o.g.position.z; const lx = dx * c - dz * sn, lz = dx * sn + dz * c; if (solidAt(o.mask, lx, lz)) return true; }
+  return false;
+}
 export function playFloodCross(d) {
   return new Promise(async resolve => {
     await loadProps();
@@ -38,25 +57,25 @@ export function playFloodCross(d) {
       Object.assign(st, { t: 0, hearts: 3, inv: 0, deb: [], next: LANES.map(() => rnd(0, 1.5)), lit: 0, safeZ: ZN });
       R.root.position.set(XC - 1, 0, ZN); R.root.visible = true; R.play('idle');
       // 처음부터 물 위에 잔해가 떠 있게
-      LANES.forEach((L, i) => { for (let k = 0; k < 2; k++) spawn(i, XC - HW + rnd(0, HW * 2)); });
+      LANES.forEach((L, i) => { spawn(i, XC - HW + rnd(0, HW)); if (Math.random() < 0.6) spawn(i, XC + rnd(0, HW)); });
     };
     const spawn = (i, x0) => {
       const [z, dir, sp] = LANES[i]; const k = pick(['log', 'barrel', 'Box_B', 'log', 'Box_A']);
-      const g = new THREE.Group(); const o = prop(g, k, 0, 0, { hgt: k === 'log' ? 0.5 : 0.75, ry: k === 'log' ? Math.PI / 2 : rnd(0, 3) }); if (!o) return;
-      const x = x0 ?? (dir > 0 ? XC - HW - 3 : XC + HW + 3); g.position.set(x, 0.22, z); root.add(g);
-      // 판정 크기는 실제로 보이는 모양의 크기에서 가져옴 (보이지 않는 곳에서 부딪히지 않게)
-      // 소품은 모서리가 기준점이라, 보이는 모양의 한가운데가 그룹 기준점에 오도록 옮김 (판정 위치 = 보이는 위치)
-      let bb = new THREE.Box3().setFromObject(g); const ctr = bb.getCenter(new THREE.Vector3());
+      // 모양은 돌리지 않은 채로 만들고, 보이는 모양의 한가운데를 그룹 기준점에 맞춘 뒤 그룹째 돌림 (판정도 같은 각도로 계산)
+      const g = new THREE.Group(); const o = prop(g, k, 0, 0, { hgt: k === 'log' ? 0.5 : 0.75 }); if (!o) return;
+      const x = x0 ?? (dir > 0 ? XC - HW - 3 : XC + HW + 3); g.position.set(x, 0.22, z); root.add(g); g.updateMatrixWorld(true);
+      const ctr = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
       o.position.x -= ctr.x - g.position.x; o.position.z -= ctr.z - g.position.z; g.updateMatrixWorld(true);
-      bb = new THREE.Box3().setFromObject(g);
-      if (window.__FC_DEBUG) { const hb = new THREE.Box3Helper(bb.clone().translate(new THREE.Vector3(-g.position.x, -g.position.y, -g.position.z)), 0xff00ff); g.add(hb); }
-      const hx = Math.max(0.15, (bb.max.x - bb.min.x) / 2 * 0.85), hz = Math.max(0.15, (bb.max.z - bb.min.z) / 2 * 0.85);
-      st.deb.push({ g, z, dir, sp: sp * rnd(0.85, 1.15), hx, hz, ph: Math.random() * 6 });
+      const mask = silhouette(k, g);
+      const ry = k === 'log' ? Math.PI / 2 + rnd(-0.5, 0.5) : rnd(0, Math.PI * 2); g.rotation.y = ry;
+      if (window.__FC_DEBUG) { const pts = []; for (let a = 0; a < mask.nx; a++) for (let b = 0; b < mask.nz; b++) if (mask.cells[a * mask.nz + b]) pts.push(new THREE.Vector3(mask.x0 + (a + 0.5) * CELL, 0.4, mask.z0 + (b + 0.5) * CELL)); const pm = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ color: 0xff00ff, size: 3, sizeAttenuation: false, depthTest: false })); pm.renderOrder = 9; g.add(pm); }
+      st.deb.push({ g, z, dir, sp: sp * rnd(0.85, 1.15), mask, ry, ph: Math.random() * 6 });
     };
     S.onDown = p => { S.joy = { x0: p.x, y0: p.y, x: p.x, y: p.y }; };
     S.onMove = t => { if (S.joy) { S.joy.x = t.x; S.joy.y = t.y; } };
     S.onUp = () => { S.joy = null; };
     const tgt = () => beacons.find(b => !b.lit);
+    window.__FC_ST = st; window.__FC_TOUCH = touches; window.__FC_T = THREE; // 점검용
     const update = dt => {
       st.t += dt; st.inv = Math.max(0, st.inv - dt);
       const k = S.stick(), p = R.root.position;
@@ -64,10 +83,10 @@ export function playFloodCross(d) {
       if (Math.hypot(k.x, k.y) > 0.1) { p.x = clamp(p.x - k.x * sp * dt, XC - HW, XC + HW); p.z = clamp(p.z + k.y * sp * dt, ZN - 0.6, ZS + 0.6); R.turnGoal = Math.atan2(-k.x, k.y); R.play('run', 0.15, 1, inWater ? 0.8 : 1.1); } else if (R.state === 'run') R.play('idle', 0.2);
       if (!inWater) st.safeZ = p.z < 0 ? ZN : ZS;
       // 잔해
-      LANES.forEach((L, i) => { st.next[i] -= dt; if (st.next[i] <= 0) { spawn(i); st.next[i] = rnd(2.2, 3.6) / (1 + st.t * 0.01); } });
+      LANES.forEach((L, i) => { st.next[i] -= dt; if (st.next[i] <= 0) { spawn(i); st.next[i] = rnd(2.75, 4.5) / (1 + st.t * 0.01); } });
       for (const o of st.deb) {
-        o.g.position.x += o.dir * o.sp * dt; o.g.position.y = 0.22 + Math.sin(st.t * 2 + o.ph) * 0.05; o.g.rotation.z = Math.sin(st.t * 1.3 + o.ph) * 0.08;
-        if (st.inv <= 0 && Math.abs(o.g.position.z - p.z) < o.hz + 0.22 && Math.abs(o.g.position.x - p.x) < o.hx + 0.22) {
+        o.g.position.x += o.dir * o.sp * dt; o.g.position.y = 0.22 + Math.sin(st.t * 2 + o.ph) * 0.05; o.g.rotation.y = o.ry + Math.sin(st.t * 1.3 + o.ph) * 0.0;
+        if (st.inv <= 0 && touches(o, p.x, p.z)) {
           st.hearts--; st.inv = 1.6; sfx('bad'); S.shake = 8; P.add(p.clone().add(V3(0, 2, 0)), '휩쓸렸다!', '#ff8a80');
           p.z = st.safeZ; p.x = clamp(p.x, XC - HW, XC + HW);
         }
