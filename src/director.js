@@ -90,6 +90,13 @@ export class Director {
   /* ----- 대사 ----- */
   async line(id, text, o = {}) {
     const A = id && this.cast[id];
+    // 함께 다니는 인물(예: 리암 이야기의 올리비아)이 멀리 떨어져 있으면 말하기 전에 곁으로 데려옴
+    if (A && this.companions?.has(id) && A.root.visible && this.E.player && this.E.player !== A) {
+      const P = this.E.player.root.position;
+      if (P.distanceTo(A.root.position) > 6) { const f = this.E.player.root.rotation.y; A.root.position.set(P.x + Math.cos(f) * 1.1 - Math.sin(f) * 0.5, A.root.position.y, P.z - Math.sin(f) * 1.1 - Math.cos(f) * 0.5); A.faceTowards?.(P, true); }
+    }
+    // 그 자리에 없는 인물이 말하는지 점검 (테스트 기록용)
+    if (id && !o.remote) { const P = this.E.player; if (!A) console.warn('ABSENT_SPEAKER not-in-cast', id, String(text).slice(0, 40)); else if (!A.root.visible) console.warn('ABSENT_SPEAKER hidden', id, String(text).slice(0, 40)); else if (P && P !== A && P.root.position.distanceTo(A.root.position) > 14) console.warn('ABSENT_SPEAKER far', id, P.root.position.distanceTo(A.root.position).toFixed(1), String(text).slice(0, 40)); }
     if (o.face && A) A.setFace(o.face);
     if (o.anim && A) A.play(o.anim);
     if (o.look && A) this.look(id, o.look);

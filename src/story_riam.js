@@ -60,6 +60,7 @@ const PRINCIPLES = ['① 인간을 해치지 않는다.', '② 정당한 명령�
 
 export async function runRiam(d) {
   d.mainId = 'riam';
+  d.companions = new Set(['olivia']);
   d.names = { olivia: '올리비아', classmates: '반 친구들', seo: '서지안 박사' };
   const s = d.state;
   s.bonds ??= { olivia: 10, classmates: 20, seo: 50 };
@@ -331,10 +332,10 @@ async function ch1School(d) {
     }),
     spot('oliviaPhoto', V(-8.6, 0, -6.6), '올리비아의 지도 과제 사진', ['q11'], async () => {
       d.place('riam', V(-8.6, 0, -6.6), 'olivia'); d.face('olivia', 'riam'); d.cam({ pos: V(-7.6, 1.5, -5.8), look: V(-9.3, 1.0, -7.4) });
-      await d.narr('(올리비아의 책상 위에 사진엽서가 놓여 있다. 길쭉한 나라 지도와 "언젠가 같이 가자"라는 손글씨.)');
+      await d.narr('(올리비아의 책상 위에 사진엽서가 놓여 있다. 피라미드와 큰 강 사진, "언젠가 같이 가자"라는 손글씨.)');
       await d.line('olivia', '…만지지 마. 지도 과제에 붙일 거야.', { anim: 'no', cam: 'close:olivia' });
       await d.quiz('q11', '올리비아의 사진엽서', { ask: '사진엽서 속 나라, "남북으로 아주 긴 나라" 칠레를 세계 지도에서 찾아 눌러 보세요.' });
-      await d.line('olivia', '…맞아. 칠레. 엄마가 가 보고 싶어 했던 데야.', { cam: 'close:olivia', anim: 'look' });
+      await d.line('olivia', '…맞아. 이집트. 엄마가 가 보고 싶어 했던 데야.', { cam: 'close:olivia', anim: 'look' });
       await d.narr('(올리비아는 그 말을 하고 나서야 자기가 말을 했다는 걸 깨달은 듯 입을 다물었다.)');
       d.bond('olivia', 3);
     }),
@@ -346,12 +347,12 @@ async function ch1School(d) {
     }),
     spot('worldmap', 'worldMap', '복도의 세계 지도', ['q12'], async () => {
       look(V(0, 0, -0.4), d.P.worldMapLook, { pos: V(0.8, 1.7, 0.8), look: V(0, 1.75, -1.33) });
-      await d.narr('(복도 게시판의 큰 세계 지도. 누군가 빨간 펜으로 경도 0°에 줄을 그어 놓았다.)');
+      await d.narr('(복도 게시판의 큰 세계 지도. 대륙과 바다마다 물음표 스티커가 붙어 있다.)');
       await d.quiz('q12', '복도의 세계 지도');
     }),
     spot('sci', 'sciPoster', '과학 탐구 대회 포스터', ['q13'], async () => {
       look(V(14.6, 0, 0.2), d.P.sciLook, { pos: V(13.4, 1.6, 0.8), look: V(15.8, 1.6, 0) });
-      await d.narr('(「과학 탐구 대회 — 문제를 찾고, 계획을 세우고, 실험해 보자!」 아래에 탐구 순서 카드가 뒤섞여 붙어 있다.)');
+      await d.narr('(「과학 탐구 대회 — 좋은 탐구 문제를 찾아라!」 포스터에 탐구 문제 예시 카드들이 붙어 있다.)');
       await d.quiz('q13', '과학 탐구 대회 포스터');
     }),
     // 도서관
@@ -359,7 +360,7 @@ async function ch1School(d) {
       meet('librarian', V(13.6, 0, -3.3));
       await d.line('librarian', '삐빅. 독서 토의 동아리 신청은 여기서. 이번 주에는 같은 주제로 책 세 권을 골랐어.', { name: '사서 로봇' });
       await d.quiz('q1', '사서 로봇');
-      await d.line('librarian', '좋은 주제야. 질문이 좋으면 토의도 좋아지지. 삐릭.', { name: '사서 로봇' });
+      await d.line('librarian', '좋아. 책끼리 견주어 읽으면 토의도 깊어지지. 삐릭.', { name: '사서 로봇' });
     }),
     spot('bio', 'biography', '열람실의 전기문', ['q3', 'q4'], async () => {
       look(V(10.4, 0, -7.6), V(10.4, 0.8, -8.6), { pos: V(9.2, 1.6, -6.8), look: V(10.4, 0.8, -8.6) });
@@ -378,7 +379,7 @@ async function ch1School(d) {
       meet('sciT', V(7.5, 0, 8.6));
       await d.line('sciT', '전학생? 마침 잘 왔다. 낙하산 크기에 따라 떨어지는 시간이 다른지 실험 중이야.', { anim: 'talk' });
       await d.quiz('q14', '과학 선생님', { swap: [['크기가 다른 낙하산 두 개가', '과학 동아리가 크기가 다른 낙하산 두 개가']] });
-      await d.line('sciT', '정확해. 바꾸는 조건은 하나만! 그래야 무엇 때문인지 알 수 있거든.', { anim: 'yes' });
+      await d.line('sciT', '정확해. 무엇을 잴지 정해야 결과를 비교할 수 있거든.', { anim: 'yes' });
     }),
     spot('parcel', 'parcel', '택배 상자 정리하는 행정실 직원', ['q7', 'q8'], async () => {
       meet('staff', V(-6.5, 0, 6.8));
@@ -709,12 +710,12 @@ async function ch2Town(d) {
       meet('fanner', V(2.6, 0, -4.6));
       await d.line('fanner', '올리비아 왔구나. 친구야? 아유, 더운데 고생이다.', { anim: 'talk' });
       await d.quiz('c2q3', '부채질하는 이웃');
-      await d.line('fanner', '그렇지! 이 동네는 서로 돕지 않으면 여름을 못 나.', { anim: 'yes' });
+      await d.line('fanner', '그렇지! 일 터지기 전에 서로 챙겨야 해.', { anim: 'yes' });
     }),
     spot('notebook', V(31.4, 0, -5.4), '그늘 벤치 (올리비아의 답사 수첩)', ['c2q4'], async () => {
       d.place('riam', V(30.6, 0, -5.2), V(31.4, 0.5, -6.4)); d.place('olivia', V(31.9, 0, -5.4), 'riam'); d.cast.olivia.frozen = true;
       d.cam({ pos: V(28.8, 1.6, -3.6), look: V(31.4, 0.8, -6.2) });
-      await d.line('olivia', '잠깐 쉬자. …지난주 순환센터 견학 기록문을 지도 과제에 옮겨 적고 있는데, 문장이 뒤죽박죽이야.', { anim: 'think' });
+      await d.line('olivia', '잠깐 쉬자. …지난주 하람 시장 답사 기록문을 지도 과제에 옮겨 적고 있는데, 문장이 뒤죽박죽이야.', { anim: 'think' });
       await d.quiz('c2q4', '올리비아의 답사 수첩', { npc: '올리비아의 답사 수첩', pre: '올리비아가 견학 기록문을 지도 과제에 옮겨 적고 있어요.' });
       await d.line('olivia', '…오. 정리되니까 보기 좋다. 너 이런 거 잘하네.', { anim: 'yes', cam: 'close:olivia' });
       d.cast.olivia.frozen = false; d.bond('olivia', 2);
@@ -728,6 +729,7 @@ async function ch2Town(d) {
     }),
     spot('poster', 'poster', '세계 기후 여행 포스터', ['c2q8'], async () => {
       d.place('riam', V(8, 0, 5.8), V(8, 2, 8)); d.cam({ pos: V(8, 1.7, 3.6), look: V(8, 2.2, 7.6) });
+      { const rp = d.cast.riam.root.position; d.place('olivia', V(rp.x - 1.1, 0, rp.z + 0.6), 'riam'); }
       await d.line('olivia', '이 포스터, 엄마가 어릴 때부터 붙어 있었대. 색이 다 바랬어.', { anim: 'look' });
       await d.quiz('c2q8', '세계 기후 여행 포스터');
     }),
@@ -741,18 +743,19 @@ async function ch2Town(d) {
     spot('caster', 'caster', '기상 캐스터 로봇', ['c2q11'], async () => {
       d.place('riam', V(20, 0, -4.2), 'caster'); d.face('caster', 'riam', true); d.cam({ pos: V(18.6, 1.4, -3.2), look: V(20, 0.9, -5.8) });
       await d.line('caster', '삐빅. 오늘의 날씨! 낮 최고 38도, 폭염 경보 7일째입니다!', { name: '기상 캐스터 로봇' });
+      { const rp = d.cast.riam.root.position; d.place('olivia', V(rp.x - 1.1, 0, rp.z + 0.6), 'riam'); }
       await d.line('olivia', '로봇이 날씨 알려 주는 건 편한데… 저 로봇은 안 덥겠지.', { anim: 'look' });
       await d.quiz('c2q11', '기상 캐스터 로봇');
     }),
     spot('courier', 'courier', '나무 그늘의 배달 로봇', ['c2q12'], async () => {
       d.place('riam', V(32, 0, -3.8), 'courier'); d.face('courier', 'riam', true); d.cam({ pos: V(30.6, 1.5, -2.6), look: V(33.6, 0.8, -4.6) });
-      await d.line('courier', '삐빅… 배터리 과열 방지를 위해 그늘에서 쉬는 중. 해는 12시 반에 제일 높았는데, 지금이 더 더워.', { name: '배달 로봇' });
+      await d.line('courier', '삐빅… 배터리 과열 방지를 위해 그늘을 찾는 중. 해가 높이 뜰수록 그늘이 줄어들어 숨을 곳이 없습니다.', { name: '배달 로봇' });
       await d.quiz('c2q12', '배달 로봇');
       await d.line('riam', '(작게) …저 로봇도 쉬고 싶었을까요.', { cam: 'close:riam' });
     }),
     spot('repair', 'repair', '정전 복구 로봇', ['c2q13'], async () => {
       d.place('riam', V(-26, 0, -4.6), 'repair'); d.face('repair', 'riam', true); d.cam({ pos: V(-24.4, 1.5, -3.4), look: V(-26, 0.9, -6) });
-      await d.line('repair', '변압기 안전 점검 중. 주민 여러분, 전기 안전 수칙을 확인해 주십시오.', { name: '정전 복구 로봇' });
+      await d.line('repair', '가로등 복구 중. 전구 연결 방법을 확인합니다.', { name: '정전 복구 로봇' });
       await d.quiz('c2q13', '정전 복구 로봇');
     }),
   ];
@@ -1097,9 +1100,9 @@ async function ch3Farm(d) {
     spot('senior', 'senior', '영상 동아리 선배', 'c3q4', async () => { meet('senior', V(6, 0, 4.0)); await d.line('senior', '후배들이 영상부터 찍겠다고 카메라만 들고 뛰어다녀. 순서가 있는데 말이야.', { anim: 'think' }); await d.quiz('c3q4', '영상 동아리 선배'); await d.line('senior', '그렇지. 이야기판 없이 찍으면 편집할 때 울게 돼.', { anim: 'yes' }); }),
     spot('farmbot', 'farmbot', '양액 관리 로봇', 'c3q5', async () => { d.place('riam', V(-4.5, 0, -7.0), 'farmbot'); d.face('farmbot', 'riam', true); d.cam({ pos: V(-3.2, 1.6, -6.2), look: V(-4.5, 0.9, -8.4) }); await d.line('farmbot', '삐빅. 양액 분배 계산 중. 나누는 수가 분수라서 회로가 뜨거워요.', { name: '양액 관리 로봇' }); await d.quiz('c3q5', '양액 관리 로봇'); await d.line('riam', '(작게) …회로가 뜨거우면 쉬어도 됩니다.', { cam: 'close:riam' }); }),
     spot('guide', 'riverGuide', '지형관 안내 로봇', 'c3q11', async () => { d.place('riam', V(6, 0, -3.4), V(6, 1, -7)); d.face('guide', 'riam', true); d.cam({ pos: V(7.8, 2.4, -2.6), look: V(6, 0.9, -7) }); await d.line('guide', '세계 지형관에 오신 것을 환영합니다! 이 모형은 큰 강과 그 주변 마을입니다.', { name: '지형관 안내 로봇' }); await d.quiz('c3q11', '지형관 안내 로봇'); }),
-    spot('coast', 'coast', '해안 전시', 'c3q12', async () => { d.place('riam', V(13, 0, -4.2), V(13, 1, -7)); d.cam({ pos: V(13, 2.6, -2.8), look: V(13, 0.8, -7) }); await d.narr('(한쪽은 진흙이 드러난 갯벌, 다른 쪽은 파라솔이 꽂힌 모래 해안이다.)'); await d.quiz('c3q12', '해안 전시'); }),
+    spot('coast', 'coast', '해안 전시', 'c3q12', async () => { d.place('riam', V(13, 0, -4.2), V(13, 1, -7)); d.cam({ pos: V(13, 2.6, -2.8), look: V(13, 0.8, -7) }); await d.narr('(한쪽은 진흙이 드러난 갯벌, 다른 쪽은 파라솔이 꽂힌 모래 해안, 가운데는 파도에 깎인 바위 절벽 모형이다.)'); await d.quiz('c3q12', '해안 전시'); }),
     spot('micro', 'micro', '현미경 체험 부스', 'c3q13', async () => { d.place('riam', V(-3.6, 0, 5.2), V(-3.6, 1, 6.2)); d.cam({ pos: V(-2.2, 1.7, 4.2), look: V(-2.9, 1.3, 6.5) }); await d.narr('(현미경 옆 화면에 양파 표피 세포가 크게 떠 있다. 벽돌처럼 줄지어 있다.)'); await d.quiz('c3q13', '현미경 체험 부스'); await d.line('riam', '(작게) 식물 세포에는 벽이 있습니다. 저는… 외피가 있습니다.', { cam: 'close:riam' }); }),
-    spot('florist', 'florist', '꽃 가게 로봇', 'c3q14', async () => { d.place('riam', V(-14.5, 0, 3.8), 'florist'); d.face('florist', 'riam', true); d.cam({ pos: V(-13.2, 1.5, 2.8), look: V(-14.5, 1.1, 5.2) }); await d.line('florist', '어서 오세요! 꽃 이름표가 다 떨어져서 큰일이에요. 꽃의 각 부분이 하는 일을 다시 붙여 주실래요?', { name: '꽃 가게 로봇' }); await d.quiz('c3q14', '꽃 가게 로봇'); }),
+    spot('florist', 'florist', '꽃 가게 로봇', 'c3q14', async () => { d.place('riam', V(-14.5, 0, 3.8), 'florist'); d.face('florist', 'riam', true); d.cam({ pos: V(-13.2, 1.5, 2.8), look: V(-14.5, 1.1, 5.2) }); await d.line('florist', '어서 오세요! 식물 이름표가 다 떨어져서 큰일이에요. 뿌리·줄기·잎이 하는 일을 다시 붙여 주실래요?', { name: '꽃 가게 로봇' }); await d.quiz('c3q14', '꽃 가게 로봇'); }),
   ];
   objective();
   if (done() < QS.length) await d.explore('체험관 둘러보기', hs.filter(h => h.enabled()), { count: `${done()} / ${QS.length}` });
@@ -1589,18 +1592,18 @@ async function ch4Town(d) {
   };
   const spot = (id, at, label, q, run) => ({ id, at, label, after, enabled: () => !s.quiz[q]?.done, run: async () => { await run(); d.hide(); } });
   const hs = [
-    spot('painter', 'painter', '골목 벽에 시를 쓰는 화가', 'c4q1', async () => { meet('painter'); await d.line('painter', '불 꺼진 골목이 쓸쓸해서 벽에 시를 썼어요. 읽어 볼래요?', { anim: 'talk' }); await d.quiz('c4q1', '골목 벽에 시를 쓰는 화가'); await d.line('painter', '맞아요. 한 번 말하면 지나가지만, 두 번 말하면 마음에 남거든요.', { anim: 'yes' }); await d.line('olivia', '…엄마도 시를 썼대. 삼촌이 그랬어.', { anim: 'look', cam: 'close:olivia' }); }),
+    spot('painter', 'painter', '골목 벽에 시를 쓰는 화가', 'c4q1', async () => { meet('painter'); await d.line('painter', '불 꺼진 골목이 쓸쓸해서 벽에 시를 썼어요. 읽어 볼래요?', { anim: 'talk' }); await d.quiz('c4q1', '골목 벽에 시를 쓰는 화가'); await d.line('painter', '맞아요. 무엇에 빗대느냐에 따라 골목이 달리 보이거든요.', { anim: 'yes' }); await d.line('olivia', '…엄마도 시를 썼대. 삼촌이 그랬어.', { anim: 'look', cam: 'close:olivia' }); }),
     spot('bookseller', 'bookseller', '헌책방 주인', 'c4q2', async () => { meet('bookseller'); await d.line('bookseller', '책 정리하다 줄거리 카드를 다 섞어 버렸어요. 순서 좀 맞춰 줄래요?', { anim: 'think' }); await d.quiz('c4q2', '헌책방 주인'); await d.line('bookseller', '이야기는 늘 이렇게 흘러가요. 우리 동네 이야기는 아직 절정쯤일까요.', { anim: 'talk' }); }),
-    spot('dogyeom', 'reporter', '동네 어른들을 취재하는 도겸', 'c4q3', async () => { meet('dogyeom', -1); await d.line('dogyeom', '어, 너희도 왔네! 나 신문부 특집으로 동네 어른들 인터뷰하거든. 질문지 좀 봐 줄래?', { anim: 'wave' }); await d.quiz('c4q3', '도겸 (신문부)', { npc: '도겸의 질문지' }); await d.line('dogyeom', '좋아, 이 질문은 뺄게. …리암, 저번 일은 신경 쓰지 마. 너는 그냥 리암이야.', { anim: 'talk' }); d.bond('classmates', 2); }),
-    spot('kid', 'kid', '면담 숙제를 하는 아이', 'c4q4', async () => { meet('kid'); await d.line('kid', '면담은 겨우 했는데 보고서에 뭘 써야 할지 모르겠어요.', { anim: 'think' }); await d.quiz('c4q4', '면담 숙제를 하는 아이'); await d.line('kid', '아하! 이제 쓸 수 있겠다. 고마워요, 형!', { anim: 'wave' }); }),
+    spot('dogyeom', 'reporter', '동네 어른들을 취재하는 도겸', 'c4q3', async () => { meet('dogyeom', -1); await d.line('dogyeom', '어, 너희도 왔네! 나 신문부 특집으로 동네 어른들 인터뷰하거든. 질문지 좀 봐 줄래?', { anim: 'wave' }); await d.quiz('c4q3', '도겸 (신문부)', { npc: '도겸의 질문지' }); await d.line('dogyeom', '좋아, 예절 지키면서 물어볼게. …리암, 저번 일은 신경 쓰지 마. 너는 그냥 리암이야.', { anim: 'talk' }); d.bond('classmates', 2); }),
+    spot('kid', 'kid', '면담 숙제를 하는 아이', 'c4q4', async () => { meet('kid'); await d.line('kid', '면담 숙제인데 뭐부터 해야 할지 순서가 헷갈려요.', { anim: 'think' }); await d.quiz('c4q4', '면담 숙제를 하는 아이'); await d.line('kid', '아하! 이제 할 수 있겠다. 고마워요, 형!', { anim: 'wave' }); }),
     spot('customer', 'customer', '수리 맡기러 온 청소 로봇', 'c4q5', async () => { d.place('riam', V(-11.6, 0, 3.8), 'customer'); d.face('customer', 'riam', true); d.cam({ pos: V(-10, 1.5, 3.2), look: V(-11.6, 0.8, 5.4) }); await d.line('customer', '삐빅. 수리점 주인이 야간 일 나갔어요. 기다리는 동안 전선을 잘라 두래요.', { name: '수리 맡기러 온 청소 로봇' }); await d.quiz('c4q5', '수리 맡기러 온 청소 로봇'); await d.line('customer', '잘라 두기 완료! 주인은 무뚝뚝하지만 뭐든 고쳐 줘요. 로봇도요. 삐빅.', { name: '수리 맡기러 온 청소 로봇' }); await d.line('olivia', '…삼촌이 로봇도 고쳐 줘? 처음 들었어.', { anim: 'think', cam: 'close:olivia' }); }),
     spot('baker', 'baker', '빵집 반죽 로봇', 'c4q6', async () => { d.place('riam', V(-22.8, 0, 4.4), 'baker'); d.face('baker', 'riam', true); d.cam({ pos: V(-21.2, 1.5, 3.6), look: V(-22.8, 0.8, 6.0) }); await d.line('baker', '삐빅. 사장님이 그러는데, 9년 전엔 이 빵집이 타워 1층에 있었대요. 밀가루 계산 좀 도와줘요.', { name: '빵집 반죽 로봇' }); await d.quiz('c4q6', '빵집 반죽 로봇'); }),
     spot('toyshop', 'toyshop', '블록 장난감 가게 진열장', 'c4q7', async () => { look(V(33, 0, 4.0), V(33, 1, 6.9), { pos: V(31.8, 1.7, 4.4), look: V(33, 1.0, 6.9) }); await d.narr('(진열장 안에 쌓기나무 모형이 있다. 유리에 붙은 쪽지: 「똑같이 만들어 보세요!」)'); await d.quiz('c4q7', '블록 장난감 가게'); }),
     spot('model', 'model', '건축 모형 전시', 'c4q8', async () => { look(V(10, 0, -4.2), V(10, 1, -6.9), { pos: V(11.2, 1.7, -4.4), look: V(10, 1.0, -6.9) }); await d.narr('(「옛 하람 타워 복원 모형」 옆에 층별 설계도가 붙어 있다. 올리비아가 모형 앞에서 오래 멈췄다.)'); await d.quiz('c4q8', '건축 모형 전시'); await d.line('olivia', '…엄마가 살던 데야. 이 타워.', { anim: 'sad', cam: 'close:olivia' }); d.bond('olivia', 2); }),
     spot('granddaughter', 'refugee', '실향민 할아버지의 손녀', 'c4q9', async () => { meet('granddaughter', -1); await d.line('granddaughter', '우리 할아버지 고향은 휴전선 너머예요. 해마다 임진각 철조망 앞에서 고향 쪽을 보며 절을 하셨대요.', { anim: 'sad' }); await d.line('granddaughter', '그런데 요즘은 그 아픈 자리들이 조금씩 바뀌고 있대요.', { anim: 'think' }); await d.quiz('c4q9', '실향민 할아버지의 손녀', { npc: '실향민 할아버지의 손녀' }); await d.line('granddaughter', '아픈 자리가 만나는 자리가 되는 날이 오겠죠. 할아버지가 그날을 보셨으면 좋겠어요.', { anim: 'yes' }); await d.line('riam', '(작게) 잃어버린 사람을 기억하는 방법은… 여러 가지군요.', { cam: 'close:riam' }); }),
-    spot('museum', 'museum', '통일 박물관 안내판', 'c4q10', async () => { look(V(-14.5, 0, -4.4), V(-14.5, 1.6, -6.6), { pos: V(-13.3, 1.6, -4.0), look: V(-14.5, 1.6, -6.6) }); await d.narr('(안내판 아래 사진들이 흩어져 있다. 분야별 칸이 비어 있다.)'); await d.quiz('c4q10', '통일 박물관 안내판'); }),
+    spot('museum', 'museum', '통일 박물관 안내판', 'c4q10', async () => { look(V(-14.5, 0, -4.4), V(-14.5, 1.6, -6.6), { pos: V(-13.3, 1.6, -4.0), look: V(-14.5, 1.6, -6.6) }); await d.narr('(안내판에 「분단 비용과 통일 편익」 칸이 비어 있고, 카드들이 흩어져 있다.)'); await d.quiz('c4q10', '통일 박물관 안내판'); }),
     spot('guide', 'guide', '동네 역사관 해설 로봇', 'c4q11', async () => { d.place('riam', V(24, 0, -3.8), 'guide'); d.face('guide', 'riam', true); d.cam({ pos: V(25.4, 1.5, -3.4), look: V(24, 0.8, -5.4) }); await d.line('guide', '동네 역사관입니다. 1987년 여름, 이 골목에도 시민들이 모였습니다.', { name: '동네 역사관 해설 로봇' }); await d.quiz('c4q11', '동네 역사관 해설 로봇'); await d.line('guide', '시민의 목소리가 제도를 바꾼 날입니다.', { name: '동네 역사관 해설 로봇' }); }),
-    spot('album', 'album', '옛 공장 사진첩', 'c4q12', async () => { look(V(21.2, 0, -4.6), V(21.2, 1, -6.8), { pos: V(22.4, 1.6, -4.4), look: V(21.2, 0.9, -6.8) }); await d.narr('(「우리 동네 사람들이 일했던 공장」 사진첩. 사진이 빠져나와 순서가 뒤섞였다.)'); await d.quiz('c4q12', '옛 공장 사진첩'); }),
+    spot('album', 'album', '옛 공장 사진첩', 'c4q12', async () => { look(V(21.2, 0, -4.6), V(21.2, 1, -6.8), { pos: V(22.4, 1.6, -4.4), look: V(21.2, 0.9, -6.8) }); await d.narr('(「우리 동네 사람들이 일했던 공장」 사진첩. 첫 장은 1960년대 공장 사진이다.)'); await d.quiz('c4q12', '옛 공장 사진첩'); }),
   ];
   objective();
   if (done() < 12) await d.explore('동네 기억 지도 조사', hs.filter(h => h.enabled()), { count: `${done()} / 12` });
@@ -1697,7 +1700,7 @@ async function ch4Roof(d) {
     { id: 'keeper', at: 'keeper', label: '천체 관측소 관리인', after, enabled: () => !s.quiz.c4q13?.done, run: async () => {
       meet('keeper', V(3.2, 0, 0.2));
       await d.line('keeper', '이 건물 옥상 관측소를 맡고 있어요. 불이 꺼지니까 별이 더 잘 보이네요.', { anim: 'talk' });
-      await d.line('keeper', '해가 지면 왜 밤이 오는지 알아요?', { anim: 'think' });
+      await d.line('keeper', '달과 별도 해처럼 하늘을 가로질러 가는 거 알아요?', { anim: 'think' });
       await d.quiz('c4q13', '천체 관측소 관리인');
       await d.line('keeper', '맞아요. 지금 이 순간에도 우리는 동쪽으로 돌고 있어요.', { anim: 'yes' }); d.hide(); } },
     { id: 'photo', at: V(-1.8, 0, -2.4), label: '★ 엄마의 밤하늘 사진 (올리비아)', main: true, after, enabled: () => !s.quiz.c4q14?.done, run: async () => {
@@ -1819,7 +1822,7 @@ async function ch5Plaza(d) {
   const after = () => { objective(); if (done() >= QS.length && s.mg.appeal) d.endExplore('all'); };
   const spot = (id, at, label, q, run) => ({ id, at, label, after, enabled: () => !s.quiz[q]?.done, run: async () => { await run(); d.hide(); } });
   const hs = [
-    spot('hayun', 'club', '토론 부스의 하윤', 'c5q3', async () => { meet('hayun'); await d.line('hayun', '리암? 나 학교 글쓰기 대회에 「도시의 전기」로 낼 건데, 자료 인용하는 게 헷갈려.', { anim: 'think' }); await d.quiz('c5q3', '하윤', { npc: '글쓰기 대회 준비하는 하윤' }); await d.line('hayun', '출처까지 밝히니까 글이 갑자기 믿음직해졌어. …내일 학급 토론도 기대된다.', { anim: 'yes' }); d.bond('classmates', 1); }),
+    spot('hayun', 'club', '토론 부스의 하윤', 'c5q3', async () => { meet('hayun'); await d.line('hayun', '리암? 나 학교 글쓰기 대회에 「도시의 전기」로 낼 건데, 자료 인용하는 게 헷갈려.', { anim: 'think' }); await d.quiz('c5q3', '하윤', { npc: '글쓰기 대회 준비하는 하윤' }); await d.line('hayun', '고쳐 쓸 점을 아니까 글이 훨씬 단단해졌어. …내일 학급 토론도 기대된다.', { anim: 'yes' }); d.bond('classmates', 1); }),
     spot('picketMaker', 'picketMaker', '시위 피켓을 만드는 주민', 'c5q4', async () => { meet('picketMaker'); await d.line('picketMaker', '피켓 뒤에 붙일 주장 글이에요. 근데 읽어 보면 뭔가 어수선해요.', { anim: 'think' }); await d.quiz('c5q4', '시위 피켓을 만드는 주민'); }),
     spot('printer', 'printer', '현수막 인쇄 로봇', 'c5q5', async () => { meet('printer'); await d.line('printer', '삐빅. 현수막 즉석 인쇄. 가로와 세로의 비를 맞춰야 글자가 찌그러지지 않습니다.', { name: '현수막 인쇄 로봇' }); await d.quiz('c5q5', '현수막 인쇄 로봇'); }),
     spot('snack', 'snack', '간식을 나누는 이웃', 'c5q6', async () => { meet('snack'); await d.line('snack', '주먹밥 좀 먹고 해요. 두 모둠에 사람 수에 맞게 나눠 주려는데 계산이 헷갈리네.', { anim: 'talk' }); await d.quiz('c5q6', '시위 간식을 나누는 이웃'); await d.line('olivia', '(작게) 리암은 안 먹지? …먹는 척은 잘하더라.', { anim: 'look', cam: 'close:olivia' }); }),
@@ -1922,7 +1925,7 @@ async function ch5Class(d) {
   d.cam({ pos: V(-4.6, 2.2, -7), look: V(-15.8, 1.4, -7) });
   await d.line('teacher', '오늘은 학급 토론이에요. 주제는 칠판에 쓴 대로, 「휴머노이드에게도 권리가 있을까?」', { anim: 'talk', cam: 'ots:riam:teacher' });
   await d.line('teacher', '어제 발표 때문에 다들 생각이 많죠. 그러니까 더더욱, 절차를 지켜서 해 봐요.', { anim: 'point' });
-  if (!s.quiz.c5q1?.done) { await d.line('seoa', '사회자 서아예요. 먼저 오늘 토론 순서를 정리할게요. 리암, 칠판 옆 순서 카드 좀 맞춰 줄래?', { anim: 'talk', cam: 'close:seoa' }); await d.quiz('c5q1', '토론 사회자 서아', { npc: '토론 사회자 서아' }); }
+  if (!s.quiz.c5q1?.done) { await d.line('seoa', '사회자 서아예요. 먼저 단계마다 할 일을 확인할게요. 리암, 반론하기 때는 뭘 해야 하지?', { anim: 'talk', cam: 'close:seoa' }); await d.quiz('c5q1', '토론 사회자 서아', { npc: '토론 사회자 서아' }); }
   d.hide();
   // 주장 펼치기
   await d.line('dogyeom', '찬성 쪽 주장입니다. 기억하고, 배우고, 친구를 지키려는 존재라면 최소한 **함부로 지워지지 않을 권리**는 있어야 한다고 생각합니다.', { anim: 'talk', cam: 'close:dogyeom', emph: true });
@@ -2172,7 +2175,7 @@ async function ch6Driver(d) {
     spot('teen', 'teen', '휴대폰을 든 중학생', 'c6q3', async () => { X.meetAt('teen', front('teen', -1.6)); await d.line('teen', '밤새 폭풍 영상만 봤어요. 배터리가 5%밖에 안 남았는데…', { anim: 'sad' }); await d.quiz('c6q3', '휴대폰을 든 중학생'); }),
     spot('volunteer', 'volunteer', '모래주머니를 쌓는 자원봉사자', 'c6q5', async () => { X.meetAt('volunteer', front('volunteer', -1.6)); await d.line('volunteer', '둑을 구간별로 나눠 모래주머니를 쌓아요. 한 구간 길이를 알아야 해요!', { anim: 'talk' }); await d.quiz('c6q5', '모래주머니를 쌓는 자원봉사자'); }),
     spot('amb', 'driver', '구급차 운전사', 'c6q11', async () => { X.meetAt('amb', front('driver', 1.6)); await d.line('amb', '이송차 운전사분 다리 다쳤다고요? 병원 가는 길 기록부터 정리할게요.', { anim: 'talk' }); await d.quiz('c6q11', '구급차 운전사'); await d.line('amb', '좋아요. 운전사분은 우리가 태워 갈게요.', { anim: 'yes' }); }),
-    spot('traffic', 'traffic', '교통정리 로봇', 'c6q12', async () => { X.meetAt('traffic', V(16.4, 0, 2.4)); d.cam({ pos: V(15.6, 1.5, 0.6), look: V(18, 0.8, 2.4) }); await d.line('traffic', '침수 구간. 속력을 줄이게 하는 장치와 몸을 지키는 장치를 구분해 안내합니다. 삐.', { name: '교통정리 로봇' }); await d.quiz('c6q12', '교통정리 로봇'); await d.line('traffic', '신호등을 켠 것은 당신이군요. 삐. 덕분에 추돌 0건.', { name: '교통정리 로봇' }); }),
+    spot('traffic', 'traffic', '교통정리 로봇', 'c6q12', async () => { X.meetAt('traffic', V(16.4, 0, 2.4)); d.cam({ pos: V(15.6, 1.5, 0.6), look: V(18, 0.8, 2.4) }); await d.line('traffic', '침수 구간. 도로 안전 수칙을 안내합니다. 삐.', { name: '교통정리 로봇' }); await d.quiz('c6q12', '교통정리 로봇'); await d.line('traffic', '신호등을 켠 것은 당신이군요. 삐. 덕분에 추돌 0건.', { name: '교통정리 로봇' }); }),
     { id: 'area', at: V(-28.4, 0, -4.4), label: '★ 운전사의 대피 범위 계산', main: true, radius: 1.8, after, enabled: () => !s.mg.circle6 || (s.mg.circle6.stars || 0) < 2, run: async () => {
       X.meetAt('driver', V(-28.2, 0, -5.0));
       await d.line('driver', '배터리에서 연기가 나. 규칙은 "사고 지점을 중심으로 원 모양 위험 구역". 넓이를 알아야 구조대를 몇 팀 보낼지 정해.', { anim: 'point' });
@@ -2225,7 +2228,7 @@ async function ch6Recall(d) {
     spot('rookie', V(-18.0, 0, 4.6), '밤새 휴대폰을 보는 신입 직원', 'c6q3', async () => { X.meetAt('rookie', near('rookie', 1.2, -0.6)); await d.line('rookie', '폭풍 때문에 집에도 못 가고 밤새 영상만 봤어요. 눈이 아파요.', { anim: 'sad' }); await d.quiz('c6q3', '밤새 휴대폰을 보는 신입 직원'); }),
     spot('sandbot', V(2.6, 0, 12.6), '모래주머니를 쌓는 정비 로봇', 'c6q5', async () => { X.meetAt('sandbot', near('sandbot', 0, -1.4)); await d.line('sandbot', '하역장으로 물이 들어옵니다. 둑을 구간별로 나눠 쌓아야 합니다. 삐.', { name: '정비 로봇' }); await d.quiz('c6q5', '하역장 모래주머니를 쌓는 정비 로봇'); }),
     spot('dispatch', V(-15.6, 0, -6.4), '회수 센터 배차 담당 직원', 'c6q11', async () => { X.meetAt('dispatch', near('dispatch', 1.2, 0.6)); await d.line('dispatch', '이송차들 운행 기록을 정리해야 해. 넌… L-14? 차가 사고 났다던데, 혼자 걸어왔다고?', { anim: 'think' }); await d.quiz('c6q11', '회수 센터 배차 담당 직원'); }),
-    spot('gatebot', V(8.6, 0, -3.8), '출입 통제 로봇', 'c6q12', async () => { X.meetAt('gatebot', near('gatebot', -1.4, 0)); await d.line('gatebot', '출입 통제. 센터 안 운반 차량 안전장치 점검. 분류를 도와주십시오.', { name: '출입 통제 로봇' }); await d.quiz('c6q12', '출입 통제 로봇'); }),
+    spot('gatebot', V(8.6, 0, -3.8), '출입 통제 로봇', 'c6q12', async () => { X.meetAt('gatebot', near('gatebot', -1.4, 0)); await d.line('gatebot', '출입 통제. 센터 안 운반 차량 안전 수칙 점검. 확인을 도와주십시오.', { name: '출입 통제 로봇' }); await d.quiz('c6q12', '출입 통제 로봇'); }),
     { id: 'gate', at: 'gateRing', label: '★ 원형 순찰 경로 (B-3에게 신호)', main: true, radius: 1.8, after, enabled: () => !s.mg.circle6 || (s.mg.circle6.stars || 0) < 2, run: async () => {
       d.place('riam', 'gateRing', 'gateLook'); d.cam({ pos: V(5.6, 2.6, 5.4), look: V(12.5, 1.0, 0) });
       await d.narr('(게이트 둘레를 경비 드론이 일정한 빠르기로 돈다. 반대편 줄에 옛 동료 B-3이 서 있다. 오드리와 같은 센터에서 일하던 구형 로봇이다.)');
@@ -2284,7 +2287,7 @@ async function ch6Alley(d) {
     spot('teen', 'teen', '휴대폰을 든 중학생', 'c6q3', async () => { X.meetAt('teen', front('teen', -1.6)); await d.line('teen', '형, 혹시 사진 찍는 여자애 못 봤어요? 아까 이쪽으로… 저도 배터리가 5%예요.', { anim: 'sad' }); await d.quiz('c6q3', '휴대폰을 든 중학생'); await d.line('teen', '그 누나, 토니 아저씨네 가게 쪽으로 갔어요!', { anim: 'point' }); }),
     spot('volunteer', 'volunteer', '모래주머니를 쌓는 자원봉사자', 'c6q5', async () => { X.meetAt('volunteer', front('volunteer', -1.6)); await d.line('volunteer', '여기 둑 구간 나누는 것만 도와줘! 그럼 골목 길 터 줄게!', { anim: 'talk' }); await d.quiz('c6q5', '모래주머니를 쌓는 자원봉사자'); }),
     spot('amb', 'driver', '구급차 운전사', 'c6q11', async () => { X.meetAt('amb', front('driver', 1.6)); await d.line('amb', '아까 이송차 운전사분 태웠어. 네 얘기 하더라. 운행 기록 좀 같이 보자.', { anim: 'talk' }); await d.quiz('c6q11', '구급차 운전사'); }),
-    spot('traffic', 'traffic', '교통정리 로봇', 'c6q12', async () => { X.meetAt('traffic', V(16.4, 0, 2.4)); d.cam({ pos: V(15.6, 1.5, 0.6), look: V(18, 0.8, 2.4) }); await d.line('traffic', '침수 구간. 안전장치 안내. …L-14, 회수 명령 위반 상태입니다. 삐. 못 본 것으로 하겠습니다.', { name: '교통정리 로봇' }); await d.quiz('c6q12', '교통정리 로봇'); }),
+    spot('traffic', 'traffic', '교통정리 로봇', 'c6q12', async () => { X.meetAt('traffic', V(16.4, 0, 2.4)); d.cam({ pos: V(15.6, 1.5, 0.6), look: V(18, 0.8, 2.4) }); await d.line('traffic', '침수 구간. 안전 수칙 안내. …L-14, 회수 명령 위반 상태입니다. 삐. 못 본 것으로 하겠습니다.', { name: '교통정리 로봇' }); await d.quiz('c6q12', '교통정리 로봇'); }),
   ];
   const stop = () => {};
   X.objective();
@@ -2608,7 +2611,7 @@ async function ch8Lobby(d) {
     spot('librarian', 'librarian', '자료집을 나누어 주는 사서', 'c8q1', async () => { X.meetAt('librarian', V(-10.4, 0, 9.2)); await d.line('librarian', '공청회 자료집이에요. 같은 문제를 두고 서로 다른 관점의 글이 실려 있어요.', { anim: 'talk' }); await d.quiz('c8q1', '자료집을 나누어 주는 사서'); }),
     spot('ideaBoard', 'ideaBoard', '시민 아이디어 게시판', 'c8q2', async () => { d.place('riam', V(-12.4, 0, 6.4), V(-12.4, 1.8, 5.0)); d.cam({ pos: V(-11.0, 1.7, 7.6), look: V(-12.4, 1.8, 5.0) }); await d.narr('(포스트잇이 빼곡하다. "옥상 태양광", "로봇 학생 시범 학교", "밤에도 꺼지지 않는 가로등".)'); await d.quiz('c8q2', '시민 아이디어 게시판'); }),
     spot('reporter', 'reporter', '생중계 기자', 'c8q3', async () => { X.meetAt('reporter', V(-3.0, 0, 10.6)); await d.line('reporter', '생중계 촬영 로봇입니다. 오늘 공청회는 생중계됩니다. 말로 전할 것과 화면 자막으로 띄울 것을 나눠야 합니다. 삐.', { name: '생중계 촬영 로봇' }); await d.quiz('c8q3', '생중계 기자'); }),
-    spot('newspaper', 'newspaper', '학교 신문부 학생', 'c8q4', async () => { d.place('hayun', 'newspaper'); X.meetAt('hayun', V(-8.0, 0, 14.8)); await d.line('hayun', '나 학교 신문부잖아. 오늘 일을 기사로 쓸 건데, 제목 고르는 것 좀 도와줘.', { anim: 'talk' }); await d.quiz('c8q4', '학교 신문부 학생'); }),
+    spot('newspaper', 'newspaper', '학교 신문부 학생', 'c8q4', async () => { d.place('hayun', 'newspaper'); X.meetAt('hayun', V(-8.0, 0, 14.8)); await d.line('hayun', '나 학교 신문부잖아. 오늘 일을 기사로 쓸 건데, 어떻게 써야 할지 좀 도와줘.', { anim: 'talk' }); await d.quiz('c8q4', '학교 신문부 학생'); }),
     spot('shopkeeper', V(12.2, 0, 12.6), '매점 직원', 'c8q5', async () => { X.meetAt('shopkeeper', V(12.2, 0, 12.8)); await d.line('shopkeeper', '오늘 손님이 많아서 주스를 큰 통으로 받았어요. 병에 나눠 담아야 해요.', { anim: 'talk' }); await d.quiz('c8q5', '매점 직원'); }),
     spot('farmer', 'farmer', '도시 농부', 'c8q6', async () => { X.meetAt('farmer', V(7.4, 0, 12.2)); await d.line('farmer', '옛 주거구역 옥상 텃밭 하는 사람이에요. 퇴비를 자루에 나눠서 오늘 나눠 줄 거예요.', { anim: 'talk' }); await d.quiz('c8q6', '도시 농부'); }),
     spot('env', 'envBooth', '환경 단체 부스', 'c8q7', async () => { X.meetAt('envStaff', V(11.2, 0, 8.6)); await d.line('envStaff', '환경 단체 안내 로봇입니다. 오늘의 질문: 지금 세대와 다음 세대가 함께 잘 사는 방법은?', { name: '환경 단체 안내 로봇' }); await d.quiz('c8q7', '환경 단체 부스'); }),

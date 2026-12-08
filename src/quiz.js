@@ -1,3 +1,4 @@
+import { altFor } from './quiz_alt.js';
 // 복습 문항: 객관식 · 단답 · 순서 바꾸기 · 전개도 · 세계 지도 · 문장 완성
 import { feature } from 'topojson-client';
 import { geoNaturalEarth1, geoPath, geoGraticule10 } from 'd3-geo';
@@ -220,7 +221,8 @@ function rightText(q) {
 /* ---------- 실행기 ---------- */
 // 결과: { correct: 처음에 맞혔는지, attempts, answerText? }
 export function runQuiz(id, { npcName, ctx } = {}) {
-  const q = prepareQuestion(QUESTIONS[id], id, ctx); window.__NH.curQ = q;
+  const alt = altFor(id);
+  const q = prepareQuestion(alt || QUESTIONS[id], id, ctx, !!alt); window.__NH.curQ = q;
   return new Promise(resolve => {
     let attempts = 0, state = {}, viewer = null;
     const npc = npcName || q.npc;
@@ -389,7 +391,7 @@ export function checkSentence([a, b], q) {
   if ((a.match(/[가-힣]/g) || []).length < 3) return { i: 0, msg: '첫째 칸에 언제인지 조금 더 자세히 써 보세요. (예: 모둠 활동을 할)' };
   // 둘째 칸: "○○을/를" 꼴, 다른 사람(의 마음)이 들어가야 함
   const lb = lastSyllable(b); if (lb !== '을' && lb !== '를') return { i: 1, msg: '둘째 칸은 ‘친구의 마음을’처럼 “~을/를”로 끝나게 써 보세요.' };
-  if (!OTHERS.some(w => b.includes(w))) return { i: 1, msg: '장기려처럼 ‘누구를(누구의 마음을)’ 먼저 생각할지 써 보세요. (예: 짝의 기분을)' };
+  if (!OTHERS.some(w => b.includes(w))) return { i: 1, msg: (q.person || '장기려') + '처럼 ‘누구를(누구의 마음을)’ 먼저 생각할지 써 보세요. (예: 짝의 기분을)' };
   return null;
 }
 
@@ -1056,10 +1058,11 @@ const GEN = {
 
 
 };
-export function prepareQuestion(base, id, ctx) {
+export function prepareQuestion(base, id, ctx, isAlt = false) {
   const q = JSON.parse(JSON.stringify(base, (k, v) => typeof v === 'function' ? undefined : v));
   if (base.figure) q.figure = base.figure;
-  GEN[id]?.(q, ctx);
+  if (isAlt) { base.gen?.(q, ctx); if (ctx && typeof ctx === 'object') ctx = ctx.npc ? { npc: ctx.npc } : null; }
+  else GEN[id]?.(q, ctx);
   // 다른 캐릭터 동선에 맞춘 상황 설명 (같은 문항, 다른 장면) — { ask, passage, hint, npc }
   if (ctx && typeof ctx === 'object') {
     for (const k of ['ask', 'passage', 'hint', 'npc']) if (ctx[k]) q[k] = ctx[k];
@@ -1067,7 +1070,7 @@ export function prepareQuestion(base, id, ctx) {
     // 두 문제짜리(mc2)처럼 공통 질문이 없는 문항은 상황 설명만 위에 보여 줌 (undefined가 붙지 않게)
     if (ctx.pre) q.ask = q.ask ? ctx.pre + ' ' + q.ask : ctx.pre;
   }
-  if (q.type === 'mc' && !GEN[id]) mixOptions(q);
+  if (q.type === 'mc' && (isAlt || !GEN[id])) mixOptions(q);
   if (q.type === 'mc2') q.parts.forEach(mixOptions);
   if ((q.type === 'classify' || q.type === 'ox') && q.items) q.items = shuffle(q.items);
   if (q.type === 'order') { do q.start = shuffle(q.items.map((_, i) => i)); while (q.start.every((v, i) => v === i) || q.start.filter((v, i) => v === i).length > 1); }
