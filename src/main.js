@@ -4,6 +4,9 @@ import * as UI from './ui.js';
 import { Director } from './director.js';
 import { runAudrey } from './story_audrey.js';
 import { runRiam } from './story_riam.js';
+import { runTony } from './story_tony.js';
+import { playLoading } from './mg_loading.js';
+import { playForklift } from './mg_forklift.js';
 import { playBookclub } from './mg_bookclub.js';
 import { playIdiom } from './mg_idiom.js';
 import { playCardNews } from './mg_cardnews.js';
@@ -47,7 +50,7 @@ async function loadSave() {
 let saveTimer = 0, sending = false;
 const obKey = () => 'nh-outbox-' + profile.id;
 // 미니게임 이름·장 정보를 저장 기록에 함께 실어 보냄 (새 장이 생겨도 Apps Script를 고칠 필요 없음)
-const MG_META = { sortline: ['분류 라인', 1], graph: ['그래프 조립', 2], heatrun: ['폭염 수거 달리기', 2], ratio: ['부품 추적', 3], dodge: ['흔들리는 온실', 3], interview: ['마음을 여는 면담', 4], rhythm: ['라디오 리듬 수리', 4], power: ['전력 분배기', 5], firewall: ['기억 방화벽', 5], drone: ['구조 드론', 6], memnet: ['기억 조각 전개도', 7], memrun: ['기억 터널', 7], testimony: ['증언 준비', 8], bookclub: ['도서관 독서 토의 (리암)', 1], idiom: ['저녁 식탁의 관용어 (리암)', 2], cardnews: ['카드 뉴스 만들기 (리암)', 3], poem: ['엘라의 시와 9년 전 기사 (리암)', 4], dodgeball: ['체육 시간 피구 (리암)', 1], alleyrun: ['골목 달리기 시합 (리암)', 2], pestguard: ['스마트팜 지키기 (리암)', 3], lanterns: ['불빛 하나 켜 두기 (리암)', 4], appeal: ['토니의 호소문 (리암)', 5], stealth: ['광장 빠져나가기 (리암)', 5], floodcross: ['흙탕물 건너기 (리암)', 6], circle6: ['원의 둘레와 넓이 (리암)', 6], firestop: ['불길 차단 (리암)', 7], career: ['나는 무엇이 될 수 있을까 (리암)', 8], planes: ['응원 비행기 받기 (리암)', 8] };
+const MG_META = { sortline: ['분류 라인', 1], graph: ['그래프 조립', 2], heatrun: ['폭염 수거 달리기', 2], ratio: ['부품 추적', 3], dodge: ['흔들리는 온실', 3], interview: ['마음을 여는 면담', 4], rhythm: ['라디오 리듬 수리', 4], power: ['전력 분배기', 5], firewall: ['기억 방화벽', 5], drone: ['구조 드론', 6], memnet: ['기억 조각 전개도', 7], memrun: ['기억 터널', 7], testimony: ['증언 준비', 8], bookclub: ['도서관 독서 토의 (리암)', 1], idiom: ['저녁 식탁의 관용어 (리암)', 2], cardnews: ['카드 뉴스 만들기 (리암)', 3], poem: ['엘라의 시와 9년 전 기사 (리암)', 4], dodgeball: ['체육 시간 피구 (리암)', 1], alleyrun: ['골목 달리기 시합 (리암)', 2], pestguard: ['스마트팜 지키기 (리암)', 3], lanterns: ['불빛 하나 켜 두기 (리암)', 4], appeal: ['토니의 호소문 (리암)', 5], stealth: ['광장 빠져나가기 (리암)', 5], floodcross: ['흙탕물 건너기 (리암)', 6], circle6: ['원의 둘레와 넓이 (리암)', 6], firestop: ['불길 차단 (리암)', 7], loading: ['적재 퍼즐 (토니)', 1], forklift: ['마지막 지게차 운행 (토니)', 1], career: ['나는 무엇이 될 수 있을까 (리암)', 8], planes: ['응원 비행기 받기 (리암)', 8] };
 function tagMg(o) { if (!o || typeof o !== 'object') return; if (o.mg && typeof o.mg === 'object') for (const k in o.mg) { const m = MG_META[k]; if (m && o.mg[k] && typeof o.mg[k] === 'object') { o.mg[k].name = m[0]; o.mg[k].ch = m[1]; } } for (const k in o) if (o[k] && typeof o[k] === 'object' && k !== 'mg') tagMg(o[k]); }
 function persist() {
   clearTimeout(saveTimer);
@@ -102,13 +105,14 @@ function titleScreen() {
 
 const CHARS = [
   { id: 'audrey', name: '오드리', role: '신형 노동 안드로이드', q: '내가 느끼는 이것은 감정일까, 오류일까?', ready: true },
-  { id: 'tony', name: '토니', role: '올리비아의 삼촌, 수리공', q: '내가 미워한 건 기계였을까?', ready: false },
+  { id: 'tony', name: '토니', role: '올리비아의 삼촌, 수리공', q: '내가 미워한 건 기계였을까?', ready: true },
   { id: 'olivia', name: '올리비아', role: '14살, 기록하는 아이', q: '사람과 로봇의 우정도 진짜일까?', ready: false },
   { id: 'riam', name: '리암', role: '정체를 숨긴 안드로이드 학생', q: '시켜서 하는 친절도 진짜 친절일까?', ready: true },
 ];
 const CHAPTERS = [{ scene: 'opening', label: '오프닝' }, { scene: 'ch1-start', label: '1장' }, { scene: 'ch2-start', label: '2장' }, { scene: 'ch3-start', label: '3장' }, { scene: 'ch4-start', label: '4장' }, { scene: 'ch5-start', label: '5장' }, { scene: 'ch6-start', label: '6장' }, { scene: 'ch7-start', label: '7장' }, { scene: 'ch8-start', label: '8장' }];
 // 캐릭터마다 체험 모드 장 목록·마지막 장면·다시 하기
 const STORY = {
+  tony: { chapters: () => [{ scene: 'opening', label: '오프닝' }, { scene: 'ch1-start', label: '1장' }], last: 'ch1-done', doneMsg: '지금까지 나온 토니의 이야기를 마쳤어요 (2장 준비 중)', replay: { scene: 'ch1-start', label: '1장 다시 하기' } },
   audrey: { chapters: () => CHAPTERS, last: 'ch8-done', doneMsg: '오드리의 이야기를 모두 마쳤어요', replay: { scene: 'ch8-start', label: '8장 다시 하기 (다른 결말 보기)' } },
   riam: { chapters: () => [{ scene: 'opening', label: '오프닝' }, { scene: 'ch1-start', label: '1장' }, { scene: 'ch2-start', label: '2장' }, { scene: 'ch3-start', label: '3장' }, { scene: 'ch4-start', label: '4장' }, { scene: 'ch5-start', label: '5장' }, { scene: 'ch6-start', label: '6장' }, { scene: 'ch7-start', label: '7장' }, { scene: 'ch8-start', label: '8장' }], last: 'ch8-done', doneMsg: '리암의 이야기를 끝까지 마쳤어요! 다른 선택으로 다른 결말도 찾아보세요', replay: { scene: 'ch8-start', label: '8장 다시 하기 (다른 결말)' } },
 };
@@ -161,7 +165,7 @@ async function boot() {
   let engine;
   try { engine = new Engine(canvas); } catch (e) { document.body.innerHTML = '<p class="fatal">이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저(크롬)로 열어 주세요.</p>'; return; }
   UI.mountUI(engine);
-  window.__NH = Object.assign(window.__NH || {}, { engine, UI, mg: { heatrun: playHeatRun, dodge: playDodge, rhythm: playRhythm, interview: playInterview, power: playPower, firewall: playFirewall, drone: () => playDrone(engine), memnet: () => playMemNet(engine), memrun: playMemRun, testimony: playTestimony, bookclub: playBookclub, idiom: playIdiom, cardnews: playCardNews, poem: playPoem, dodgeball: o => playDodgeball(window.__NH.d, o), alleyrun: () => playAlleyRun(window.__NH.d), pestguard: o => playPestGuard(window.__NH.d, o), lanterns: o => playLanterns(window.__NH.d, o), appeal: playAppeal, stealth: o => playStealth(window.__NH.d, o), floodcross: () => playFloodCross(window.__NH.d), circle6: v => playCircle6(v), firestop: () => playFireStop(window.__NH.d), career: () => playCareer(), planes: () => playPlanes(window.__NH.d, { throwers: ['dogyeom', 'hayun', 'jiho'] }) } });
+  window.__NH = Object.assign(window.__NH || {}, { engine, UI, mg: { heatrun: playHeatRun, dodge: playDodge, rhythm: playRhythm, interview: playInterview, power: playPower, firewall: playFirewall, drone: () => playDrone(engine), memnet: () => playMemNet(engine), memrun: playMemRun, testimony: playTestimony, bookclub: playBookclub, idiom: playIdiom, cardnews: playCardNews, poem: playPoem, dodgeball: o => playDodgeball(window.__NH.d, o), alleyrun: () => playAlleyRun(window.__NH.d), pestguard: o => playPestGuard(window.__NH.d, o), lanterns: o => playLanterns(window.__NH.d, o), appeal: playAppeal, stealth: o => playStealth(window.__NH.d, o), floodcross: () => playFloodCross(window.__NH.d), circle6: v => playCircle6(v), firestop: () => playFireStop(window.__NH.d), career: () => playCareer(), planes: () => playPlanes(window.__NH.d, { throwers: ['dogyeom', 'hayun', 'jiho'] }), loading: () => playLoading(window.__NH.d, { at: new THREE.Vector3(4, 0, 2.6) }), forklift: () => playForklift(window.__NH.d, { driver: 'tony' }) } });
   await loadSave();
   // 인물 목록 미리 받기 (작음)
   characterInfo().catch(() => {});
@@ -175,6 +179,7 @@ async function boot() {
     try {
       if (id === 'audrey') await runAudrey(d);
       else if (id === 'riam') await runRiam(d);
+      else if (id === 'tony') await runTony(d);
     } catch (e) {
       console.error(e); UI.loading(false);
       UI.openModal(`<h2>문제가 생겼어요</h2><p>${UI.esc(e.message || e)}</p><p>기록은 마지막 장면까지 저장되어 있어요. 다시 시작하면 이어서 할 수 있어요.</p><button class="btn" onclick="location.reload()">다시 시작</button>`, 'small');
