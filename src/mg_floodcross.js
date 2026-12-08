@@ -25,6 +25,12 @@ export function playFloodCross(d) {
     const E = d.E, R = d.cast.riam, scene = E.scene;
     const root = new THREE.Group(); E.map.group.add(root);
     const beacons = [[XC - 2.2, ZS + 0.3], [XC + 1.6, ZN - 0.2], [XC + 3.0, ZS + 0.3]].map(([x, z]) => { const f = flare(); f.g.position.set(x, 0, z); root.add(f.g); return f; });
+    // 길 전체가 한눈에 보이는 고정 카메라 + 리암 발밑 표시 + 다음 신호등을 가리키는 바닥 화살표
+    const CAMP = V3(XC, 14, -8), CAML = V3(XC, 0, 0);
+    const me = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 28), new THREE.MeshBasicMaterial({ color: 0x4fc3f7, depthTest: false, transparent: true, opacity: 0.9, depthWrite: false })); me.rotation.x = -Math.PI / 2; root.add(me);
+    const arrowShape = new THREE.Shape(); arrowShape.moveTo(-0.22, 0.9); arrowShape.lineTo(0.22, 0.9); arrowShape.lineTo(0.22, 2.2); arrowShape.lineTo(0.6, 2.2); arrowShape.lineTo(0, 3.1); arrowShape.lineTo(-0.6, 2.2); arrowShape.lineTo(-0.22, 2.2);
+    const arrowM = new THREE.Mesh(new THREE.ShapeGeometry(arrowShape), new THREE.MeshBasicMaterial({ color: 0x69f0ae, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); arrowM.rotation.x = Math.PI / 2;
+    const arrow = new THREE.Group(); arrow.add(arrowM); root.add(arrow);
     const st = {};
     const reset = () => {
       (st.deb || []).forEach(o => root.remove(o.g));
@@ -35,11 +41,15 @@ export function playFloodCross(d) {
       LANES.forEach((L, i) => { for (let k = 0; k < 2; k++) spawn(i, XC - HW + rnd(0, HW * 2)); });
     };
     const spawn = (i, x0) => {
-      const [z, dir, sp] = LANES[i]; const k = pick(['log', 'barrel', 'Box_B', 'log', 'crate']);
+      const [z, dir, sp] = LANES[i]; const k = pick(['log', 'barrel', 'Box_B', 'log', 'Box_A']);
       const g = new THREE.Group(); const o = prop(g, k, 0, 0, { hgt: k === 'log' ? 0.5 : 0.75, ry: k === 'log' ? Math.PI / 2 : rnd(0, 3) }); if (!o) return;
       const x = x0 ?? (dir > 0 ? XC - HW - 3 : XC + HW + 3); g.position.set(x, 0.22, z); root.add(g);
       // 판정 크기는 실제로 보이는 모양의 크기에서 가져옴 (보이지 않는 곳에서 부딪히지 않게)
-      const bb = new THREE.Box3().setFromObject(g);
+      // 소품은 모서리가 기준점이라, 보이는 모양의 한가운데가 그룹 기준점에 오도록 옮김 (판정 위치 = 보이는 위치)
+      let bb = new THREE.Box3().setFromObject(g); const ctr = bb.getCenter(new THREE.Vector3());
+      o.position.x -= ctr.x - g.position.x; o.position.z -= ctr.z - g.position.z; g.updateMatrixWorld(true);
+      bb = new THREE.Box3().setFromObject(g);
+      if (window.__FC_DEBUG) { const hb = new THREE.Box3Helper(bb.clone().translate(new THREE.Vector3(-g.position.x, -g.position.y, -g.position.z)), 0xff00ff); g.add(hb); }
       const hx = Math.max(0.15, (bb.max.x - bb.min.x) / 2 * 0.85), hz = Math.max(0.15, (bb.max.z - bb.min.z) / 2 * 0.85);
       st.deb.push({ g, z, dir, sp: sp * rnd(0.85, 1.15), hx, hz, ph: Math.random() * 6 });
     };
@@ -54,7 +64,7 @@ export function playFloodCross(d) {
       if (Math.hypot(k.x, k.y) > 0.1) { p.x = clamp(p.x - k.x * sp * dt, XC - HW, XC + HW); p.z = clamp(p.z + k.y * sp * dt, ZN - 0.6, ZS + 0.6); R.turnGoal = Math.atan2(-k.x, k.y); R.play('run', 0.15, 1, inWater ? 0.8 : 1.1); } else if (R.state === 'run') R.play('idle', 0.2);
       if (!inWater) st.safeZ = p.z < 0 ? ZN : ZS;
       // 잔해
-      LANES.forEach((L, i) => { st.next[i] -= dt; if (st.next[i] <= 0) { spawn(i); st.next[i] = rnd(1.6, 3.0) / (1 + st.t * 0.01); } });
+      LANES.forEach((L, i) => { st.next[i] -= dt; if (st.next[i] <= 0) { spawn(i); st.next[i] = rnd(2.2, 3.6) / (1 + st.t * 0.01); } });
       for (const o of st.deb) {
         o.g.position.x += o.dir * o.sp * dt; o.g.position.y = 0.22 + Math.sin(st.t * 2 + o.ph) * 0.05; o.g.rotation.z = Math.sin(st.t * 1.3 + o.ph) * 0.08;
         if (st.inv <= 0 && Math.abs(o.g.position.z - p.z) < o.hz + 0.22 && Math.abs(o.g.position.x - p.x) < o.hx + 0.22) {
@@ -68,7 +78,9 @@ export function playFloodCross(d) {
       if (b && Math.hypot(p.x - b.g.position.x, p.z - b.g.position.z) < 0.95) { b.lit = true; st.lit++; sfx('good'); P.add(b.g.position.clone().add(V3(0, 1.8, 0)), `신호등 ${st.lit}/3`, '#ffab40'); }
       beacons.forEach(x => { if (x.lit) { const on = Math.sin(st.t * 9) > -0.2; x.head.material.emissiveIntensity = 1.2; x.lens.material.emissiveIntensity = on ? 3 : 0.6; x.glow.material.opacity = on ? 0.9 : 0.35; } });
       R.root.visible = st.inv <= 0 || Math.floor(st.inv * 10) % 2 === 0;
-      S.cam(V3(XC, 10, clamp(p.z - 2.6, -5.4, 2.6)), V3(XC, 0, p.z + 1.6), 1 - Math.pow(0.05, dt));
+      me.position.set(p.x, 0.6, p.z); me.renderOrder = 5; arrow.renderOrder = 5; arrowM.renderOrder = 5;
+      if (b) { const dx = b.g.position.x - p.x, dz = b.g.position.z - p.z; arrow.visible = Math.hypot(dx, dz) > 1.6; arrow.position.set(p.x, 0.6, p.z); arrow.rotation.y = Math.atan2(dx, dz); } else arrow.visible = false;
+      S.cam(CAMP, CAML, 1);
       if (st.lit >= beacons.length) S.end('win'); else if (st.hearts <= 0) S.end('over'); else if (st.t >= LIMIT) S.end('time');
     };
     let lastT = performance.now();
@@ -77,10 +89,11 @@ export function playFloodCross(d) {
       g.clearRect(0, 0, W, H);
       S.hud(g, '흙탕물 건너기', `신호등 ${st.lit || 0}/3 · 남은 ${Math.max(0, Math.ceil(LIMIT - (st.t || 0)))}초`);
       g.font = '22px sans-serif'; for (let i = 0; i < 3; i++) { g.fillStyle = i < st.hearts ? '#ff5252' : 'rgba(255,255,255,.25)'; g.fillText('♥', 22 + i * 26, 80); }
-      const b = tgt(); if (b) { const q = S.screen(b.g.position.clone().add(V3(0, 1.5, 0))); if (q.z < 1) { g.fillStyle = '#69f0ae'; g.font = '900 15px "Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.fillText('▼ 신호등', q.x, q.y - 8); g.textAlign = 'left'; } }
+      const b = tgt(); if (b) { const q = S.screen(b.g.position.clone().add(V3(0, 1.5, 0))); if (q.z < 1) { g.fillStyle = '#69f0ae'; g.font = '900 16px "Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.6)'; const ly = Math.max(q.y - 8, 74); g.strokeText(`▼ ${st.lit + 1}번 신호등`, q.x, ly); g.fillText(`▼ ${st.lit + 1}번 신호등`, q.x, ly); g.textAlign = 'left'; }
+        g.fillStyle = 'rgba(8,14,22,.62)'; g.fillRect(16, 92, 250, 26); g.fillStyle = '#69f0ae'; g.font = '800 13px "Noto Sans KR",sans-serif'; g.fillText(`다음: ${b.g.position.z > 0 ? '건너편(화면 위쪽)' : '처음 인도(화면 아래쪽)'} 초록 화살표 쪽`, 24, 110); }
       P.draw(g, S, dt); S.drawStick(g);
     };
-    reset(); S.cam(V3(XC, 10, -5.4), V3(XC, 0, ZN + 1.6), 1);
+    reset(); S.cam(CAMP, CAML, 1);
     await S.panel(introHtml({ tag: '6장 · 액션', title: '흙탕물 건너기', mobile: S.mobile,
       story: '이송차가 물에 잠겼어요. 뒤따라오는 차들이 사고 지점을 모르고 들어오면 위험해요! 리암이 떠내려오는 통나무와 상자를 피해 길을 건너며, 양쪽 인도의 비상 신호등 3개를 켜요.',
       rules: ['초록 고리의 신호등에 다가가면 불이 켜져요 (건너편 → 이쪽 → 건너편)', '물살에 떠내려오는 잔해에 부딪히면 하트가 줄고 인도로 밀려나요', '75초 안에 · ★★★: 하트 2개 이상 남기기'],
