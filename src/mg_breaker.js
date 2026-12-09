@@ -6,7 +6,7 @@ import { introHtml, resultHtml, setGate, rnd } from './arcade.js';
 import { arena, pops, V3, clamp } from './arena3d.js';
 import { sfx } from './ui.js';
 
-const DUR = 70, X0 = -34, X1 = 30, Z0 = -4.8, Z1 = 4.8, FIX = 0.9;
+const DUR = 70, X0 = -34, X1 = 30, Z0 = -4.8, Z1 = 4.8, FIX = 0.7;
 const BOXES = [
   { x: -27, z: -4.4, who: '할머니 댁 (산소 발생기)' }, { x: -17, z: 4.4, who: '하람 빵집 (냉장고)' }, { x: -7, z: -4.4, who: '약국 (약 냉장고)' },
   { x: 3, z: 4.4, who: '어린이집' }, { x: 13, z: -4.4, who: '토니 수리점 이웃집' }, { x: 23, z: 4.4, who: '헌책방' },
@@ -46,7 +46,7 @@ export function playBreaker(d, { runner = 'tony' } = {}) {
       const k = S.stick(), mag = Math.hypot(k.x, k.y), p = st.pos;
       let fixing = null;
       for (const b of boxes) if (!b.on && Math.hypot(b.x - p.x, b.z + (b.z < 0 ? 0.9 : -0.9) - p.z) < 1.15) fixing = b;
-      if (mag > 0.12) { st.heading = Math.atan2(k.x, -k.y); const v = 6.0 * Math.min(1, mag); p.x += (k.x / mag) * v * dt; p.z += (-k.y / mag) * v * dt; setAnim('run'); }
+      if (mag > 0.12) { st.heading = Math.atan2(k.x, -k.y); const v = 6.6 * Math.min(1, mag); p.x += (k.x / mag) * v * dt; p.z += (-k.y / mag) * v * dt; setAnim('run'); }
       else setAnim(fixing ? 'pickup' : 'idle');
       E.collide(p, 0.35); p.x = clamp(p.x, X0, X1); p.z = clamp(p.z, Z0, Z1);
       if (T) { T.root.position.copy(p); T.root.rotation.y = fixing && mag <= 0.12 ? Math.atan2(fixing.x - p.x, fixing.z - p.z) : st.heading; }
@@ -54,15 +54,15 @@ export function playBreaker(d, { runner = 'tony' } = {}) {
       st.next -= dt;
       if (st.next <= 0) {
         const ons = boxes.filter(b => b.on && !(b.safe > 0));
-        const n = st.t > 30 && Math.random() < 0.3 ? 2 : 1;
+        const n = st.t > 40 && Math.random() < 0.2 ? 2 : 1;
         for (let i = 0; i < n && ons.length; i++) { const b = ons.splice(Math.floor(Math.random() * ons.length), 1)[0]; b.on = false; b.fix = 0; b.offT = 0; sfx('bad'); P.add(V3(b.x, 2.2, b.z), `${b.who} 정전!`, '#ff8a80'); }
-        st.next = Math.max(2.4, 5.0 - st.t * 0.035) * rnd(0.8, 1.2);
+        st.next = Math.max(3.0, 5.6 - st.t * 0.03) * rnd(0.85, 1.15);
       }
       for (const b of boxes) {
         const u = b.m.userData; b.safe = Math.max(0, (b.safe || 0) - dt);
         if (!b.on) {
           b.offT += dt;
-          if (b === fixing) { b.fix += dt; if (b.fix >= FIX) { b.on = true; b.fix = 0; b.safe = 9; st.fixed++; sfx('good'); P.add(V3(b.x, 2.2, b.z), '불이 들어왔다!', '#b9f6ca'); } }
+          if (b === fixing) { b.fix += dt; if (b.fix >= FIX) { b.on = true; b.fix = 0; b.safe = 12; st.fixed++; sfx('good'); P.add(V3(b.x, 2.2, b.z), '불이 들어왔다!', '#b9f6ca'); } }
           else b.fix = Math.max(0, b.fix - dt * 0.5);
           u.ring.visible = true; u.ring.scale.setScalar(1 + Math.sin(st.t * 8) * 0.06);
           u.prog.geometry.dispose(); u.prog.geometry = new THREE.RingGeometry(0.55, 0.85, 36, 1, 0, Math.max(0.001, b.fix / FIX * Math.PI * 2));
@@ -98,16 +98,16 @@ export function playBreaker(d, { runner = 'tony' } = {}) {
     window.__ARC = { win: () => { st.lightSum = DUR; st.t = DUR; } };
     await S.panel(introHtml({ tag: '5장 · 액션', title: '꺼지지 마', mobile: S.mobile,
       story: '「전력 축소」가 오늘 저녁부터라더니, 골목 배전함이 하나씩 내려간다. 산소 발생기를 쓰는 할머니, 약 냉장고가 있는 약국…. 비까지 오기 시작했다.',
-      rules: ['<b style="color:#ff5252">빨간 고리</b>가 깜빡이는 배전함으로 달려가요', '고리 안에 잠깐 서 있으면 차단기를 다시 올려요', '70초 · 평균 동네 불빛 ★★: 65% 이상 · ★★★: 80% 이상'],
+      rules: ['<b style="color:#ff5252">빨간 고리</b>가 깜빡이는 배전함으로 달려가요', '고리 안에 잠깐 서 있으면 차단기를 다시 올려요', '70초 · 평균 동네 불빛 ★★: 60% 이상 · ★★★: 75% 이상'],
       kb: '방향키·WASD로 달리기', touch: '화면을 누른 채 끌어서 달리기' }));
     for (;;) {
       reset();
       await S.countdown(draw);
       await S.loop(update, draw);
       const avg = st.lightSum / Math.max(1, st.t);
-      const stars = avg >= 0.8 ? 3 : avg >= 0.65 ? 2 : 1;
+      const stars = avg >= 0.75 ? 3 : avg >= 0.6 ? 2 : 1;
       setGate(stars);
-      const again = await S.panel(resultHtml({ stars, title: stars >= 2 ? '동네 불빛을 지켰다' : '너무 많이 꺼졌다… 다시!', lines: [`평균 동네 불빛 <b>${Math.round(avg * 100)}%</b> · 다시 올린 차단기 <b>${st.fixed}</b>번`, '★★: 65% 이상 · ★★★: 80% 이상'] }));
+      const again = await S.panel(resultHtml({ stars, title: stars >= 2 ? '동네 불빛을 지켰다' : '너무 많이 꺼졌다… 다시!', lines: [`평균 동네 불빛 <b>${Math.round(avg * 100)}%</b> · 다시 올린 차단기 <b>${st.fixed}</b>번`, '★★: 60% 이상 · ★★★: 75% 이상'] }));
       if (again === 1) { root.parent?.remove(root); hidden.forEach(([, a]) => a.root.visible = true); T?.play?.('idle'); S.finish(); resolve({ stars, avg }); return; }
     }
   });
