@@ -168,7 +168,14 @@ function selectScreen() {
 async function boot() {
   const canvas = document.getElementById('c');
   let engine;
-  try { engine = new Engine(canvas); } catch (e) { document.body.innerHTML = '<p class="fatal">이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저(크롬)로 열어 주세요.</p>'; return; }
+  try { engine = new Engine(canvas); } catch (e) {
+    let gl2 = false; try { gl2 = !!document.createElement('canvas').getContext('webgl2'); } catch (_) {}
+    const chrome = /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator.userAgent);
+    document.body.innerHTML = gl2
+      ? `<div class="fatal"><h2>게임을 여는 중 문제가 생겼어요</h2><p>새로고침(F5) 해 보고, 그래도 안 되면 선생님께 아래 내용을 알려 주세요.</p><p class="fcode">${String(e && e.message || e).replace(/</g, '&lt;').slice(0, 200)}</p></div>`
+      : `<div class="fatal"><h2>이 브라우저에서 3D 그래픽(WebGL)이 꺼져 있어요</h2>${chrome ? '<ol><li>주소창에 <b>chrome://settings/system</b> 을 입력해요.</li><li><b>「가능한 경우 그래픽 가속 사용」</b>을 켜요.</li><li><b>다시 시작</b> 버튼을 눌러 크롬을 다시 열어요.</li></ol><p>그래도 안 되면 마이크로소프트 엣지나 웨일 브라우저로 열어 보세요.</p>' : '<p>브라우저 설정에서 하드웨어(그래픽) 가속을 켜고 다시 열어 보세요. 그래도 안 되면 다른 브라우저로 열어 보세요.</p>'}</div>`;
+    return;
+  }
   UI.mountUI(engine);
   window.__NH = Object.assign(window.__NH || {}, { engine, UI, mg: { heatrun: playHeatRun, dodge: playDodge, rhythm: playRhythm, interview: playInterview, power: playPower, firewall: playFirewall, drone: () => playDrone(engine), memnet: () => playMemNet(engine), memrun: playMemRun, testimony: playTestimony, bookclub: playBookclub, idiom: playIdiom, cardnews: playCardNews, poem: playPoem, dodgeball: o => playDodgeball(window.__NH.d, o), alleyrun: () => playAlleyRun(window.__NH.d), pestguard: o => playPestGuard(window.__NH.d, o), lanterns: o => playLanterns(window.__NH.d, o), appeal: playAppeal, stealth: o => playStealth(window.__NH.d, o), floodcross: () => playFloodCross(window.__NH.d), circle6: v => playCircle6(v), firestop: () => playFireStop(window.__NH.d), career: () => playCareer(), planes: () => playPlanes(window.__NH.d, { throwers: ['dogyeom', 'hayun', 'jiho'] }), loading: () => playLoading(window.__NH.d, { at: new THREE.Vector3(4, 0, 2.6) }), forklift: () => playForklift(window.__NH.d, { driver: 'tony' }), circuit: () => playCircuit(), scooter: () => playScooter(window.__NH.d, { rider: 'tony' }), factcheck: v => playFactcheck(v || 'company'), battery: () => playBattery(window.__NH.d, { at: new THREE.Vector3(-1, 0, 3) }), handcar: () => playHandcar(window.__NH.d) } });
   await loadSave();
