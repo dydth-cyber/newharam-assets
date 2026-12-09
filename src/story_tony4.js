@@ -400,8 +400,7 @@ async function summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow: d.flow || [], path: s.path, next: '5장 · 리셋 선언 (준비 중)',
+    flow: d.flow || [], path: s.path, next: '5장 · 리셋 선언',
   });
-  await UI.titleCard('리셋 선언', '토니 5장 · 준비 중', 2400);
   s.chapterStart = { ...s.bonds }; d.save('ch4-done');
 }

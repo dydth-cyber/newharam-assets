@@ -187,3 +187,65 @@ export async function buildHideout() {
   });
   return B.finish({ ambience: 'crowd', music: 'memory', bounds: [-W / 2 + 3.2, W / 2 - 0.5, -D / 2 + 0.5, D / 2 - 0.5], ceiling: H, background: new THREE.Color(0x0c0d0e), portraitBg: new THREE.Color(0x2a2420), envIntensity: 0.3, exposure: 0.95 });
 }
+
+// 토니 5장: 옛 주거구역 주민 회관 (일요일 이른 아침 긴급 주민 회의)
+// 나무 바닥·회벽, 앞쪽 무대(긴 탁자·마이크·현수막), 접이식 의자 줄과 앉은 주민들, 왼쪽 벽 게시판(이주 안내문)·구청장 선거 벽보,
+// 오른쪽 벽 구호 물품 상자·국회 소식 신문 꽂이, 창가 차 마시는 탁자, 뒤쪽 출입문
+export async function buildCommunityHall() {
+  const [LP] = await Promise.all([loadPhotos(['plaster', 'wood_floor', 'concrete']), loadProps(), loadPack('furn'), loadPack('school')]);
+  const B = new Builder();
+  B.light(0xfff6e8, 0x7a6a58, 0.75, 0xffe0b0, 1.05, V(-6, 7, 4), V(0, 0, 0), 9);
+  const W = 16, D = 12, H = 3.6;
+  B.plane(W, D, M(0xffffff, { map: photoTex(LP.wood_floor, 1024, 1024, { repeat: [5, 4], tint: '#b98b5e' }), roughness: 0.7 }), 0, 0, 0, 0, -Math.PI / 2);
+  const wallM = M(0xffffff, { map: photoTex(LP.plaster, 1024, 512, { repeat: [3, 1], tint: '#e9e1cf' }), roughness: 0.95 });
+  const trim = M(0x6d4c41, { roughness: 0.7 });
+  B.batchStart();
+  B.box(W, H, 0.2, wallM, 0, 0, -D / 2, { collide: true });
+  B.box(0.2, H, D, wallM, -W / 2, 0, 0, { collide: true });
+  B.box(0.2, 1.0, D, wallM, W / 2, 0, 0, { collide: true }); B.box(0.2, 0.7, D, wallM, W / 2, H - 0.7, 0);
+  for (const z of [-5.9, -2, 2, 5.9]) B.box(0.24, H, 0.4, wallM, W / 2, 0, z);
+  B.box(6.6, H, 0.2, wallM, -4.7, 0, D / 2, { collide: true }); B.box(6.6, H, 0.2, wallM, 4.7, 0, D / 2, { collide: true }); B.box(2.8, 0.9, 0.2, wallM, 0, H - 0.9, D / 2);
+  B.box(W, 0.12, 0.06, trim, 0, 0, -D / 2 + 0.12); B.box(0.06, 0.12, D, trim, -W / 2 + 0.12, 0, 0);
+  B.batchEnd();
+  B.colliders.push([W / 2 - 0.2, W / 2 + 0.3, -D / 2, D / 2]);
+  // 창(아침 햇살) — 창밖은 옛 주거구역 지붕들
+  const out = canvasTex(1024, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9ecbe8'); gr.addColorStop(1, '#f5dcb0'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 18; i++) { g.fillStyle = ['#8d6e63', '#a1887f', '#795548', '#6d4c41'][i % 4]; const x = i * 58, hh = 70 + (i * 37) % 70; g.fillRect(x, h - hh, 54, hh); g.fillStyle = '#5d4037'; g.beginPath(); g.moveTo(x - 4, h - hh); g.lineTo(x + 27, h - hh - 26); g.lineTo(x + 58, h - hh); g.fill(); } });
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(D - 0.6, H - 1.7), new THREE.MeshBasicMaterial({ map: out })); win.position.set(W / 2 + 0.3, 1.0 + (H - 1.7) / 2, 0); win.rotation.y = -Math.PI / 2; B.group.add(win);
+  const sun = new THREE.SpotLight(0xffe2b0, 40, 18, 0.7, 0.6, 1.2); sun.position.set(W / 2 + 2, 4.5, 1); sun.target.position.set(1, 0, 0); B.group.add(sun, sun.target);
+  // 무대 + 긴 탁자 + 마이크 + 현수막
+  B.box(7.0, 0.3, 2.4, M(0x8d6e63, { roughness: 0.6 }), 0, 0, -D / 2 + 1.3, { collide: true });
+  B.box(3.2, 0.06, 0.8, M(0x5d4037), 0, 1.04, -D / 2 + 1.4); for (const x of [-1.45, 1.45]) B.box(0.08, 0.74, 0.7, M(0x4e342e), x, 0.3, -D / 2 + 1.4);
+  B.box(3.2, 0.7, 0.04, M(0x1565c0), 0, 0.34, -D / 2 + 1.82);
+  for (const x of [-1, 0, 1]) B.prop('chair_A', x, -D / 2 + 0.8, { hgt: 0.9, y: 0.3, ry: 0 });
+  { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.36, 6), M(0x333333)); st.position.set(0.3, 1.25, -D / 2 + 1.6); st.rotation.x = 0.4; const mic = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), M(0x222222)); mic.position.set(0.3, 1.42, -D / 2 + 1.67); B.group.add(st, mic); }
+  B.sign([{ t: '옛 주거구역 긴급 주민 회의', size: 58 }, { t: '「전력 축소 · 이주 안내」에 대하여', size: 34 }], 6.4, 0.95, 0, 2.55, -D / 2 + 0.12, 0, { w: 1300, h: 190, bg: '#33691e', accent: '#fff59d' });
+  // 의자 줄 + 앉은 주민들 (무대를 바라봄)
+  const seats = [], all = [];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const x = -3.4 + c * 1.1 + (c > 2 ? 0.6 : 0), z = -1.6 + r * 1.2; all.push([x, z]); if ((r * 6 + c) % 4 !== 1 && !(r === 3 && c > 3)) seats.push([x, z]); }
+  foldingChairs(B.group, all, Math.PI, { color: 0x546e7a, seatColor: 0x8d6e63 });
+  B.colliders.push([-3.8, -0.9, -1.9, 2.3]); B.colliders.push([0.0, 3.2, -1.9, 2.3]);
+  B.hallCrowd = await addSeatedVRMCrowd(B.group, seats, ['npc4', 'npc6', 'npc5'], { face: Math.PI });
+  // 왼쪽 벽: 게시판(이주 안내문) · 구청장 선거 벽보 두 장
+  const notice = canvasTex(620, 420, (g, w, h) => { g.fillStyle = '#6d4c41'; g.fillRect(0, 0, w, h); g.fillStyle = '#c8a97e'; g.fillRect(12, 12, w - 24, h - 24); g.fillStyle = '#fff'; g.fillRect(40, 30, 300, 360); g.fillStyle = '#0d47a1'; g.fillRect(40, 30, 300, 46); g.fillStyle = '#fff'; g.font = '900 26px "Noto Sans KR",sans-serif'; g.fillText('전력 축소·이주 안내', 54, 62); g.fillStyle = '#333'; g.font = '700 18px "Noto Sans KR",sans-serif'; ['옛 주거구역 전력을', '단계적으로 줄입니다.', '이주를 원하시는 분은', '넥서스 이주 지원 센터로.', '', '발신: (적혀 있지 않음)'].forEach((t, i) => g.fillText(t, 54, 110 + i * 34)); g.fillStyle = '#fff9c4'; g.fillRect(370, 60, 210, 130); g.fillStyle = '#c62828'; g.font = '800 20px "Noto Sans KR",sans-serif'; g.fillText('누가 보낸 거야?', 384, 110); g.fillStyle = '#e3f2fd'; g.fillRect(380, 230, 200, 140); g.fillStyle = '#333'; g.font = '700 17px "Noto Sans KR",sans-serif'; g.fillText('지난달 정전 12번', 394, 280); g.fillText('— 주민 기록', 400, 312); });
+  B.plane(2.3, 1.56, M(0xffffff, { map: notice }), -W / 2 + 0.13, 1.65, -2.6, Math.PI / 2);
+  const poster = (num, name, col, lines) => canvasTex(300, 420, (g, w, h) => { g.fillStyle = '#fafafa'; g.fillRect(0, 0, w, h); g.fillStyle = col; g.fillRect(0, 0, w, 90); g.fillStyle = '#fff'; g.font = '900 64px "Noto Sans KR",sans-serif'; g.fillText(num, 18, 72); g.font = '900 34px "Noto Sans KR",sans-serif'; g.fillText(name, 100, 62); g.fillStyle = '#bdbdbd'; g.beginPath(); g.arc(w / 2, 170, 56, 0, 7); g.fill(); g.fillRect(w / 2 - 70, 226, 140, 60); g.fillStyle = '#333'; g.font = '700 20px "Noto Sans KR",sans-serif'; lines.forEach((t, i) => g.fillText(t, 20, 320 + i * 32)); });
+  B.plane(0.75, 1.05, M(0xffffff, { map: poster('1', '김하늘', '#1565c0', ['정전 없는 동네', '전력 기록 공개']) }), -W / 2 + 0.13, 1.6, 0.4, Math.PI / 2);
+  B.plane(0.75, 1.05, M(0xffffff, { map: poster('2', '오대성', '#c62828', ['타워 개발 확대', '이주 지원금 2배']) }), -W / 2 + 0.13, 1.6, 1.4, Math.PI / 2);
+  B.sign([{ t: '구청장 선거 · 다음 달 3일', size: 34 }], 1.9, 0.3, -W / 2 + 0.13, 2.4, 0.9, Math.PI / 2, { w: 500, h: 80, bg: '#37474f', accent: '#ffffff' });
+  // 오른쪽: 구호 물품 상자 · 신문 꽂이 · 차 탁자
+  for (const [x, z, h] of [[5.6, -4.6, 0.5], [6.2, -4.6, 0.5], [5.9, -4.6, 1.0], [6.6, -3.9, 0.5]]) B.box(0.55, 0.5, 0.45, M(0xd7b48a, { roughness: 0.9 }), x, h - 0.5, z, { collide: true });
+  B.sign([{ t: '구호 물품', size: 40 }], 1.0, 0.26, 5.9, 1.62, -4.36, 0, { w: 300, h: 80, bg: '#e65100', accent: '#ffffff' });
+  B.prop('table_low', 5.6, 3.2, { hgt: 0.45, collide: true }); B.prop('kitchenCoffeeMachine', 5.5, 3.1, { hgt: 0.32, y: 0.45 });
+  B.box(0.5, 1.1, 0.35, M(0x795548), 6.9, 0, 0.6, { collide: true });
+  for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.24), M(0xf5f1e6)); p.position.set(6.7, 0.9 - i * 0.22, 0.6); p.rotation.y = -Math.PI / 2; p.rotation.z = 0.12; B.group.add(p); }
+  B.sign([{ t: '오늘의 신문', size: 30 }], 0.6, 0.18, 6.68, 1.22, 0.6, -Math.PI / 2, { w: 260, h: 70, bg: '#455a64', accent: '#ffffff' });
+  B.prop('pottedPlant', -7.2, -5.3, { hgt: 1.1 }); B.prop('pottedPlant', 7.2, 5.2, { hgt: 1.1 }); B.prop('pottedPlant', -7.2, 5.2, { hgt: 1.0 });
+  // 천장 등
+  for (const x of [-4, 0, 4]) for (const z of [-3, 2]) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.3), new THREE.MeshBasicMaterial({ color: 0xfff8e1 })); l.position.set(x, H - 0.03, z); B.group.add(l); }
+  Object.assign(B.points, {
+    spawn: V(0, 0, 5.0), door: V(0, 0, 5.6), host: V(0.3, 0.3, -4.5), stage: V(0, 0.3, -4.9), notice: V(-6.6, 0, -2.6), noticeLook: V(-7.9, 1.6, -2.6),
+    posters: V(-6.5, 0, 0.9), posterLook: V(-7.9, 1.6, 0.9), relief: V(5.0, 0, -3.4), reliefLook: V(5.9, 0.6, -4.6), news: V(5.8, 0, 0.6), newsLook: V(6.8, 0.8, 0.6),
+    tea: V(4.4, 0, 3.6), aisle: V(-0.4, 0, 0.2), back: V(-1.6, 0, 3.8),
+  });
+  return B.finish({ hallCrowd: B.hallCrowd, ambience: 'crowd', music: 'memory', bounds: [-W / 2 + 0.4, W / 2 - 0.5, -D / 2 + 0.4, D / 2 - 0.3], ceiling: H, background: new THREE.Color(0xe9e1cf), portraitBg: new THREE.Color(0xd8c8a8), envIntensity: 0.55, exposure: 1.05 });
+}
