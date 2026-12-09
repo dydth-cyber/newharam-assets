@@ -71,9 +71,9 @@ export function playChase(d, { runner = 'tony' } = {}) {
       st.t += dt; st.stun = Math.max(0, st.stun - dt);
       const k = S.stick(), mag = Math.hypot(k.x, k.y), p = st.pos;
       if (mag > 0.12 && st.stun <= 0) {
-        const goal = Math.atan2(k.x, -k.y); let dA = goal - st.heading; dA = Math.atan2(Math.sin(dA), Math.cos(dA));
-        st.heading += clamp(dA, -7 * dt, 7 * dt);
-        const v = 5.4 * mag; p.x += Math.sin(st.heading) * v * dt; p.z += Math.cos(st.heading) * v * dt; setAnim('run');
+        // 누른 방향으로 바로 달림 (돌아 나가는 곡선 없음)
+        st.heading = Math.atan2(k.x, -k.y);
+        const v = 5.4 * Math.min(1, mag); p.x += (k.x / mag) * v * dt; p.z += (-k.y / mag) * v * dt; setAnim('run');
       } else setAnim(st.stun > 0 ? 'look' : 'idle');
       E.collide(p, 0.35); p.x = clamp(p.x, X0, X1); p.z = clamp(p.z, Z0, Z1);
       if (T) { T.root.position.copy(p); T.root.rotation.y = st.heading; }
