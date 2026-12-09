@@ -42,23 +42,24 @@ export function playGenerator() {
       const A = area(`${gen}<p class="gq">초크를 닫고, 바늘이 <b style="color:#69f0ae">초록 칸</b>에 왔을 때 「줄 당기기」를 눌러요. <b>세 번</b> 성공하면 시동이 걸려요.</p>
         <div class="gnbar"><i class="gz" id="gnZone"></i><i class="gn" id="gnNeedle"></i></div><div class="gnpips"><b></b><b></b><b></b></div>
         <div class="gbtns"><button class="btn" id="gnPull">줄 당기기</button></div><div id="bReply"></div>`);
-      let hits = 0, t = 0, raf = 0, zone = [0.4, 0.58], speed = 1.1, last = performance.now();
-      const setZone = () => { const w = [0.2, 0.17, 0.14][hits] || 0.14, s = 0.1 + Math.random() * (0.8 - w); zone = [s, s + w]; const z = $('#gnZone'); z.style.left = s * 100 + '%'; z.style.width = w * 100 + '%'; };
+      let hits = 0, t = 0, raf = 0, zone = [0.4, 0.58], speed = 0.55, last = performance.now();
+      const setZone = () => { const w = [0.3, 0.27, 0.24][hits] || 0.24, s = 0.1 + Math.random() * (0.8 - w); zone = [s, s + w]; const z = $('#gnZone'); z.style.left = s * 100 + '%'; z.style.width = w * 100 + '%'; };
       setZone();
       const pos = () => (Math.sin(t * speed * Math.PI) + 1) / 2;
       const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; const n = $('#gnNeedle'); if (n) n.style.left = pos() * 100 + '%'; raf = requestAnimationFrame(loop); };
       raf = requestAnimationFrame(loop);
-      $('#gnPull').onclick = () => {
+      $('#gnPull').onpointerdown = e => {
+        e.preventDefault(); if ($('#gnPull').disabled) return;
         const p = pos();
-        if (p >= zone[0] && p <= zone[1]) { hits++; sfx('good'); flash('good', ['부르릉…', '부르르릉…!', '시동!'][hits - 1]); A.querySelectorAll('.gnpips b')[hits - 1].classList.add('on'); speed += 0.25; if (hits >= 3) { cancelAnimationFrame(raf); done++; hud(); $('#gnPull').disabled = true; $('#bReply').innerHTML = `<div class="brep ok"><p>발전기가 힘차게 돌기 시작했다. 대피소의 불이 하나둘 다시 켜진다.</p></div><div class="gbtns"><button class="btn" id="bNext">마치기</button></div>`; $('#bNext').onclick = () => res(); } else setZone(); }
-        else { mistakes++; hud(); sfx('bad'); flash('bad', '털털… 다시'); }
+        if (p >= zone[0] - 0.04 && p <= zone[1] + 0.04) { hits++; sfx('good'); flash('good', ['부르릉…', '부르르릉…!', '시동!'][hits - 1]); A.querySelectorAll('.gnpips b')[hits - 1].classList.add('on'); speed += 0.08; if (hits >= 3) { cancelAnimationFrame(raf); done++; hud(); $('#gnPull').disabled = true; $('#bReply').innerHTML = `<div class="brep ok"><p>발전기가 힘차게 돌기 시작했다. 대피소의 불이 하나둘 다시 켜진다.</p></div><div class="gbtns"><button class="btn" id="bNext">마치기</button></div>`; $('#bNext').onclick = () => res(); } else setZone(); }
+        else { sfx('bad'); flash('bad', '털털… 다시 (괜찮아요)'); }
       };
       window.__MGB = { solve: () => { const n = A.querySelector('#bNext'); if (n) return n.click(); cancelAnimationFrame(raf); hits = 3; done++; hud(); $('#gnPull').disabled = true; $('#bReply').innerHTML = `<div class="gbtns"><button class="btn" id="bNext">마치기</button></div>`; $('#bNext').onclick = () => res(); } };
     });
 
     (async () => {
       await panel(`<small>주요 퀘스트 · 수학 6-2-2 소수의 나눗셈</small><h1>대피소 발전기 살리기</h1><p>자정 무렵, 대피소 발전기가 멈췄다. 의료 구역의 산소 발생기가 꺼지기 직전이다. 연료를 계산하고, 다시 시동을 건다.</p>
-        <ul class="rules"><li>소수의 나눗셈으로 연료와 전력을 계산해요(두 번 틀리면 정답을 보여 줘요)</li><li>마지막엔 바늘이 초록 칸에 올 때 시동 줄을 당겨요</li><li>★★★: 틀림 1번 이하 · ★★: 3번 이하</li></ul><div class="mgbtns"><button class="btn" data-o="1">시작</button></div>`);
+        <ul class="rules"><li>소수의 나눗셈으로 연료와 전력을 계산해요(두 번 틀리면 정답을 보여 줘요)</li><li>마지막엔 바늘이 초록 칸에 올 때 시동 줄을 당겨요(빗나가도 감점 없어요)</li><li>★★★: 틀림 1번 이하 · ★★: 3번 이하</li></ul><div class="mgbtns"><button class="btn" data-o="1">시작</button></div>`);
       hud();
       { const c = pick([1.2, 1.4, 1.5, 1.6, 1.8, 2.4]), hr = ri(4, 9), F = Math.round(c * hr * 10) / 10;
         await numStage('1단계 · 연료는 몇 시간?', `연료 통에 휘발유가 <b>${f1(F)} L</b> 남았어요. 이 발전기는 1시간에 <b>${f1(c)} L</b>씩 써요. 몇 시간 동안 돌릴 수 있을까요?`, [['', hr, '시간']], `${f1(F)} ÷ ${f1(c)} = ${hr}. 나누는 수와 나뉘는 수의 소수점을 똑같이 옮겨 ${Math.round(F * 10)} ÷ ${Math.round(c * 10)}으로 계산해요.`, '두 수에 똑같이 10을 곱해 자연수의 나눗셈으로 바꿔 봐요.'); }
