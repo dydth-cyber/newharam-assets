@@ -13,6 +13,7 @@ import { playMusic, withMusic } from './audio.js';
 import { playIntro } from './intro.js';
 import { playLoading } from './mg_loading.js';
 import { playForklift } from './mg_forklift.js';
+import { runTony3, TONY3_FLOW, TONY3_SCENES } from './story_tony3.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -30,8 +31,9 @@ export const TONY_FLOW = [
   { id: '2A', label: '"로봇이랑 무슨 얘기했어?"', options: [{ label: '들은 대로 전함' }, { label: '"별 얘기 아냐"' }, { label: '"로봇 말을 어떻게 믿어"' }] },
   { id: '2B', label: '리암의 한마디', options: [{ label: '"맞는 말일지도"' }, { label: '"애들이 뭘 알아"' }, { label: '"엘라라면…"' }] },
   { id: '2C', label: '휴먼 퍼스트의 초대', options: [{ label: '모임에 가 본다' }, { label: '거절한다' }] },
+  ...TONY3_FLOW,
 ];
-export const TONY_SCENES = ['opening', 'ch1-start', 'ch1-load', 'ch1-explore', 'ch1-forklift', 'ch1-evening', 'ch1-summary', 'ch1-done', 'ch2-start', 'ch2-ride', 'ch2-street', 'ch2-dinner', 'ch2-night', 'ch2-summary', 'ch2-done'];
+export const TONY_SCENES = ['opening', 'ch1-start', 'ch1-load', 'ch1-explore', 'ch1-forklift', 'ch1-evening', 'ch1-summary', 'ch1-done', 'ch2-start', 'ch2-ride', 'ch2-street', 'ch2-dinner', 'ch2-night', 'ch2-summary', 'ch2-done', ...TONY3_SCENES];
 
 export async function runTony(d) {
   d.mainId = 'tony';
@@ -51,6 +53,9 @@ export async function runTony(d) {
   if (at() <= 11) await ch2Dinner(d);
   if (at() <= 12) await ch2Night(d);
   if (at() <= 13) await ch2Summary(d);
+  d.flow = TONY_FLOW;
+  const IDX = Object.fromEntries(TONY_SCENES.map((k, i) => [k, i]));
+  if (at() <= IDX['ch3-summary']) await runTony3(d, at, IDX);
 }
 
 /* ================= 오프닝 「꺼지지 않는 꿈」 ================= */
@@ -509,6 +514,8 @@ async function summary(d) {
 const JOB_CAST = () => ({
   tony: { at: 'spawn', face: Math.PI, motions: TONY },
   counselor: { robot: 'bitty', name: '상담 로봇', tint: 0.4, at: 'counselor', face: 0 },
+  clerk1: { robot: 'bitty', name: '상담 로봇', tint: 0.4, at: V(-4.2, 0, -4.35), face: 0 },
+  clerk3: { robot: 'bitty', name: '상담 로봇', tint: 0.4, at: V(4.2, 0, -4.35), face: 0 },
   guide: { robot: 'bitty', name: '번호 안내 로봇', tint: 0.66, at: V(-3.6, 0, 3.2), face: Math.PI / 2 },
   recruit: { model: 'npc1', name: '휴먼 퍼스트 회원 강 씨', at: V(4.2, 0, 3.6), face: Math.PI, motions: NPC },
 });
@@ -574,7 +581,7 @@ async function ch2Job(d) {
   d.show('recruit', true); d.place('recruit', V(1.6, 0, 3.8), 'tony'); d.place('tony', V(0.2, 0, 3.0), 'recruit'); d.faceEach('tony', 'recruit');
   await d.line('recruit', '순환센터 토니 씨죠? 저도 거기서 잘렸어요. 3년 전에.', { cam: 'ots:tony:recruit', anim: 'talk' });
   await d.line('recruit', '우리 모임 「휴먼 퍼스트」예요. 사람 일은 사람이 하자는 모임. 오늘 밤에 수리점에 한번 들를게요.', { anim: 'point' });
-  { const c = document.createElement('canvas'); c.width = 256; c.height = 360; const g = c.getContext('2d'); g.fillStyle = '#fff8f0'; g.fillRect(0, 0, 256, 360); g.fillStyle = '#c62828'; g.fillRect(0, 0, 256, 70); g.fillStyle = '#fff'; g.font = '900 30px "Noto Sans KR",sans-serif'; g.fillText('휴먼 퍼스트', 30, 48); g.fillStyle = '#b71c1c'; g.font = '900 30px "Noto Sans KR",sans-serif'; ['로봇이', '당신의', '밥그릇을', '빼앗았다'].forEach((t, i) => g.fillText(t, 30, 130 + i * 46)); g.fillStyle = '#555'; g.font = '600 16px "Noto Sans KR",sans-serif'; g.fillText('매주 일요일 밤 9시 · 옛 지하철 창고', 18, 340);
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 360; const g = c.getContext('2d'); g.fillStyle = '#fff8f0'; g.fillRect(0, 0, 256, 360); g.fillStyle = '#c62828'; g.fillRect(0, 0, 256, 70); g.fillStyle = '#fff'; g.font = '900 30px "Noto Sans KR",sans-serif'; g.fillText('휴먼 퍼스트', 30, 48); g.fillStyle = '#b71c1c'; g.font = '900 30px "Noto Sans KR",sans-serif'; ['로봇이', '당신의', '밥그릇을', '빼앗았다'].forEach((t, i) => g.fillText(t, 30, 130 + i * 46)); g.fillStyle = '#555'; g.font = '600 16px "Noto Sans KR",sans-serif'; g.fillText('매주 월요일 밤 9시 · 옛 지하철 창고', 18, 340);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.3), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide })); fl.position.set(0.55, 1.15, 3.1); fl.rotation.set(-0.35, Math.PI + 0.3, 0); E.map.group.add(fl); }
   d.cam({ pos: V(0.25, 1.35, 2.55), look: V(0.55, 1.12, 3.1) });
   await d.narr('(빨간 글씨 전단: 「로봇이 당신의 밥그릇을 빼앗았다 — 휴먼 퍼스트」)', { emph: true });
@@ -838,7 +845,7 @@ async function ch2Night(d) {
   d.cam({ pos: V(-1.8, 1.6, 1.2), look: V(0.3, 1.4, 3.4) });
   await UI.fade(false, 800);
   await UI.caption('밤 9시 30분. 아이들은 옥상에 있다. 가게 문을 두드리는 소리.', 2600);
-  await d.line('recruit', '약속대로 왔어요. 내일 밤 아홉 시, 옛 지하철 창고에서 모임이 있어요. 잘린 사람들끼리 정보도 나누고요.', { cam: 'ots:tony:recruit', anim: 'talk' });
+  await d.line('recruit', '약속대로 왔어요. 모레 월요일 밤 아홉 시, 옛 지하철 창고에서 모임이 있어요. 잘린 사람들끼리 정보도 나누고요.', { cam: 'ots:tony:recruit', anim: 'talk' });
   await d.line('recruit', '넥서스가 9년 전 그 타워 화재 기록을 봉인했다는 소문도 있어요. …토니 씨 여동생 일, 우리도 알아요.', { emph: true, anim: 'think' });
   T.setFace?.({ sad: 0.4 });
   await d.line('tony', '…엘라 얘기는 꺼내지 마요.', { cam: 'close:tony', anim: 'no' });
@@ -877,8 +884,7 @@ async function ch2Summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow: TONY_FLOW, path: s.path, next: '3장 · 들켜버린 마음 (준비 중)',
+    flow: TONY_FLOW, path: s.path, next: '3장 · 들켜버린 마음',
   });
-  await UI.titleCard('들켜버린 마음', '토니 3장 · 준비 중', 2400);
   s.chapterStart = { ...s.bonds }; d.save('ch2-done');
 }

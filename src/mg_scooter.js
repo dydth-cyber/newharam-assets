@@ -5,10 +5,12 @@ import { introHtml, resultHtml, setGate, rnd } from './arcade.js';
 import { arena, pops, V3, clamp } from './arena3d.js';
 import { sfx } from './ui.js';
 
-const DUR = 80, X0 = -33, X1 = 35, Z0 = -4.6, Z1 = 4.6;
+const DUR = 90, X0 = -33, X1 = 35, Z0 = -4.6, Z1 = 4.6;
 const STOPS = [
   { name: '빵집 · 냉장고 부품', x: -18, z: 4.4 }, { name: '분식집 · 환풍기 모터', x: -4, z: -4.4 }, { name: '세탁소 · 다리미 전선', x: 7, z: -4.4 },
   { name: '약국 · 선풍기 날개', x: 18, z: 4.4 }, { name: '할머니 댁 · 라디오 건전지', x: 30, z: -4.4 },
+  { name: '꽃집 · 분무기 펌프', x: -26, z: -4.4 }, { name: '문구점 · 복사기 롤러', x: -11, z: 4.4 }, { name: '철물점 · 전동 드릴', x: 2, z: 4.4 },
+  { name: '미용실 · 드라이어 선', x: 12, z: -4.4 }, { name: '편의점 · 냉동고 팬', x: 24, z: 4.4 }, { name: '경로당 · 에어컨 리모컨', x: 34, z: 4.2 },
 ];
 const SHADES = [[-24, 2.6], [-12, -2.8], [0, 2.8], [12, -2.6], [24, 2.6], [33, -1.5]];
 const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
@@ -69,14 +71,14 @@ export function playScooter(d, { rider = 'tony' } = {}) {
     const sc = makeScooter(); root.add(sc);
     const R = d.cast[rider];
     SHADES.forEach(([x, z]) => { const p = makeParasol(); p.position.set(x, 0, z); root.add(p); });
-    const couriers = [{ x: -8, a: -4.2, b: 4.2, sp: 0.22 }, { x: 22, a: 4.2, b: -4.2, sp: 0.18 }].map(c => { const m = makeCourier(); root.add(m); return { ...c, m, t: Math.random() }; });
+    const couriers = [{ x: -8, a: -4.2, b: 4.2, sp: 0.26 }, { x: 8.5, a: 4.2, b: -4.2, sp: 0.3 }, { x: 22, a: 4.2, b: -4.2, sp: 0.22 }].map(c => { const m = makeCourier(); root.add(m); return { ...c, m, t: Math.random() }; });
     const st = {};
     const reset = () => {
       (st.marks || []).forEach(m => root.remove(m)); (st.bottles || []).forEach(b => root.remove(b.m));
-      const order = STOPS.slice().sort(() => Math.random() - 0.5).slice(0, 4);
+      const order = STOPS.slice().sort(() => Math.random() - 0.5).slice(0, 8);
       Object.assign(st, { t: 0, heat: 20, done: 0, faints: 0, stun: 0, pos: V3(-28, 0, 1.0), heading: Math.PI / 2, order, idx: 0, marks: [], bottles: [], msg: '' });
       st.marks = order.map(o => { const m = stopMark(o); m.visible = false; root.add(m); return m; }); st.marks[0].visible = true;
-      for (const x of [-20, -6, 9, 26]) { const m = makeBottle(); const z = rnd(-3.5, 3.5); m.position.set(x + rnd(-2, 2), 0, z); root.add(m); st.bottles.push({ m, got: false }); }
+      for (const x of [-22, -14, -6, 5, 15, 28]) { const m = makeBottle(); const z = rnd(-3.5, 3.5); m.position.set(x + rnd(-2, 2), 0, z); root.add(m); st.bottles.push({ m, got: false }); }
     };
     S.onDown = p => { S.joy = { x0: p.x, y0: p.y, x: p.x, y: p.y }; };
     S.onMove = t => { if (S.joy) { S.joy.x = t.x; S.joy.y = t.y; } };
@@ -97,7 +99,7 @@ export function playScooter(d, { rider = 'tony' } = {}) {
       if (R) { R.root.position.copy(p).add(V3(Math.sin(st.heading) * -0.3, 0.42, Math.cos(st.heading) * -0.3)); R.root.rotation.y = st.heading; }
       // 더위: 햇볕이면 오르고 그늘이면 내려감
       const shade = inShade(p);
-      st.heat = clamp(st.heat + (shade ? -22 : (moving ? 3.4 : 5.2)) * dt, 0, 100);
+      st.heat = clamp(st.heat + (shade ? -24 : (moving ? 6.8 : 10.4)) * dt, 0, 100);
       if (st.heat >= 100 && st.stun <= 0) { st.faints++; st.stun = 1.8; st.heat = 55; sfx('bad'); S.shake = 8; P.add(p.clone().add(V3(0, 2, 0)), '어지러워… 그늘로!', '#ff8a80'); }
       for (const b of st.bottles) if (!b.got && Math.hypot(b.m.position.x - p.x, b.m.position.z - p.z) < 0.9) { b.got = true; b.m.visible = false; st.heat = Math.max(0, st.heat - 35); sfx('good'); P.add(p.clone().add(V3(0, 2, 0)), '시원한 물! -35', '#b3e5fc'); }
       // 배달 로봇
@@ -122,7 +124,7 @@ export function playScooter(d, { rider = 'tony' } = {}) {
     const draw = (g, W, H) => {
       const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
       g.clearRect(0, 0, W, H);
-      S.hud(g, '폭염 출장 수리', `수리 ${st.done || 0}/4 · 남은 ${Math.max(0, Math.ceil(DUR - (st.t || 0)))}초`);
+      S.hud(g, '폭염 출장 수리', `수리 ${st.done || 0}/8 · 남은 ${Math.max(0, Math.ceil(DUR - (st.t || 0)))}초`);
       // 더위 게이지
       const gw = Math.min(260, W * 0.4), gx = 14, gy = 62;
       g.fillStyle = 'rgba(8,14,22,.6)'; g.fillRect(gx - 4, gy - 4, gw + 8, 30); g.fillStyle = '#263238'; g.fillRect(gx, gy, gw, 22);
@@ -142,16 +144,16 @@ export function playScooter(d, { rider = 'tony' } = {}) {
     reset(); sc.position.copy(st.pos); sc.rotation.y = st.heading; S.cam(V3(st.pos.x, 15.5, 6.2), V3(st.pos.x, 0, -0.6), 1);
     if (R) R.play('sit');
     await S.panel(introHtml({ tag: '2장 · 액션', title: '폭염 출장 수리', mobile: S.mobile,
-      story: '일자리 센터에서 돌아오는 길, 동네 가게들이 하나같이 "고장"이래요. 낡은 스쿠터에 부품을 싣고 출장 수리! 그런데 오늘 기온은 38도예요.',
-      rules: ['초록 고리 = 다음 수리할 가게 (화살표를 따라가요)', '햇볕 아래에서는 <b>더위 게이지</b>가 올라요. <b>파라솔 그늘</b>에 서 있거나 <b>생수</b>를 주우면 식어요', '더위가 100%면 어지러워 잠깐 멈춰요 · 배달 로봇도 조심', '80초 · ★★: 3곳 이상 · ★★★: 4곳 모두 + 어지러움 1번 이하'],
+      story: '일자리 센터에서 돌아오는 길, 동네 가게 여덟 곳이 하나같이 "고장"이래요. 낡은 스쿠터에 부품을 싣고 출장 수리! 그런데 오늘 기온은 38도예요.',
+      rules: ['초록 고리 = 다음 수리할 가게 (화살표를 따라가요)', '햇볕 아래에서는 <b>더위 게이지</b>가 올라요. <b>파라솔 그늘</b>에 서 있거나 <b>생수</b>를 주우면 식어요', '더위가 100%면 어지러워 잠깐 멈춰요 · 배달 로봇도 조심', '90초 · ★★: 6곳 이상 · ★★★: 8곳 모두 + 어지러움 1번 이하'],
       kb: '방향키·WASD로 가고 싶은 쪽', touch: '화면을 끌어서 가고 싶은 쪽으로' }));
     for (;;) {
-      reset(); window.__ARC = { win: () => { st.done = 4; st.faints = 0; st.t = DUR; } };
+      reset(); window.__ARC = { win: () => { st.done = 8; st.faints = 0; st.t = DUR; } };
       await S.countdown(draw);
       await S.loop(update, draw);
-      const stars = st.done >= 4 && st.faints <= 1 ? 3 : st.done >= 3 ? 2 : 1;
+      const stars = st.done >= 8 && st.faints <= 1 ? 3 : st.done >= 6 ? 2 : 1;
       setGate(stars);
-      const again = await S.panel(resultHtml({ stars, title: stars >= 2 ? '출장 수리 끝!' : '한 번 더 달려 볼까요?', lines: [`수리한 가게 <b>${st.done}</b>곳 · 어지러움 <b>${st.faints}</b>번`, '★★: 3곳 이상 · ★★★: 4곳 + 어지러움 1번 이하'] }));
+      const again = await S.panel(resultHtml({ stars, title: stars >= 2 ? '출장 수리 끝!' : '한 번 더 달려 볼까요?', lines: [`수리한 가게 <b>${st.done}</b>곳 · 어지러움 <b>${st.faints}</b>번`, '★★: 6곳 이상 · ★★★: 8곳 + 어지러움 1번 이하'] }));
       if (again === 1) { root.parent?.remove(root); if (R) R.play('idle'); S.finish(); resolve({ stars, done: st.done, faints: st.faints }); return; }
     }
   });

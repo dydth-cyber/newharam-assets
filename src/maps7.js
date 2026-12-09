@@ -6,6 +6,7 @@ import { loadProps, loadPack } from './props.js';
 import { Builder, M, canvasTex } from './maps.js';
 import { skyDome, skylineRing } from './street.js';
 import { planter } from './deco.js';
+import { addSeatedVRMCrowd } from './crowdvrm.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -35,7 +36,7 @@ function grassTex() {
   return canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#4f6b3a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 7000; i++) { g.fillStyle = `hsla(${80 + Math.random() * 30},${35 + Math.random() * 20}%,${22 + Math.random() * 22}%,.7)`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 3 + Math.random() * 4); } }, [10, 6]);
 }
 
-export async function buildRuins() {
+export async function buildRuins({ memorial = false } = {}) {
   await loadProps(); await Promise.all([loadPack('ruins'), loadPack('skyline')]);
   const B = new Builder();
   // 폭풍이 지난 아침: 낮은 햇빛, 옅은 안개
@@ -134,13 +135,47 @@ export async function buildRuins() {
   const candleM = new THREE.MeshBasicMaterial({ color: 0xffc66b });
   for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 8), M(0xfff3e0)); c.position.set(mem.x + 0.4 + i * 0.18, 0.31, mem.z + 0.55); B.group.add(c); const f = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), candleM); f.position.set(c.position.x, 0.4, c.position.z); B.group.add(f); }
 
-  // 조사 현장: 천막·탁자·도면, 소방차, 굴착기
-  B.prop('tent', -4.5, 9.2, { hgt: 2.6, ry: Math.PI, collide: true, tint: 0xa8c4e0 });
-  B.box(1.8, 0.78, 0.8, M(0x6d5b4b, { roughness: 0.8 }), -4.5, 0, 7.4, { collide: true });
-  const bp = canvasTex(512, 320, (g, w, h) => { g.fillStyle = '#1d4e89'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(150, 60); g.lineTo(80, 250); g.ellipse(150, 250, 70, 18, 0, Math.PI, 0, true); g.closePath(); g.stroke(); g.strokeRect(300, 120, 140, 130); g.beginPath(); g.ellipse(370, 120, 70, 16, 0, 0, Math.PI * 2); g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.fillText('배터리 저장소 B동 도면', 20, 30); g.font = '16px sans-serif'; g.fillText('원뿔 지붕', 100, 300); g.fillText('원기둥 탱크', 320, 300); });
-  B.plane(1.5, 0.94, M(0xffffff, { map: bp, roughness: 0.8 }), -4.5, 0.795, 7.4, 0, -Math.PI / 2);
-  B.prop('firetruck', -14, 10.6, { hgt: 2.8, ry: Math.PI / 2 + 0.2, collide: true });
-  B.prop('digger', 21, -9.4, { hgt: 3.2, ry: -2.4, collide: true });
+  if (memorial) {
+    const memSeats = [];
+    // 9주기 추모식 (토니 3장, 월요일 아침): 넥서스 「100% 안전」 광고판 · 엽서 벽 · 꽃 파는 로봇 노점 · 국화 화단 · 접이식 의자 줄 · 현수막
+    const bb = canvasTex(1024, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#0d2a4a'); gr.addColorStop(1, '#1565c0'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fff'; g.font = '900 96px "Noto Sans KR",sans-serif'; g.fillText('NEXUS', 50, 130); g.fillStyle = '#4fc3f7'; g.font = '900 120px "Noto Sans KR",sans-serif'; g.fillText('100% 안전', 50, 290);
+      g.fillStyle = '#e3f2fd'; g.font = '700 44px "Noto Sans KR",sans-serif'; g.fillText('가정 로봇과 함께하는 영원한 행복', 54, 380); g.fillStyle = '#fff'; g.font = '600 30px "Noto Sans KR",sans-serif'; g.fillText('고객 만족도 100% · 오작동 0건', 54, 450);
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(840, 260, 130, 0, 7); g.fill(); g.fillStyle = '#90a4ae'; g.fillRect(790, 200, 100, 120); g.fillStyle = '#4fc3f7'; g.fillRect(805, 235, 26, 14); g.fillRect(850, 235, 26, 14); });
+    const post = M(0x37474f, { metalness: 0.5, roughness: 0.5 });
+    for (const x of [-17, -12]) B.box(0.25, 5.4, 0.25, post, x, 0, 11.2, { collide: true });
+    B.box(6.2, 3.2, 0.2, M(0x263238), -14.5, 3.9, 11.2); B.plane(6.0, 3.0, M(0xffffff, { map: bb, emissive: 0xffffff, emissiveMap: bb, emissiveIntensity: 0.25 }), -14.5, 5.5, 11.08, Math.PI);
+    // 엽서 벽 (세계 곳곳에서 온 추모 엽서)
+    const pc = canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#6d4c41'; g.fillRect(0, 0, w, h); const P = [['#4fc3f7', '#2e7d32', '강 · 하천'], ['#ffcc80', '#d84315', '사막'], ['#90caf9', '#455a64', '산지'], ['#80deea', '#37474f', '피오르'], ['#a5d6a7', '#795548', '갯벌'], ['#fff59d', '#f57f17', '모래 해안'], ['#b3e5fc', '#5d4037', '계단식 논'], ['#ce93d8', '#4a148c', '오아시스']];
+      P.forEach(([sky, land, t], i) => { const x = 30 + (i % 4) * 245, y = 30 + Math.floor(i / 4) * 240; g.save(); g.translate(x + 105, y + 100); g.rotate((i % 3 - 1) * 0.06); g.fillStyle = '#fafafa'; g.fillRect(-110, -100, 220, 210); g.fillStyle = sky; g.fillRect(-100, -90, 200, 110); g.fillStyle = land; g.beginPath(); g.moveTo(-100, 20); g.lineTo(-40, -30 - (i % 3) * 15); g.lineTo(20, 0); g.lineTo(70, -45); g.lineTo(100, 20); g.fill(); g.fillStyle = '#333'; g.font = '800 26px "Noto Sans KR",sans-serif'; g.fillText(t, -95, 60); g.font = '500 18px "Noto Sans KR",sans-serif'; g.fillStyle = '#777'; g.fillText('잊지 않을게요', -95, 92); g.restore(); }); });
+    B.box(5.2, 2.6, 0.18, M(0x5d4037), 8.0, 0, 6.6, { collide: true }); B.plane(5.0, 2.4, M(0xffffff, { map: pc }), 8.0, 1.35, 6.5, Math.PI);
+    // 꽃 파는 로봇 노점 (천막 + 꽃 양동이)
+    for (const x of [-5.6, -3.4]) for (const z of [7.0, 8.9]) B.box(0.07, 2.3, 0.07, M(0xeeeeee, { metalness: 0.4 }), x, 0, z);
+    { const aw = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.06, 2.4), M(0xffffff, { map: canvasTex(256, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#ec407a'; g.fillRect(i * 32, 0, 32, h); } }) })); aw.position.set(-4.5, 2.35, 7.95); aw.rotation.x = -0.12; aw.castShadow = true; B.group.add(aw); }
+    B.colliders.push([-5.8, -3.2, 7.0, 9.0]);
+    B.sign([{ t: '추모 꽃', size: 44 }], 1.4, 0.32, -4.5, 2.05, 6.82, Math.PI, { w: 400, h: 92, bg: '#ad1457', accent: '#ffffff' });
+    B.box(1.8, 0.78, 0.8, M(0x8d6e63, { roughness: 0.8 }), -4.5, 0, 7.4, { collide: true });
+    for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.24, 12), M(0x90a4ae, { metalness: 0.6 })); b.position.set(-5.2 + i * 0.35, 0.9, 7.4); B.group.add(b); for (let k = 0; k < 5; k++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), M([0xfff8e1, 0xfff176, 0xf8bbd0, 0xffffff, 0xffcc80][i])); f.position.set(-5.2 + i * 0.35 + rnd(-0.07, 0.07), 1.12 + rnd(0, 0.08), 7.4 + rnd(-0.07, 0.07)); B.group.add(f); } }
+    // 국화 화단 (추모 자리 옆)
+    for (let i = 0; i < 16; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M(i % 3 ? 0xfffde7 : 0xfff176, { roughness: 0.9 })); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 4), M(0x558b2f)); const x = 13.4 + (i % 4) * 0.32, z = 2.6 + Math.floor(i / 4) * 0.3; st.position.set(x, 0.18, z); f.position.set(x, 0.38, z); B.group.add(st, f); }
+    B.box(1.5, 0.12, 1.3, M(0x5d4037), 13.9, 0, 3.05);
+    // 접이식 의자 줄 + 현수막
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { B.prop('chair_C', 9.4 - r * 1.1, -1.8 + c * 1.0, { hgt: 0.85, ry: Math.PI / 2 }); if ((r * 5 + c) % 3 !== 2 && !(r === 0 && c === 2)) memSeats.push([9.4 - r * 1.1, -1.8 + c * 1.0]); }
+    B.colliders.push([7.0, 9.8, -2.3, 2.5]);
+    await addSeatedVRMCrowd(B.group, memSeats, ['npc4', 'npc6', 'npc5'], { face: Math.PI / 2, y: 0.02 });
+    const ban = canvasTex(1024, 160, (g, w, h) => { g.fillStyle = '#212121'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '900 72px "Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.fillText('하람 타워 화재 9주기 추모식', w / 2, 108); });
+    for (const z of [-2.6, 3.4]) B.box(0.1, 3.4, 0.1, post, 18.8, 0, z);
+    B.plane(6.0, 0.95, M(0xffffff, { map: ban, side: THREE.DoubleSide }), 18.8, 2.9, 0.4, -Math.PI / 2);
+    Object.assign(B.points, { billboard: V(-14.5, 0, 8.4), billboardLook: V(-14.5, 5.2, 11.1), postcards: V(8.0, 0, 4.8), postcardLook: V(8.0, 1.4, 6.5), stall: V(-4.5, 0, 6.2), stallBot: V(-4.5, 0, 8.3), flowerbed: V(13.9, 0, 4.4), flowerLook: V(13.9, 0.3, 3.05), chairs: V(8.2, 0, 0.4) });
+  } else {
+    // 조사 현장: 천막·탁자·도면, 소방차, 굴착기
+    B.prop('tent', -4.5, 9.2, { hgt: 2.6, ry: Math.PI, collide: true, tint: 0xa8c4e0 });
+    B.box(1.8, 0.78, 0.8, M(0x6d5b4b, { roughness: 0.8 }), -4.5, 0, 7.4, { collide: true });
+    const bp = canvasTex(512, 320, (g, w, h) => { g.fillStyle = '#1d4e89'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(150, 60); g.lineTo(80, 250); g.ellipse(150, 250, 70, 18, 0, Math.PI, 0, true); g.closePath(); g.stroke(); g.strokeRect(300, 120, 140, 130); g.beginPath(); g.ellipse(370, 120, 70, 16, 0, 0, Math.PI * 2); g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.fillText('배터리 저장소 B동 도면', 20, 30); g.font = '16px sans-serif'; g.fillText('원뿔 지붕', 100, 300); g.fillText('원기둥 탱크', 320, 300); });
+    B.plane(1.5, 0.94, M(0xffffff, { map: bp, roughness: 0.8 }), -4.5, 0.795, 7.4, 0, -Math.PI / 2);
+    B.prop('firetruck', -14, 10.6, { hgt: 2.8, ry: Math.PI / 2 + 0.2, collide: true });
+    B.prop('digger', 21, -9.4, { hgt: 3.2, ry: -2.4, collide: true });
+  }
   // 둘레 이웃 건물 (멀리, 젖은 아침 빛)
   for (const [n, x, z, ry, s] of [['building_b', -34, -24, 0.2, 10], ['building_g', -14, -26, 0, 12], ['building_a', 12, -27, -0.1, 11], ['building_h', 30, -24, -0.3, 10], ['building_d', -32, 25, Math.PI, 10], ['building_f', 30, 26, Math.PI + 0.2, 12], ['building_c', 0, 27, Math.PI, 7]])
     B.prop(n, x, z, { hgt: s, ry });

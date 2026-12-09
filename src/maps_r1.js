@@ -28,9 +28,9 @@ const imgCache = {};
 function loadImg(name) {
   return imgCache[name] ||= new Promise(res => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = `${ASSET_BASE}textures/${name}.jpg`; });
 }
-async function loadPhotos(names) { const out = {}; await Promise.all(names.map(async n => { out[n] = await loadImg(n); })); return out; }
+export async function loadPhotos(names) { const out = {}; await Promise.all(names.map(async n => { out[n] = await loadImg(n); })); return out; }
 // 사진을 캔버스에 깔고(색 곱하기·밝기) 그 위에 그림을 더함
-function photoTex(img, w, h, { repeat = [1, 1], tint = null, light = 0, over = null, fallback = '#bbb' } = {}) {
+export function photoTex(img, w, h, { repeat = [1, 1], tint = null, light = 0, over = null, fallback = '#bbb' } = {}) {
   return canvasTex(w, h, (g, W, H) => {
     if (img) g.drawImage(img, 0, 0, W, H); else { g.fillStyle = fallback; g.fillRect(0, 0, W, H); }
     if (tint) { g.globalCompositeOperation = 'multiply'; g.fillStyle = tint; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
@@ -39,7 +39,7 @@ function photoTex(img, w, h, { repeat = [1, 1], tint = null, light = 0, over = n
   }, repeat);
 }
 // Kenney 열린 책장(bookcaseOpen, 칸 높이 0.13·0.37·0.61·0.85 / 전체 0.88)에 책을 한 권씩 꽂음 — 한 번에 그리는 묶음(인스턴스)
-function fillBooks(group, cases) {
+export function fillBooks(group, cases) {
   const PAL = [0x8e2b2b, 0x24527a, 0x2f6b3c, 0xc9a227, 0x5b3a7a, 0xd9d2c5, 0x9c5a2e, 0x1f3b4d, 0xb84a62, 0x3f7f86, 0x6b6b6b, 0xe0b48a];
   const spots = [];
   for (const bc of cases) {
