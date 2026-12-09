@@ -79,7 +79,7 @@ async function hall(d) {
   await d.setMap(buildCommunityHall, {
     tony: { at: 'spawn', face: Math.PI, motions: TONY },
     host: { model: 'npc6', name: '빵집 아주머니 (회의 사회자)', at: 'host', face: 0, motions: NPC },
-    ma: { model: 'npc5', name: '마 반장 (유족회 대표)', at: V(-1.0, 0.3, -4.6), face: 0, motions: NPC },
+    ma: { model: 'npc5', name: '마 반장 (유족회 대표)', at: V(-1.2, 0, -5.3), face: 0, motions: NPC },
     kang: { model: 'npc1', name: '휴먼 퍼스트 회원 강 씨', at: V(2.6, 0, 3.4), face: Math.PI, motions: NPC },
     lady: { model: 'npc4', name: '실향민 2세 아주머니', at: V(4.6, 0, -3.0), face: -Math.PI / 2, motions: NPC },
     civic: { robot: 'bitty', name: '시민 상담 로봇', tint: 0.62, at: V(5.4, 0, 0.6), face: -Math.PI / 2 },
@@ -91,7 +91,7 @@ async function hall(d) {
   d.cam({ pos: V(-3.2, 2.3, 5.2), look: V(0.2, 1.2, -4.4) });
   await UI.fade(false, 1000);
   await UI.caption('아침 7시. 옛 주거구역 주민 회관.', 2200);
-  await d.line('host', '다들 받으셨죠? 「전력 축소·이주 안내」. 그런데 누가 보냈는지도 안 적혀 있어요!', { cam: { pos: V(0.0, 1.6, -2.2), look: V(0.3, 1.8, -4.5) }, anim: 'argue' });
+  await d.line('host', '다들 받으셨죠? 「전력 축소·이주 안내」. 그런데 누가 보냈는지도 안 적혀 있어요!', { cam: { pos: V(0.0, 1.8, -2.4), look: V(0.4, 1.9, -5.3) }, anim: 'argue' });
   await d.line('host', '오늘은 싸우지 말고, 토론처럼 차례대로 말해 봅시다. 9시에 넥서스 발표가 있다니까 그 전에 우리 생각을 모아요.', { anim: 'talk' });
   const QS = ['c5q1', 'c5q2', 'c5q3', 'c5q6', 'c5q7', 'c5q8', 'c5q9', 'c5q10'];
   const doneCount = () => QS.filter(q => s.quiz[q]?.done).length;
@@ -100,7 +100,7 @@ async function hall(d) {
   const stand = (pos, faceTo) => { d.place('tony', pos, faceTo); d.look('tony', null); };
   const hs = [
     spot('host', V(0.3, 0, -3.0), '회의 사회자 (빵집 아주머니)', ['c5q1', 'c5q2'], async () => {
-      stand(V(0.3, 0, -3.0), V(0.3, 1.6, -4.5)); d.face('host', 'tony');
+      stand(V(0.3, 0, -3.0), V(0.4, 1.6, -5.3));
       await d.line('host', '토니 씨, 사회는 처음이라 떨려요. 사회자는 뭘 해야 하죠?', { cam: 'ots:tony:host', anim: 'think' });
       await d.quiz('c5q1', '회의 사회자', { npc: '회의 사회자' });
       await d.line('host', '벌써 강 씨랑 마 반장님이 언성을 높이던데… 규칙을 하나 더 정해야겠어요.', { anim: 'sad' });
@@ -141,7 +141,7 @@ async function hall(d) {
   // 회의: 강 씨 vs 마 반장
   d.place('tony', V(-1.6, 0, 3.8), V(0, 1, -4.5)); d.place('kang', V(1.6, 0, 3.0), V(0, 1, -4.5));
   await d.line('kang', '로봇 때문에 일자리 잃고, 이제 동네까지 뺏겨요! 오늘 광장에서 「로봇 반대」를 외칩시다!', { cam: 'close:kang', anim: 'argue' });
-  await d.line('ma', '9년 전 그날, 불은 로봇이 낸 게 아니라 넥서스가 낡은 배터리 저장소 경고를 무시해서 났다는 말도 있어요. 우리가 싸울 상대는 로봇이 아니라 **그 결정을 내린 사람들**일지도 몰라요.', { cam: { pos: V(-1.6, 1.6, -2.4), look: V(-1.0, 1.9, -4.6) }, anim: 'talk', emph: true });
+  await d.line('ma', '9년 전 그날, 불은 로봇이 낸 게 아니라 넥서스가 낡은 배터리 저장소 경고를 무시해서 났다는 말도 있어요. 우리가 싸울 상대는 로봇이 아니라 **그 결정을 내린 사람들**일지도 몰라요.', { cam: { pos: V(-1.4, 1.8, -2.4), look: V(-1.2, 1.9, -5.3) }, anim: 'talk', emph: true });
   await d.line('host', '토니 씨는요? 9년 전 그날 가족을 잃은 사람으로서.', { cam: 'ots:tony:host', anim: 'point' });
   await d.line('tony', '…나는 오늘 새벽에 녹음 하나를 들었어요. 아직 다 말할 수는 없지만, 그날 우리가 들은 이야기가 전부는 아니었어요.', { cam: 'close:tony', anim: 'think', emph: true });
   await d.line('tony', '광장에 갈게요. 지난달 정전 열두 번, 그 기록 들고.', { anim: 'yes' });

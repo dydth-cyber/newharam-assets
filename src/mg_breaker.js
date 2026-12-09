@@ -34,7 +34,7 @@ export function playBreaker(d, { runner = 'tony' } = {}) {
     const hidden = Object.entries(d.cast).filter(([k, a]) => k !== runner && a.root.visible); hidden.forEach(([, a]) => a.root.visible = false);
     const boxes = BOXES.map(b => { const m = boxMesh(); m.position.set(b.x, 0, b.z); m.rotation.y = b.z < 0 ? 0 : Math.PI; root.add(m); return { ...b, m, on: true, fix: 0, offT: 0 }; });
     const st = {};
-    const reset = () => { boxes.forEach(b => { b.on = true; b.fix = 0; b.offT = 0; }); Object.assign(st, { t: 0, next: 3.0, pos: V3(-2, 0, 0), heading: Math.PI / 2, lightSum: 0, fixed: 0, rain: Array.from({ length: 140 }, () => [Math.random(), Math.random(), 0.6 + Math.random() * 0.6]) }); };
+    const reset = () => { boxes.forEach(b => { b.on = true; b.fix = 0; b.offT = 0; b.safe = 0; }); Object.assign(st, { t: 0, next: 3.0, pos: V3(-2, 0, 0), heading: Math.PI / 2, lightSum: 0, fixed: 0, rain: Array.from({ length: 140 }, () => [Math.random(), Math.random(), 0.6 + Math.random() * 0.6]) }); };
     S.onDown = p => { S.joy = { x0: p.x, y0: p.y, x: p.x, y: p.y }; };
     S.onMove = t => { if (S.joy) { S.joy.x = t.x; S.joy.y = t.y; } };
     S.onUp = () => { S.joy = null; };
@@ -53,16 +53,16 @@ export function playBreaker(d, { runner = 'tony' } = {}) {
       // 차단: 갈수록 자주, 가끔 두 곳 동시에
       st.next -= dt;
       if (st.next <= 0) {
-        const ons = boxes.filter(b => b.on);
-        const n = st.t > 25 && Math.random() < 0.4 ? 2 : 1;
+        const ons = boxes.filter(b => b.on && !(b.safe > 0));
+        const n = st.t > 30 && Math.random() < 0.3 ? 2 : 1;
         for (let i = 0; i < n && ons.length; i++) { const b = ons.splice(Math.floor(Math.random() * ons.length), 1)[0]; b.on = false; b.fix = 0; b.offT = 0; sfx('bad'); P.add(V3(b.x, 2.2, b.z), `${b.who} 정전!`, '#ff8a80'); }
-        st.next = Math.max(1.6, 4.2 - st.t * 0.04) * rnd(0.8, 1.2);
+        st.next = Math.max(2.4, 5.0 - st.t * 0.035) * rnd(0.8, 1.2);
       }
       for (const b of boxes) {
-        const u = b.m.userData;
+        const u = b.m.userData; b.safe = Math.max(0, (b.safe || 0) - dt);
         if (!b.on) {
           b.offT += dt;
-          if (b === fixing) { b.fix += dt; if (b.fix >= FIX) { b.on = true; b.fix = 0; st.fixed++; sfx('good'); P.add(V3(b.x, 2.2, b.z), '불이 들어왔다!', '#b9f6ca'); } }
+          if (b === fixing) { b.fix += dt; if (b.fix >= FIX) { b.on = true; b.fix = 0; b.safe = 9; st.fixed++; sfx('good'); P.add(V3(b.x, 2.2, b.z), '불이 들어왔다!', '#b9f6ca'); } }
           else b.fix = Math.max(0, b.fix - dt * 0.5);
           u.ring.visible = true; u.ring.scale.setScalar(1 + Math.sin(st.t * 8) * 0.06);
           u.prog.geometry.dispose(); u.prog.geometry = new THREE.RingGeometry(0.55, 0.85, 36, 1, 0, Math.max(0.001, b.fix / FIX * Math.PI * 2));

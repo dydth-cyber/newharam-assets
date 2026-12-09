@@ -216,8 +216,9 @@ export async function buildCommunityHall() {
   B.box(7.0, 0.3, 2.4, M(0x8d6e63, { roughness: 0.6 }), 0, 0, -D / 2 + 1.3, { collide: true });
   B.box(3.2, 0.06, 0.8, M(0x5d4037), 0, 1.04, -D / 2 + 1.4); for (const x of [-1.45, 1.45]) B.box(0.08, 0.74, 0.7, M(0x4e342e), x, 0.3, -D / 2 + 1.4);
   B.box(3.2, 0.7, 0.04, M(0x1565c0), 0, 0.34, -D / 2 + 1.82);
-  for (const x of [-1, 0, 1]) B.prop('chair_A', x, -D / 2 + 0.8, { hgt: 0.9, y: 0.3, ry: 0 });
-  { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.36, 6), M(0x333333)); st.position.set(0.3, 1.25, -D / 2 + 1.6); st.rotation.x = 0.4; const mic = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), M(0x222222)); mic.position.set(0.3, 1.42, -D / 2 + 1.67); B.group.add(st, mic); }
+  for (const x of [-1.2, 1.4]) B.prop('chair_A', x, -D / 2 + 0.45, { hgt: 0.9, y: 0.3, ry: 0 });
+  // 탁상 마이크: 탁자 위 받침 + 사회자 쪽으로 기운 대
+  { const base = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.02, 14), M(0x333333)); base.position.set(0.4, 1.08, -D / 2 + 1.5); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.26, 6), M(0x444444)); st.position.set(0.4, 1.2, -D / 2 + 1.46); st.rotation.x = -0.35; const mic = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), M(0x222222)); mic.position.set(0.4, 1.32, -D / 2 + 1.41); B.group.add(base, st, mic); }
   B.sign([{ t: '옛 주거구역 긴급 주민 회의', size: 58 }, { t: '「전력 축소 · 이주 안내」에 대하여', size: 34 }], 6.4, 0.95, 0, 2.55, -D / 2 + 0.12, 0, { w: 1300, h: 190, bg: '#33691e', accent: '#fff59d' });
   // 의자 줄 + 앉은 주민들 (무대를 바라봄)
   const seats = [], all = [];
@@ -243,7 +244,7 @@ export async function buildCommunityHall() {
   // 천장 등
   for (const x of [-4, 0, 4]) for (const z of [-3, 2]) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.3), new THREE.MeshBasicMaterial({ color: 0xfff8e1 })); l.position.set(x, H - 0.03, z); B.group.add(l); }
   Object.assign(B.points, {
-    spawn: V(0, 0, 5.0), door: V(0, 0, 5.6), host: V(0.3, 0.3, -4.5), stage: V(0, 0.3, -4.9), notice: V(-6.6, 0, -2.6), noticeLook: V(-7.9, 1.6, -2.6),
+    spawn: V(0, 0, 5.0), door: V(0, 0, 5.6), host: V(0.4, 0.3, -5.3), stage: V(0, 0.3, -5.3), notice: V(-6.6, 0, -2.6), noticeLook: V(-7.9, 1.6, -2.6),
     posters: V(-6.5, 0, 0.9), posterLook: V(-7.9, 1.6, 0.9), relief: V(5.0, 0, -3.4), reliefLook: V(5.9, 0.6, -4.6), news: V(5.8, 0, 0.6), newsLook: V(6.8, 0.8, 0.6),
     tea: V(4.4, 0, 3.6), aisle: V(-0.4, 0, 0.2), back: V(-1.6, 0, 3.8),
   });
