@@ -14,6 +14,7 @@ import { playIntro } from './intro.js';
 import { playLoading } from './mg_loading.js';
 import { playForklift } from './mg_forklift.js';
 import { runTony3, TONY3_FLOW, TONY3_SCENES } from './story_tony3.js';
+import { runTony4, TONY4_FLOW, TONY4_SCENES } from './story_tony4.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -32,8 +33,9 @@ export const TONY_FLOW = [
   { id: '2B', label: '리암의 한마디', options: [{ label: '"맞는 말일지도"' }, { label: '"애들이 뭘 알아"' }, { label: '"엘라라면…"' }] },
   { id: '2C', label: '휴먼 퍼스트의 초대', options: [{ label: '모임에 가 본다' }, { label: '거절한다' }] },
   ...TONY3_FLOW,
+  ...TONY4_FLOW,
 ];
-export const TONY_SCENES = ['opening', 'ch1-start', 'ch1-load', 'ch1-explore', 'ch1-forklift', 'ch1-evening', 'ch1-summary', 'ch1-done', 'ch2-start', 'ch2-ride', 'ch2-street', 'ch2-dinner', 'ch2-night', 'ch2-summary', 'ch2-done', ...TONY3_SCENES];
+export const TONY_SCENES = ['opening', 'ch1-start', 'ch1-load', 'ch1-explore', 'ch1-forklift', 'ch1-evening', 'ch1-summary', 'ch1-done', 'ch2-start', 'ch2-ride', 'ch2-street', 'ch2-dinner', 'ch2-night', 'ch2-summary', 'ch2-done', ...TONY3_SCENES, ...TONY4_SCENES];
 
 export async function runTony(d) {
   d.mainId = 'tony';
@@ -56,6 +58,7 @@ export async function runTony(d) {
   d.flow = TONY_FLOW;
   const IDX = Object.fromEntries(TONY_SCENES.map((k, i) => [k, i]));
   if (at() <= IDX['ch3-summary']) await runTony3(d, at, IDX);
+  if (at() <= IDX['ch4-summary']) await runTony4(d, at, IDX);
 }
 
 /* ================= 오프닝 「꺼지지 않는 꿈」 ================= */
