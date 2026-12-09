@@ -186,11 +186,10 @@ async function exploreParkQ(d) {
   UI.setExplore(false); UI.setObjective('');
   // ▶ 3A 🗺 오늘 밤
   playMusic('ruins_t3', { fade: 1000 });
-  stand(V(9.6, 0, 3.6), Math.PI / 2); T.play('typing');
+  stand(V(9.6, 0, 3.6), Math.PI / 2); T.play('idle');
   d.cam({ pos: V(10.6, 1.6, 2.6), look: V(9.6, 1.3, 3.8) });
-  await d.line(null, '형! 일자리 게시판에 붙어 있던 거 기억나요? 「넥서스 하청 — 야간 분류 보조」. 우리 센터 야간조예요. 오늘 밤부터 사람 하나 필요하대요.', { name: '박 주임 (전화)' });
-  await d.line(null, '…넥서스 일이긴 한데, 그래도 형 자리잖아요. 밤 아홉 시까지만 답 줘요.', { name: '박 주임 (전화)' });
-  T.play('idle');
+  await d.line(null, '형! 일자리 게시판에 붙어 있던 거 기억나요? 「넥서스 하청 — 야간 분류 보조」. 우리 센터 야간조예요. 오늘 밤부터 사람 하나 필요하대요.', { name: '박 주임 (통화 중)' });
+  await d.line(null, '…넥서스 일이긴 한데, 그래도 형 자리잖아요. 밤 아홉 시까지만 답 줘요.', { name: '박 주임 (통화 중)' });
   d.place('kang', V(8.2, 0, 4.8), 'tony'); d.faceEach('tony', 'kang');
   const hfYes = !!s.flags.t2_hf_yes;
   await d.line('kang', hfYes ? '오늘 밤 아홉 시, 잊지 않았죠? 오늘 모임에서 **넥서스 본사 도면**을 보여 줄 거예요. 리셋을 어디서 하는지 알 수 있어요.' : '토니 씨, 그날은 거절했지만… 오늘 밤 모임은 달라요. **넥서스 본사 도면**을 구했어요. 리셋을 어디서 하는지 알 수 있어요.', { cam: 'ots:tony:kang', anim: 'talk', emph: true });
@@ -215,7 +214,8 @@ async function exploreParkQ(d) {
 
 async function afternoon(d) {
   const s = d.state, E = d.E, T = d.cast.tony; d.save('ch3-afternoon');
-  d.show('kang', false); d.show('filmer', false);
+  d.show('kang', false); d.show('filmer', false); d.show('ma', false);
+  E.map.memCrowd?.meshes.forEach(m => m.visible = false); // 추모식이 끝나 사람들이 돌아감
   playMusic('memorial_t3', { fade: 1000 });
   await UI.fade(true, 300);
   d.place('tony', V(12.4, 0, 2.2), V(16, 0, 0.4));
@@ -223,14 +223,14 @@ async function afternoon(d) {
   d.cam({ pos: V(10.6, 1.6, 3.6), look: V(12.4, 1.4, 2.2) });
   await UI.fade(false, 700);
   await UI.caption('오후 2시. 휴대폰이 울렸다. 올리비아의 학교였다.', 2600);
-  T.play('typing'); T.setFace?.({ sad: 0.5 });
-  await d.line(null, '올리비아 삼촌 되시죠? 놀라지 마세요. 체험학습 중에 화분 틀이 떨어지는 사고가 있었는데, **올리비아는 다치지 않았어요.** 같은 반 친구가 막아 줬어요.', { name: '담임 윤 선생님 (전화)', emph: true });
-  await d.line('tony', '…다친 데가 없다고요? 정말요? 지금 바로 갈게요!', { cam: 'close:tony', anim: 'argue' });
-  await d.line(null, '괜찮아요. 올리비아가 삼촌한테는 자기가 직접 말하겠다고, 오지 마시라고 했어요. 네 시에 추모 공원으로 간다고요.', { name: '담임 윤 선생님 (전화)' });
-  T.play('idle'); T.setFace?.({});
+  T.play('idle'); T.setFace?.({ sad: 0.5 });
+  await d.line(null, '올리비아 삼촌 되시죠? 놀라지 마세요. 체험학습 중에 화분 틀이 떨어지는 사고가 있었는데, **올리비아는 다치지 않았어요.** 같은 반 친구가 막아 줬어요.', { name: '담임 윤 선생님 (통화 중)', emph: true });
+  await d.line('tony', '…다친 데가 없다고요? 정말요? 지금 바로 갈게요!', { cam: 'close:tony', name: '토니 (통화 중)' });
+  await d.line(null, '괜찮아요. 올리비아가 삼촌한테는 자기가 직접 말하겠다고, 오지 마시라고 했어요. 네 시에 추모 공원으로 간다고요.', { name: '담임 윤 선생님 (통화 중)' });
+  T.setFace?.({});
   // 16:00 올리비아 도착
   await UI.fade(true, 600);
-  d.show('olivia', true); d.place('olivia', V(9.4, 0, 1.4), 'tony'); d.place('tony', V(11.0, 0, 2.6), 'olivia');
+  d.show('olivia', true); d.place('olivia', V(10.8, 0, -0.2), 'tony'); d.place('tony', V(12.2, 0, 0.8), 'olivia');
   d.faceEach('tony', 'olivia');
   await UI.fade(false, 800);
   await UI.caption('오후 4시. 국화 한 다발을 든 올리비아가 왔다.', 2400);
@@ -240,8 +240,8 @@ async function afternoon(d) {
   await d.line('olivia', '걔 팔이… 아, 아니. 괜찮아. 진짜 괜찮대.', { cam: 'close:olivia', anim: 'look' });
   await d.narr('(올리비아는 말끝을 흐렸다. 무언가를 삼킨 얼굴이었다.)', { emph: true });
   // 국화를 놓기
-  d.place('olivia', V(14.4, 0, 1.6), V(16.5, 0, 0.4)); d.place('tony', V(13.8, 0, 2.6), V(16.5, 0, 0.4));
-  d.cam({ pos: V(11.6, 1.5, 3.8), look: V(15.8, 0.8, 0.6) });
+  d.place('olivia', V(14.5, 0, -0.3), V(16.5, 0, 0.4)); d.place('tony', V(14.3, 0, 1.0), V(16.5, 0, 0.4));
+  d.cam({ pos: V(11.8, 1.5, 1.6), look: V(15.8, 0.8, 0.3) });
   await d.line('olivia', '엄마. 나 오늘 안 다쳤어. …친구가 구해 줬어.', { anim: 'sad', emph: true });
   if (s.flags.t3_mum) await d.narr('(토니가 꽃 파는 로봇에게서 받은 국화를 올리비아의 꽃 옆에 놓았다.)');
   d.faceEach('tony', 'olivia');
@@ -309,7 +309,7 @@ async function nightCenter(d) {
   await d.line('tony', '배터리가 파쇄기에 들어가면 불난다. 9년 전 그날처럼.', { cam: 'close:tony', anim: 'no', emph: true });
   d.hide();
   if (!s.mg.battery || s.mg.battery.stars < 2) {
-    const r = await withMusic('battery_t3', () => playBattery(d, { at: V(-1.0, 0, 3.0) }));
+    const r = await withMusic('battery_t3', () => playBattery(d, { at: V(-1.0, 0, 1.4) }));
     s.mg.battery = { stars: Math.max(s.mg.battery?.stars || 0, r.stars), saved: r.saved }; d.save();
     playMusic('nightcenter_t3', { fade: 800 });
   }

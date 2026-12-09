@@ -6,7 +6,7 @@ import { loadProps, loadPack } from './props.js';
 import { Builder, M, canvasTex } from './maps.js';
 import { skyDome, skylineRing } from './street.js';
 import { planter } from './deco.js';
-import { addSeatedVRMCrowd } from './crowdvrm.js';
+import { addSeatedVRMCrowd, foldingChairs } from './crowdvrm.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -160,9 +160,10 @@ export async function buildRuins({ memorial = false } = {}) {
     for (let i = 0; i < 16; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M(i % 3 ? 0xfffde7 : 0xfff176, { roughness: 0.9 })); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 4), M(0x558b2f)); const x = 13.4 + (i % 4) * 0.32, z = 2.6 + Math.floor(i / 4) * 0.3; st.position.set(x, 0.18, z); f.position.set(x, 0.38, z); B.group.add(st, f); }
     B.box(1.5, 0.12, 1.3, M(0x5d4037), 13.9, 0, 3.05);
     // 접이식 의자 줄 + 현수막
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { B.prop('chair_C', 9.4 - r * 1.1, -1.8 + c * 1.0, { hgt: 0.85, ry: Math.PI / 2 }); if ((r * 5 + c) % 3 !== 2 && !(r === 0 && c === 2)) memSeats.push([9.4 - r * 1.1, -1.8 + c * 1.0]); }
+    const allSeats = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { const sx = 9.4 - r * 1.1, sz = -1.8 + c * 1.0; allSeats.push([sx, sz]); if ((r * 5 + c) % 3 !== 2 && !(r === 0 && c === 2)) memSeats.push([sx, sz]); }
+    foldingChairs(B.group, allSeats, Math.PI / 2);
     B.colliders.push([7.0, 9.8, -2.3, 2.5]);
-    await addSeatedVRMCrowd(B.group, memSeats, ['npc4', 'npc6', 'npc5'], { face: Math.PI / 2, y: 0.02 });
+    B.memCrowd = await addSeatedVRMCrowd(B.group, memSeats, ['npc4', 'npc6', 'npc5'], { face: Math.PI / 2 });
     const ban = canvasTex(1024, 160, (g, w, h) => { g.fillStyle = '#212121'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '900 72px "Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.fillText('하람 타워 화재 9주기 추모식', w / 2, 108); });
     for (const z of [-2.6, 3.4]) B.box(0.1, 3.4, 0.1, post, 18.8, 0, z);
     B.plane(6.0, 0.95, M(0xffffff, { map: ban, side: THREE.DoubleSide }), 18.8, 2.9, 0.4, -Math.PI / 2);
@@ -186,5 +187,5 @@ export async function buildRuins({ memorial = false } = {}) {
     investigator: V(1.5, 0, 6.2), firefighter: V(-11.6, 0, 8.0), technician: V(8.4, 0, -3.6), researcher: V(11.6, 0, -1.8), blueprint: V(-4.5, 0, 6.4), tableLook: V(-4.5, 0.8, 7.4),
     tony: V(12.6, 0, 2.2), olivia: V(13.0, 0, -0.9), bitty: V(11.2, 0, 1.4), center: V(0, 0, 0),
   });
-  return B.finish({ ambience: 'morning', music: 'ruins', bounds: [-30, 30, -15, 15], background: new THREE.Color(0xc9d6e0), fog: new THREE.Fog(0xc9d6e0, 30, 120), portraitBg: new THREE.Color(0x46525c), envIntensity: 0.6, exposure: 1.0 });
+  return B.finish({ memCrowd: B.memCrowd, ambience: 'morning', music: 'ruins', bounds: [-30, 30, -15, 15], background: new THREE.Color(0xc9d6e0), fog: new THREE.Fog(0xc9d6e0, 30, 120), portraitBg: new THREE.Color(0x46525c), envIntensity: 0.6, exposure: 1.0 });
 }

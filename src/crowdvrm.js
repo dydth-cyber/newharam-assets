@@ -91,3 +91,18 @@ export async function addSeatedVRMCrowd(group, seats, ids, { face = 0, y = 0, mo
   };
   return { meshes, update };
 }
+
+// 접이식 의자 줄 (앉은 군중과 짝): seats [[x,z]...] — 앉은 사람 자리와 같은 좌표. face = 앉은 사람이 바라보는 방향. 등받이는 반대쪽.
+export function foldingChairs(group, seats, face = 0, { color = 0x37474f, seatColor = 0x546e7a } = {}) {
+  const n = seats.length; if (!n) return;
+  const frame = new THREE.MeshStandardMaterial({ color, metalness: 0.6, roughness: 0.4 }), seatM = new THREE.MeshStandardMaterial({ color: seatColor, roughness: 0.6 });
+  const iSeat = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.03, 0.4), seatM, n), iBack = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.3, 0.03), seatM, n), iLeg = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.013, 0.013, 0.45, 6), frame, n * 4);
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), face), one = new THREE.Vector3(1, 1, 1), m = new THREE.Matrix4(), p = new THREE.Vector3();
+  const fx = Math.sin(face), fz = Math.cos(face), rx = Math.cos(face), rz = -Math.sin(face);
+  seats.forEach(([x, z], i) => {
+    m.compose(p.set(x, 0.45, z), q, one); iSeat.setMatrixAt(i, m);
+    m.compose(p.set(x - fx * 0.2, 0.66, z - fz * 0.2), q, one); iBack.setMatrixAt(i, m);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b], k) => { m.makeTranslation(x + rx * a * 0.18 + fx * b * 0.17, 0.225, z + rz * a * 0.18 + fz * b * 0.17); iLeg.setMatrixAt(i * 4 + k, m); });
+  });
+  for (const im of [iSeat, iBack, iLeg]) { im.castShadow = true; im.receiveShadow = true; group.add(im); }
+}

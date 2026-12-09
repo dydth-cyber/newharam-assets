@@ -377,7 +377,7 @@ async function exploreCenter(d) {
       d.bond('robots', 2);
     }),
     spot('phone', V(-1.0, 0, 9.2), '올리비아의 메시지 (휴대폰)', ['q3', 'q4'], async () => {
-      stand(V(-1.0, 0, 9.2), V(-1, 0, 12)); T.play('typing');
+      stand(V(-1.0, 0, 9.2), V(-1, 0, 12)); T.play('look');
       d.cam({ pos: V(-0.2, 1.6, 8.0), look: V(-1.0, 1.3, 9.4) });
       await d.line(null, '삼촌, 국어 독서 숙제야! 전기문 한 대목인데 같이 봐 줘. 📖', { name: '올리비아 (메시지)' });
       await d.quiz('q3', '올리비아의 메시지', { npc: '올리비아의 메시지' });

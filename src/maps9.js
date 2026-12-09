@@ -118,7 +118,7 @@ export async function buildJobCenter() {
 
 // 토니 3장 갈림길 ②: 휴먼 퍼스트 지하 아지트 (옛 지하철 창고, 밤)
 // 둥근 콘크리트 천장 · 버려진 승강장과 선로(터널 입구) · 팔레트 무대와 프로젝터 화면 · 접이식 의자에 앉은 회원들(같은 그림체 VRM 군중)
-import { addSeatedVRMCrowd } from './crowdvrm.js';
+import { addSeatedVRMCrowd, foldingChairs } from './crowdvrm.js';
 export async function buildHideout() {
   const [LP] = await Promise.all([loadPhotos(['concrete', 'brick', 'plaster']), loadProps(), loadPack('furn')]);
   const B = new Builder();
@@ -160,10 +160,11 @@ export async function buildHideout() {
   B.box(0.35, 0.25, 0.4, M(0x263238), 1.2, 1.0, 0); B.box(0.5, 1.0, 0.5, M(0x37474f), 1.2, 0, 0, { collide: true });
   for (const z of [-4.6, 4.6]) { const bn = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.9), new THREE.MeshStandardMaterial({ map: canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#b71c1c'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '900 64px "Noto Sans KR",sans-serif'; g.fillText(z < 0 ? '사람이 먼저다' : '일자리를 돌려 달라', 20, 106); }), side: THREE.DoubleSide })); bn.position.set(6.0, 3.4, z); bn.rotation.y = z < 0 ? 0 : Math.PI; B.group.add(bn); }
   // 접이식 의자 줄 + 앉은 회원들
-  const seats = [];
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const x = 4.4 - r * 1.25, z = -3.2 + c * 1.25; B.prop('chair_C', x, z, { hgt: 0.7, ry: Math.PI / 2 }); if ((r * 6 + c) % 3 !== 1) seats.push([x, z]); }
+  const seats = [], allSeats = [];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const x = 4.4 - r * 1.25, z = -3.2 + c * 1.25; allSeats.push([x, z]); if ((r * 6 + c) % 3 !== 1) seats.push([x, z]); }
+  foldingChairs(B.group, allSeats, Math.PI / 2, { color: 0x6d6d6d, seatColor: 0x8d6e63 });
   B.colliders.push([0.2, 5.0, -3.8, 3.8]);
-  await addSeatedVRMCrowd(B.group, seats.slice(0, 12), ['npc4', 'npc5', 'npc6'], { face: Math.PI / 2, y: 0.02 });
+  await addSeatedVRMCrowd(B.group, seats, ['npc4', 'npc5', 'npc6'], { face: Math.PI / 2 });
   // 전단 탁자 · 다트판 · 간식 상자 · 신문 스크랩 벽 · 발전기 · 작업등
   B.prop('table_medium_long', -4.6, -4.8, { hgt: 0.78, collide: true });
   for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.3), M(0xffffff, { map: canvasTex(128, 180, (g, w, h) => { g.fillStyle = '#fff8f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#c62828'; g.fillRect(0, 0, w, 34); g.fillStyle = '#b71c1c'; g.font = '900 20px "Noto Sans KR",sans-serif'; g.fillText(['로봇 OUT', '진실은?', '일자리!'][i % 3], 10, 90); }) })); f.rotation.x = -Math.PI / 2; f.rotation.z = (i - 4) * 0.2; f.position.set(-5.4 + (i % 5) * 0.4, 0.8, -4.9 + Math.floor(i / 5) * 0.32); B.group.add(f); }

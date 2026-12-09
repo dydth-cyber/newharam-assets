@@ -7,7 +7,7 @@ import { arena, pops, V3 } from './arena3d.js';
 import { prop } from './props.js';
 import { sfx } from './ui.js';
 
-const DUR = 60, X0 = -6.5, X1 = 6.2;
+const DUR = 60, X0 = -5.0, X1 = 4.4;
 const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, ...o });
 function battery(kind) {
   const g = new THREE.Group();
@@ -35,7 +35,7 @@ export function playBattery(d, { at = V3(0, 0, 2.2) } = {}) {
     const belt = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0 + 1, 0.12, 1.1), [M(0x455a64), M(0x455a64), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.8 }), M(0x455a64), M(0x455a64), M(0x455a64)]);
     belt.position.set((X0 + X1) / 2, 0.84, 0); root.add(belt);
     for (const z of [-0.62, 0.62]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0 + 1, 0.16, 0.08), M(0xf9a825, { metalness: 0.4 })); rail.position.set((X0 + X1) / 2, 0.94, z); root.add(rail); }
-    for (let x = X0; x <= X1; x += 2) for (const z of [-0.5, 0.5]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.8, 0.1), M(0x546e7a)); leg.position.set(x, 0.4, z); root.add(leg); }
+    for (let x = X0; x <= X1; x += 1.9) for (const z of [-0.5, 0.5]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.8, 0.1), M(0x546e7a)); leg.position.set(x, 0.4, z); root.add(leg); }
     const crusher = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 1.6), M(0x6d4c41, { metalness: 0.5 })); crusher.position.set(X1 + 0.9, 0.9, 0); root.add(crusher);
     const mouthM = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), new THREE.MeshBasicMaterial({ color: 0x0a0a0a })); mouthM.position.set(X1 + 0.19, 1.05, 0); mouthM.rotation.y = -Math.PI / 2; root.add(mouthM);
     const warn = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); for (let i = -2; i < 12; i++) { x.fillStyle = i % 2 ? '#111' : '#fdd835'; x.beginPath(); x.moveTo(i * 24, 64); x.lineTo(i * 24 + 24, 64); x.lineTo(i * 24 + 48, 0); x.lineTo(i * 24 + 24, 0); x.fill(); } const t = new THREE.CanvasTexture(c); return t; })() })); warn.position.set(X1 + 0.9, 1.7, 0.81); root.add(warn);
@@ -49,7 +49,7 @@ export function playBattery(d, { at = V3(0, 0, 2.2) } = {}) {
       const m = isB ? battery(Math.random() < 0.55 ? 0 : 1) : junk(); m.position.set(X0, 0.9, rnd(-0.28, 0.28)); m.rotation.y = rnd(-0.6, 0.6); root.add(m);
       st.items.push({ m, isB, done: false });
     };
-    const speed = () => 1.5 + st.t * 0.045;
+    const speed = () => 1.15 + st.t * 0.035;
     const hit = new THREE.Vector3();
     S.onDown = q => {
       const r = S.ray(q.x, q.y); let best = null, bd = 1e9;
@@ -82,7 +82,7 @@ export function playBattery(d, { at = V3(0, 0, 2.2) } = {}) {
       P.draw(g, S, dt);
     };
     reset();
-    S.cam(at.clone().add(V3(0, 6.4, 7.4)), at.clone().add(V3(0, 0.3, -0.6)), 1);
+    S.cam(at.clone().add(V3(0.5, 6.0, 6.8)), at.clone().add(V3(0.5, 0.2, -0.8)), 1);
     window.__ARC = { win: () => { st.saved = 25; st.t = DUR; } };
     await S.panel(introHtml({ tag: '3장 · 액션', title: '야간 분류 라인', mobile: S.mobile,
       story: '쫓겨난 자리에서 다시 일하는 첫날 밤. 컨베이어 속 배터리가 파쇄기에 들어가면 불이 난다. 9년 전 그날처럼.',
