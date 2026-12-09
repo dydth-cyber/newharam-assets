@@ -33,9 +33,12 @@ export function playBoat(d, { people = [] } = {}) {
     const keep = new Set(['tony', ...people.map(p => p.id)]);
     const hidden = Object.entries(d.cast).filter(([k, a]) => !keep.has(k) && a.root.visible); hidden.forEach(([, a]) => a.root.visible = false);
     const boat = boatMesh(); root.add(boat);
-    const base = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.8, 40), new THREE.MeshBasicMaterial({ color: 0x69f0ae, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })); base.rotation.x = -Math.PI / 2; base.position.set(BASE.x, 0.46, BASE.z); root.add(base);
+    const beam = (col, h = 6) => { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, h, 12, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })); c.position.y = h / 2; g.add(c); const top = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), new THREE.MeshBasicMaterial({ color: col })); top.position.y = h + 0.3; g.add(top); g.userData.top = top; return g; };
+    const ringMat = col => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false });
+    const base = new THREE.Group(); { const r = new THREE.Mesh(new THREE.RingGeometry(1.4, 2.0, 48), ringMat(0x00e676)); r.rotation.x = -Math.PI / 2; base.add(r); const f = new THREE.Mesh(new THREE.CircleGeometry(1.4, 48), new THREE.MeshBasicMaterial({ color: 0x00e676, transparent: true, opacity: 0.25, depthWrite: false })); f.rotation.x = -Math.PI / 2; base.add(f); base.add(beam(0x00e676, 7)); base.userData.ring = r; }
+    base.position.set(BASE.x, 0.47, BASE.z); root.add(base);
     const wire = new THREE.Mesh(new THREE.CircleGeometry(WIRE.r, 40), new THREE.MeshBasicMaterial({ color: 0xffee58, transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending })); wire.rotation.x = -Math.PI / 2; wire.position.set(WIRE.x, 0.47, WIRE.z); root.add(wire);
-    const marks = people.map(p => { const m = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.25, 32), new THREE.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.46, p.z + (p.z > 0 ? -1.4 : 1.4)); root.add(m); return m; });
+    const marks = people.map(p => { const g = new THREE.Group(); const r = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.4, 40), ringMat(0xffea00)); r.rotation.x = -Math.PI / 2; g.add(r); g.add(beam(0xffea00, 5)); g.userData.ring = r; g.position.set(p.x, 0.47, p.z + (p.z > 0 ? -1.4 : 1.4)); root.add(g); return g; });
     const st = {};
     const reset = () => {
       (st.deb || []).forEach(o => root.remove(o.m));
@@ -69,8 +72,8 @@ export function playBoat(d, { people = [] } = {}) {
         P.add(p.clone().add(V3(0, 2.4, 0)), `${pp.name} 구조 완료!`, '#b9f6ca');
         if (st.saved >= people.length) S.end('all');
       }
-      base.material.opacity = st.carry >= 0 ? 0.6 + Math.sin(st.t * 6) * 0.3 : 0.35;
-      people.forEach((pp, i) => { if (marks[i].visible) marks[i].material.opacity = st.carry >= 0 ? 0.25 : 0.6 + Math.sin(st.t * 5) * 0.3; });
+      base.userData.ring.material.opacity = st.carry >= 0 ? 0.75 + Math.sin(st.t * 6) * 0.25 : 0.5; base.scale.setScalar(st.carry >= 0 ? 1 + Math.sin(st.t * 5) * 0.06 : 1);
+      people.forEach((pp, i) => { if (marks[i].visible) { marks[i].userData.ring.material.opacity = st.carry >= 0 ? 0.35 : 0.8 + Math.sin(st.t * 5) * 0.2; marks[i].scale.setScalar(st.carry >= 0 ? 0.9 : 1 + Math.sin(st.t * 5) * 0.08); } });
       // 떠내려오는 것들 (서쪽에서 동쪽으로)
       st.next -= dt;
       if (st.next <= 0) { const m = debris(); m.position.x = X0 - 1; m.position.z = rnd(Z0 + 0.8, Z1 - 0.8); root.add(m); st.deb.push({ m, sp: rnd(1.6, 2.8) + st.t * 0.012 }); st.next = Math.max(0.9, 2.2 - st.t * 0.01) * rnd(0.7, 1.3); }
@@ -90,8 +93,8 @@ export function playBoat(d, { people = [] } = {}) {
       const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
       g.clearRect(0, 0, W, H);
       S.hud(g, '고무보트 구조대', `구조 ${st.saved || 0}/${people.length} · 남은 ${Math.max(0, Math.ceil(DUR - (st.t || 0)))}초`);
-      g.fillStyle = 'rgba(8,14,22,.6)'; g.fillRect(10, 58, 250, 30); g.fillStyle = '#fff'; g.font = '800 14px "Noto Sans KR",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillText(st.carry >= 0 ? `태운 사람: ${people[st.carry].name} → 초록 고리로!` : '노란 고리의 이웃에게 가요', 18, 73);
+      g.fillStyle = 'rgba(8,14,22,.6)'; g.fillRect(10, 58, 290, 30); g.fillStyle = '#fff'; g.font = '800 14px "Noto Sans KR",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText(st.carry >= 0 ? `태운 사람: ${people[st.carry].name} → 초록 빛기둥으로!` : '노란 빛기둥의 이웃에게 가요', 18, 73);
       // 다음 목적지 화살표
       if (st.pos) {
         let tg = null; if (st.carry >= 0) tg = V3(BASE.x, 0.5, BASE.z); else { let bd = 1e9; people.forEach((pp, i) => { if (st.done.has(i)) return; const dd = Math.hypot(pp.x - st.pos.x, pp.z - st.pos.z); if (dd < bd) { bd = dd; tg = V3(pp.x, 0.5, pp.z); } }); }
@@ -104,16 +107,16 @@ export function playBoat(d, { people = [] } = {}) {
     window.__ARC = { win: () => { st.saved = people.length; st.hits = 0; S.end?.('all'); } };
     await S.panel(introHtml({ tag: '6장 · 액션', title: '고무보트 구조대', mobile: S.mobile,
       story: '물이 무릎을 넘었다. 창고의 고무보트를 꺼냈다. 문 앞에서 손을 흔드는 이웃들을 한 명씩 구조대 본부로 데려가야 한다.',
-      rules: ['<b style="color:#ffd54f">노란 고리</b>의 이웃을 태우고 <b style="color:#69f0ae">초록 고리</b>(구조대 본부)에 내려 줘요 · 한 번에 한 명', '물살이 동쪽으로 흘러요 · 떠내려오는 통나무·통을 피해요', '<b style="color:#ffee58">감전 구역</b>엔 들어가지 마요 · 110초 · ★★: 모두 구조 · ★★★: 모두 구조 + 부딪힘 2번 이하'],
+      rules: ['<b style="color:#ffea00">노란 빛기둥</b>의 이웃을 태우고 <b style="color:#00e676">초록 빛기둥</b>(구조대 본부)에 내려 줘요 · 한 번에 한 명', '물살이 동쪽으로 흘러요 · 떠내려오는 통나무·통을 피해요', '<b style="color:#ffee58">감전 구역</b>엔 들어가지 마요 · 110초 · ★★: 모두 구조 · ★★★: 모두 구조 + 부딪힘 6번 이하'],
       kb: '방향키·WASD로 노 젓기', touch: '화면을 누른 채 끌어서 노 젓기' }));
     for (;;) {
       reset();
       await S.countdown(draw);
       await S.loop(update, draw);
       const all = st.saved >= people.length;
-      const stars = !all ? 1 : st.hits <= 2 ? 3 : 2;
+      const stars = !all ? 1 : st.hits <= 6 ? 3 : 2;
       setGate(stars);
-      const again = await S.panel(resultHtml({ stars, title: all ? '모두 본부로 데려왔다' : '아직 남은 이웃이 있다… 다시!', lines: [`구조 <b>${st.saved}</b>/${people.length}명 · 부딪힘 <b>${st.hits}</b>번`, '★★: 모두 구조 · ★★★: 모두 구조 + 부딪힘 2번 이하'] }));
+      const again = await S.panel(resultHtml({ stars, title: all ? '모두 본부로 데려왔다' : '아직 남은 이웃이 있다… 다시!', lines: [`구조 <b>${st.saved}</b>/${people.length}명 · 부딪힘 <b>${st.hits}</b>번`, '★★: 모두 구조 · ★★★: 모두 구조 + 부딪힘 6번 이하'] }));
       if (again === 1) { root.parent?.remove(root); hidden.forEach(([, a]) => a.root.visible = true); T?.play?.('idle'); S.finish(); resolve({ stars, hits: st.hits }); return; }
     }
   });
