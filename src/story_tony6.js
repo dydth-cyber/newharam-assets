@@ -304,8 +304,7 @@ async function summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow: d.flow || [], path: s.path, next: '7장 · 9년 전 그날 (준비 중)',
+    flow: d.flow || [], path: s.path, next: '7장 · 9년 전 그날',
   });
-  await UI.titleCard('9년 전 그날', '토니 7장 · 준비 중', 2400);
   s.chapterStart = { ...s.bonds }; d.save('ch6-done');
 }
