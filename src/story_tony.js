@@ -18,6 +18,7 @@ import { runTony4, TONY4_FLOW, TONY4_SCENES } from './story_tony4.js';
 import { runTony5, TONY5_FLOW, TONY5_SCENES } from './story_tony5.js';
 import { runTony6, TONY6_FLOW, TONY6_SCENES } from './story_tony6.js';
 import { runTony7, TONY7_FLOW, TONY7_SCENES } from './story_tony7.js';
+import { runTony8, TONY8_FLOW, TONY8_SCENES } from './story_tony8.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -40,8 +41,9 @@ export const TONY_FLOW = [
   ...TONY5_FLOW,
   ...TONY6_FLOW,
   ...TONY7_FLOW,
+  ...TONY8_FLOW,
 ];
-export const TONY_SCENES = ['opening', 'ch1-start', 'ch1-load', 'ch1-explore', 'ch1-forklift', 'ch1-evening', 'ch1-summary', 'ch1-done', 'ch2-start', 'ch2-ride', 'ch2-street', 'ch2-dinner', 'ch2-night', 'ch2-summary', 'ch2-done', ...TONY3_SCENES, ...TONY4_SCENES, ...TONY5_SCENES, ...TONY6_SCENES, ...TONY7_SCENES];
+export const TONY_SCENES = ['opening', 'ch1-start', 'ch1-load', 'ch1-explore', 'ch1-forklift', 'ch1-evening', 'ch1-summary', 'ch1-done', 'ch2-start', 'ch2-ride', 'ch2-street', 'ch2-dinner', 'ch2-night', 'ch2-summary', 'ch2-done', ...TONY3_SCENES, ...TONY4_SCENES, ...TONY5_SCENES, ...TONY6_SCENES, ...TONY7_SCENES, ...TONY8_SCENES];
 
 export async function runTony(d) {
   d.mainId = 'tony';
@@ -68,6 +70,7 @@ export async function runTony(d) {
   if (at() <= IDX['ch5-summary']) await runTony5(d, at, IDX);
   if (at() <= IDX['ch6-summary']) await runTony6(d, at, IDX);
   if (at() <= IDX['ch7-summary']) await runTony7(d, at, IDX);
+  if (at() <= IDX['ch8-summary']) await runTony8(d, at, IDX);
 }
 
 /* ================= 오프닝 「꺼지지 않는 꿈」 ================= */
