@@ -31,7 +31,7 @@ export function svgPrismNet(n, { rects = n, top = 0, bottom = 2, both = false } 
 
 /* ---------- 세계 지도 ---------- */
 const countries = feature(world, world.objects.countries);
-function worldMap(el, { markers = [], meridian = false, onPick }) {
+export function worldMap(el, { markers = [], meridian = false, onPick }) {
   const W = 960, H = 500;
   const proj = geoNaturalEarth1().fitExtent([[8, 8], [W - 8, H - 8]], { type: 'Sphere' });
   const path = geoPath(proj);
