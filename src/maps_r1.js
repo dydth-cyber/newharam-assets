@@ -384,7 +384,7 @@ export async function buildSchool({ mode = 'day', debate = false } = {}) {
     libDoor: V(4.5, 0, -2.8), librarian: V(13.6, 0, -4.9), libDesk: V(13.6, 0, -3.3), clubCorner: V(13.4, 0, -6.6), clubLook: V(13.4, 0.5, -8.0), shelfA: V(5.3, 0, -10.0), shelfLook: V(5.3, 1.2, -11.1), readTable: V(6.2, 0, -4.6), biography: V(10.4, 0, -7.6),
     clubA: V(12.3, 0, -8.0), clubB: V(14.5, 0, -8.0), clubC: V(13.4, 0, -9.1), clubD: V(13.4, 0, -6.9),
     // 운동장
-    yard: V(0, 0, 8), bench: V(-9, 0, 5.0), benchLook: V(-9, 0.6, 4.2), olivia: V(-13.0, 0, 11.0), parachute: V(7.5, 0, 9.4), paraLook: V(7.5, 1.6, 10.5), parcel: V(-6.5, 0, 6.6), garden: V(12.7, 0, 4.4),
+    yard: V(0, 0, 8), bench: V(-9, 0, 5.0), benchLook: V(-9, 0.6, 4.2), olivia: V(-12.1, 0, 11.4), parachute: V(7.5, 0, 9.4), paraLook: V(7.5, 1.6, 10.5), parcel: V(-6.5, 0, 6.6), garden: V(12.7, 0, 4.4),
   });
   return B.finish({ music: 'school', ambience: 'library', bounds: [-15.7, 15.7, -11.7, 23.6], background: new THREE.Color(dusk ? 0xf2b48a : 0xbfdcf2), fog: new THREE.Fog(dusk ? 0xf2b48a : 0xcfe4f3, 40, 120), portraitBg: new THREE.Color(0x2b3a44), envIntensity: 0.6, exposure: dusk ? 0.9 : 0.9, drawSmart, tv });
 }

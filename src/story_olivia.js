@@ -12,6 +12,7 @@ import { playSnap } from './mg_snap.js';
 import { playMapQuest } from './mg_mapquest.js';
 import * as UI from './ui.js';
 import { playMusic, withMusic } from './audio.js';
+import { runOlivia2, OLIVIA2_FLOW, OLIVIA2_SCENES } from './story_olivia2.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -27,7 +28,7 @@ export const OLIVIA_FLOW = [
   { id: '1A', label: '노을 운동장의 전학생', options: [{ label: '먼저 말을 건다' }, { label: '모른 척 셔터만 누른다' }] },
   { id: '1B', label: '늦게 온 삼촌', options: [{ label: '"늦었잖아!"' }, { label: '말없이 팔짱을 낀다' }, { label: '사진 한 장' }] },
 ];
-export const OLIVIA_SCENES = ['opening', 'ch1-start', 'ch1-class', 'ch1-school', 'ch1-yard', 'ch1-gate', 'ch1-summary', 'ch1-done'];
+export const OLIVIA_SCENES = ['opening', 'ch1-start', 'ch1-class', 'ch1-school', 'ch1-yard', 'ch1-gate', 'ch1-summary', ...OLIVIA2_SCENES];
 
 export async function runOlivia(d) {
   d.mainId = 'olivia';
@@ -36,7 +37,8 @@ export async function runOlivia(d) {
   s.bonds ??= { riam: 10, tony: 50 };
   s.bonds.riam ??= 10; s.bonds.tony ??= 50;
   s.chapterStart ??= { ...s.bonds };
-  d.flow = OLIVIA_FLOW;
+  if (s.scene === 'ch1-done') s.scene = 'ch2-start'; // 1장까지만 있던 때의 저장
+  d.flow = [...OLIVIA_FLOW, ...OLIVIA2_FLOW];
   const at = () => Math.max(0, OLIVIA_SCENES.indexOf(s.scene));
   const IDX = Object.fromEntries(OLIVIA_SCENES.map((k, i) => [k, i]));
   if (at() <= IDX.opening) await opening(d);
@@ -46,6 +48,7 @@ export async function runOlivia(d) {
   if (at() <= IDX['ch1-yard']) await yard(d);
   if (at() <= IDX['ch1-gate']) await gate(d);
   if (at() <= IDX['ch1-summary']) await summary(d);
+  if (at() <= IDX['ch2-summary']) await runOlivia2(d, OLIVIA_SCENES[Math.max(at(), IDX['ch2-start'])]);
 }
 
 function addBills(map) {
@@ -388,7 +391,7 @@ async function yard(d) {
   await d.narr('(타워 쪽은 대낮처럼 밝다. 우리 동네 쪽 하늘은 벌써 어둡다. 셔터를 누른다. 한 장. 두 장.)');
   await d.narr('(발소리. 리암이 운동장을 가로질러 이쪽으로 온다.)');
   d.place('riam', V(-11.4, 0, 10.2), 'olivia');
-  d.cam({ pos: V(-14.8, 1.55, 8.0), look: V(-12.2, 1.3, 10.6) });
+  d.cam({ pos: V(-9.2, 1.6, 13.4), look: V(-12.0, 1.2, 10.8) });
   const c = await d.choice('1A', '리암이 몇 걸음 앞에서 멈춘다. 올리비아는…', [
     { label: '먼저 말을 건다 — "너도 노을 찍으러 왔어?"', flag: 'o1_talk_first' },
     { label: '모른 척 셔터만 누른다', flag: 'o1_ignore' },
@@ -479,8 +482,7 @@ async function summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow: d.flow || [], path: s.path, next: '2장 · 꺼지는 불빛 (준비 중)',
+    flow: OLIVIA_FLOW, path: s.path, next: '2장 · 꺼지는 불빛',
   });
-  await UI.titleCard('꺼지는 불빛', '올리비아 2장 · 준비 중', 2400);
-  s.chapterStart = { ...s.bonds }; d.save('ch1-done');
+  s.chapterStart = { ...s.bonds }; d.save('ch2-start');
 }
