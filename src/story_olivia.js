@@ -16,7 +16,7 @@ import { runOlivia2, OLIVIA2_FLOW, OLIVIA2_SCENES } from './story_olivia2.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const OLI = ['idle', 'walk', 'run', 'talk', 'talk2', 'yes', 'no', 'think', 'point', 'look', 'wave', 'sad', 'sit', 'pickup'];
+const OLI = ['idle', 'walk', 'run', 'talk', 'talk2', 'yes', 'no', 'think', 'point', 'wave', 'sad', 'sit', 'pickup'];
 const TONY = ['idle', 'walk', 'talk', 'talk2', 'argue', 'point', 'think', 'no', 'yes', 'sad', 'look', 'pickup', 'carry', 'sit', 'wave'];
 const LIAM = ['idle', 'walk', 'talk', 'yes', 'no', 'think', 'look', 'wave', 'sit', 'point'];
 const NPC = ['idle', 'talk', 'think', 'yes', 'no', 'wave', 'look', 'point', 'argue', 'sit'];
@@ -123,14 +123,14 @@ async function opening(d) {
     } },
     { id: 'bench', at: 'radioSpot', label: '삼촌의 작업대', after, run: async () => {
       d.place('olivia', 'radioSpot', 'radioLook'); d.cam({ pos: V(-2.4, 1.55, -1.7), look: V(-3.4, 1.0, -3.2) });
-      await d.line('olivia', '고치다 만 라디오. 삼촌은 고칠 수 있는 건 절대 안 버린다. …사람도 그렇게 고칠 수 있으면 좋을 텐데.', { anim: 'look', cam: 'close:olivia' });
+      await d.line('olivia', '고치다 만 라디오. 삼촌은 고칠 수 있는 건 절대 안 버린다. …사람도 그렇게 고칠 수 있으면 좋을 텐데.', { cam: 'close:olivia' });
       seen.add('bench'); d.hide();
     } },
   ], { count: '' });
   UI.setExplore(false); UI.setObjective('');
   // 삼촌과 아침
   T.setFace?.({});
-  d.place('olivia', V(0.9, 0, 1.4), 'tony');
+  d.place('olivia', V(1.55, 0, 2.05), 'tony');
   await d.line('olivia', '삼촌! 벌써 일어났어? …또 그 꿈 꿨구나. 얼굴에 다 쓰여 있어.', { cam: 'ots:tony:olivia', anim: 'talk' });
   await d.line('tony', '…일찍 깼어. 밥 먹자.', { cam: 'close:tony', anim: 'idle' });
   d.place('olivia', 'oliviaSeat', 'table'); O.play('sit');
@@ -162,7 +162,7 @@ async function opening(d) {
     await d.line('tony', '…왜 하필 오늘. 마지막 출근 기념이냐?', { cam: 'close:tony', anim: 'think' });
     await d.line('olivia', '마지막…? 삼촌, 그게 무슨—', { cam: 'close:olivia', anim: 'sad' });
     await d.line('tony', '로봇이 내 자리 들어온대. 괜찮아. 삼촌 손재주 알잖아.', { cam: 'close:tony', anim: 'yes' });
-    await d.line('olivia', '(오늘 첫 번째 사진. 제목은 「괜찮다는 얼굴」.)', { cam: 'close:olivia', anim: 'look' });
+    await d.line('olivia', '(오늘 첫 번째 사진. 제목은 「괜찮다는 얼굴」.)', { cam: 'close:olivia' });
     d.bond('tony', 4); s.flags.o1_photo = true;
   }
   await d.line('olivia', '저녁엔 학교 앞으로 데리러 와. 혼자 기다리는 거 싫단 말이야.', { anim: 'talk2', cam: 'close:olivia' });
@@ -222,7 +222,7 @@ async function commute(d) {
     } },
     { id: 'snap', at: V(1.5, 0, 4.8), label: '★ 등굣길 사진 수첩', main: true, radius: 1.8, after, enabled: () => !s.mg.snap, run: async () => {
       d.place('olivia', V(1.5, 0, 4.8), V(1.5, 1.4, -4));
-      await d.line('olivia', '오늘의 사진 여섯 장. 수첩에 적어 둔 목록대로.', { cam: 'close:olivia', anim: 'look' }); d.hide();
+      await d.line('olivia', '오늘의 사진 여섯 장. 수첩에 적어 둔 목록대로.', { cam: 'close:olivia' }); d.hide();
       const r = await withMusic('snap_o1', () => playSnap(d, { runner: 'olivia' }));
       s.mg.snap = { stars: Math.max(s.mg.snap?.stars || 0, r.stars) }; s.photos = r.photos; d.save();
       await d.line('olivia', '꺼진 가로등이랑 반짝이는 드론이 한 장에 같이 찍혔네. …이상한 동네야.', { cam: 'close:olivia', anim: 'think' }); d.hide();
@@ -266,7 +266,7 @@ async function classroom(d) {
   d.cam({ pos: V(-7.8, 1.45, -6.8), look: V(-9.4, 1.0, -7.6) });
   d.look('riam', 'olivia');
   await d.line('riam', '안녕, 짝꿍. 지도 과제, 같이 잘해 보자.', { cam: 'close:riam', anim: 'talk' });
-  await d.line('olivia', '…알아서 할게. 너는 지도 앱이나 켜 봐.', { cam: 'close:olivia', anim: 'look' });
+  await d.line('olivia', '…알아서 할게. 너는 지도 앱이나 켜 봐.', { cam: 'close:olivia' });
   await d.line('olivia', '(왜 그렇게 말했지. …원래 처음엔 다 이렇게 말해 버린다.)', { cam: 'close:olivia', anim: 'sad' });
   d.hide(); O.play('idle'); R.play('idle');
   d.save('ch1-school');
@@ -348,7 +348,7 @@ async function school(d) {
     d.place('olivia', 'oliviaSeat', V(-16, 1, -7)); O.play('sit'); d.place('riam', 'liamSeat', V(-16, 1, -7)); R.play('sit');
     d.cam({ pos: V(-7.8, 1.45, -6.8), look: V(-9.4, 1.0, -7.6) });
     await d.line('riam', '지도 앱 켰어. 아침에 찍은 사진 있어? 그걸로 시작하면 좋을 것 같아.', { cam: 'close:riam', anim: 'talk' });
-    await d.line('olivia', '…내가 사진 찍는 거 어떻게 알았어?', { cam: 'close:olivia', anim: 'look' });
+    await d.line('olivia', '…내가 사진 찍는 거 어떻게 알았어?', { cam: 'close:olivia' });
     await d.line('riam', '카메라 끈 자국이 목에 있어. 매일 메는 사람한테만 생기는 자국.', { cam: 'close:riam', anim: 'point' });
     d.hide();
     const r = await withMusic('map_o1', () => playMapQuest({ photos: s.photos }));
@@ -403,13 +403,13 @@ async function yard(d) {
   } else {
     await d.narr('(셔터 소리가 세 번. 네 번. 리암은 말없이 올리비아가 보는 쪽을 같이 본다.)');
     d.face('olivia', 'riam');
-    await d.line('olivia', '…왜 계속 서 있어? 할 말 있어?', { cam: 'close:olivia', anim: 'look' });
+    await d.line('olivia', '…왜 계속 서 있어? 할 말 있어?', { cam: 'close:olivia' });
     await d.line('riam', '같은 걸 보고 싶었어. 뭘 찍는 거야?', { cam: 'ots:olivia:riam' });
   }
   await d.line('olivia', '…저쪽 봐. 타워 쪽은 대낮같이 밝은데, 우리 동네 쪽은 벌써 깜깜하잖아.', { cam: 'ots:riam:olivia', anim: 'point' });
   await d.line('olivia', '지속가능 지도라며. 이것도 지도에 넣어야 해. **누구 동네만 불이 켜지는지.**', { emph: true, anim: 'talk' });
   await d.line('riam', '어젯밤에 창문으로 같은 걸 봤어. 빛의 양이 고르지 않았어.', { cam: 'close:riam' });
-  await d.line('olivia', '…너 좀 이상하다. "빛의 양"이 뭐야.', { cam: 'close:olivia', anim: 'look' });
+  await d.line('olivia', '…너 좀 이상하다. "빛의 양"이 뭐야.', { cam: 'close:olivia' });
   await d.narr('(그런데 올리비아는 처음으로 조금 웃었다.)', { emph: true });
   await d.line('olivia', '올리비아. 이름 알지? …토요일에 우리 동네 사진 찍으러 갈 건데. 지도 과제니까, 너도 와.', { anim: 'talk', cam: 'close:olivia' });
   await d.line('riam', '갈게. 약속.', { cam: 'close:riam', anim: 'yes' });

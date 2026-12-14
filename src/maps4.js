@@ -83,7 +83,7 @@ export async function buildWorkshop({ mode = 'night', dinner = false, momBox = f
   if (dinner) {
     const tbl = B.prop('table_medium', 0.2, 0.9, { hgt: 0.74, collide: true }); const tb = tbl.userData.box; const cx = (tb.min.x + tb.max.x) / 2, cz = (tb.min.z + tb.max.z) / 2, ty = tb.max.y;
     const seats = { tonySeat: V(cx - 1.0, 0, cz), oliviaSeat: V(cx, 0, cz + 0.95), riamSeat: V(cx + 1.0, 0, cz) };
-    for (const [k, p] of Object.entries(seats)) { const ry = k === 'oliviaSeat' ? Math.PI : k === 'tonySeat' ? -Math.PI / 2 : Math.PI / 2; B.prop('chair_A', p.x, p.z, { hgt: 0.9, ry }); B.points[k] = p; }
+    for (const [k, p] of Object.entries(seats)) { const ry = k === 'oliviaSeat' ? Math.PI : k === 'tonySeat' ? Math.PI / 2 : -Math.PI / 2; /* 의자 앞면이 식탁 쪽 */ B.prop('chair_A', p.x, p.z, { hgt: 0.9, ry }); B.points[k] = p; }
     const bowlM = M(0xf4efe6, { roughness: 0.4 }), riceM = M(0xfbfbf6, { roughness: 0.9 }), dishC = [0xc0392b, 0x6b8e23, 0xd4a017, 0x8d5524];
     const bowl = (x, z, r, fill) => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.65, r * 0.8, 18, 1, true), bowlM); b.position.y = r * 0.4; g.add(b); const f = new THREE.Mesh(new THREE.CircleGeometry(r * 0.92, 18), M(fill, { roughness: 0.9 })); f.rotation.x = -Math.PI / 2; f.position.y = r * 0.68; g.add(f); g.position.set(x, ty, z); B.group.add(g); };
     for (const [k, p] of Object.entries(seats)) { const dx = Math.sign(cx - p.x) * 0.38, dz = Math.sign(cz - p.z) * 0.32; bowl(p.x + dx, p.z + dz, 0.065, 0xfbfbf6); bowl(p.x + dx + (dz ? 0.16 : 0), p.z + dz + (dx ? 0.16 : 0), 0.06, 0xb5651d); }

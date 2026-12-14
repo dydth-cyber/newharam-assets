@@ -36,7 +36,8 @@ function follow(d, who = 'bitty', dist = 1.5) {
   const hook = dt => {
     if (!E.player || !R.root.visible) return;
     const p = E.player.root.position, q = R.root.position; const dx = p.x - q.x, dz = p.z - q.z, L = Math.hypot(dx, dz);
-    if (L > dist) { const sp = Math.min(L - dist, dt * (L > 4 ? 4.5 : 2.6)); q.x += dx / L * sp; q.z += dz / L * sp; R.faceTowards(p); R.play(L > 4 ? 'run' : 'walk'); } else R.play('idle');
+    if (E.mode !== 'follow') { if (R._fw) { R._fw = false; R.play('idle'); } return; } // 대화 중에는 멈춤
+    if (L > dist) { const sp = Math.min(L - dist, dt * (L > 4 ? 4.5 : 2.6)); q.x += dx / L * sp; q.z += dz / L * sp; R.faceTowards(p); R.play(L > 4 ? 'run' : 'walk'); R._fw = true; } else R.play('idle');
   };
   E.hooks.add(hook); return () => E.hooks.delete(hook);
 }

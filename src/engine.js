@@ -152,9 +152,9 @@ export class Character {
       const ry = this.root.rotation.y;
       const fx = Math.sin(ry), fz = Math.cos(ry);
       const fwd = local.x * fx + local.z * fz, side = local.x * fz - local.z * fx;
-      yaw = THREE.MathUtils.clamp(Math.atan2(side, Math.max(0.01, fwd)), -0.9, 0.9);
-      pitch = THREE.MathUtils.clamp(-Math.atan2(local.y, Math.hypot(fwd, side)), -0.4, 0.4);
-      if (fwd < -0.2) yaw = 0;
+      yaw = THREE.MathUtils.clamp(Math.atan2(side, Math.max(0.01, fwd)), -0.6, 0.6);
+      pitch = THREE.MathUtils.clamp(-Math.atan2(local.y, Math.hypot(fwd, side)), -0.3, 0.3);
+      if (fwd < 0.15) { yaw = 0; pitch = 0; }
     } else {
       this.eyeTarget.position.copy(this.headPos(_v)).add(new THREE.Vector3(Math.sin(this.root.rotation.y), 0, Math.cos(this.root.rotation.y)).multiplyScalar(2));
     }
@@ -403,6 +403,7 @@ export class Engine {
     for (const a of this.actors) a.update?.(dt);
     for (const h of this.hooks) h(dt);
     this.map?.update?.(dt, this.clock.elapsedTime);
+    if (this.map?.groundAt) for (const a of this.actors) { if (!a.noGround && a.root.visible) a.root.position.y = this.map.groundAt(a.root.position.x, a.root.position.z); } // 인도처럼 한 단 높은 바닥
     if (this.mode === 'follow') this.updateFollow(dt);
     else if (this.mode === 'shot') {
       const k = 1 - Math.pow(0.02, dt);

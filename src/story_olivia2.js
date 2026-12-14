@@ -13,7 +13,7 @@ import { playMusic, withMusic, playAmbience } from './audio.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const OLI = ['idle', 'walk', 'run', 'talk', 'talk2', 'yes', 'no', 'think', 'point', 'look', 'wave', 'sad', 'sit', 'pickup'];
+const OLI = ['idle', 'walk', 'run', 'talk', 'talk2', 'yes', 'no', 'think', 'point', 'wave', 'sad', 'sit', 'pickup'];
 const TONY = ['idle', 'walk', 'talk', 'talk2', 'argue', 'point', 'think', 'no', 'yes', 'sad', 'look', 'sit', 'kneel'];
 const LIAM = ['idle', 'walk', 'run', 'talk', 'yes', 'no', 'think', 'look', 'wave', 'sit', 'point'];
 const NPC = ['idle', 'talk', 'think', 'yes', 'no', 'wave', 'look', 'sad', 'sit', 'point'];
@@ -41,7 +41,8 @@ function follow(d, who = 'riam', dist = 1.6) {
   const hook = dt => {
     if (!E.player || !F?.root.visible || F.frozen) return;
     const p = E.player.root.position, q = F.root.position; const dx = p.x - q.x, dz = p.z - q.z, L = Math.hypot(dx, dz);
-    if (L > dist) { const sp = Math.min(L - dist, dt * (L > 4 ? 4.4 : 2.5)); q.x += dx / L * sp; q.z += dz / L * sp; F.faceTowards(p); F.play(L > 4 ? 'run' : 'walk'); }
+    if (E.mode !== 'follow') { if (F._fw) { F._fw = false; F.play('idle'); } return; } // 대화 중에는 멈춤
+    if (L > dist) { const sp = Math.min(L - dist, dt * (L > 4 ? 4.4 : 2.5)); q.x += dx / L * sp; q.z += dz / L * sp; F.faceTowards(p); F.play(L > 4 ? 'run' : 'walk'); F._fw = true; }
     else F.play('idle');
   };
   E.hooks.add(hook); return () => E.hooks.delete(hook);
@@ -82,8 +83,8 @@ async function morning(d) {
   await UI.fade(false, 1000);
   await UI.caption('토요일 아침 8시. 폭염 경보 7일째. 수리점.', 2400);
   await d.narr('(삼촌은 벌써 나가고 없다. 선풍기는 미지근한 바람만 돌린다.)');
-  d.place('olivia', V(0.2, 0, 0.6), 'note');
-  d.cam({ pos: V(1.2, 1.75, 1.9), look: E.map.points.note });
+  d.place('olivia', V(1.55, 0, 2.05), 'note');
+  d.cam({ pos: V(1.9, 1.75, 2.7), look: E.map.points.note });
   await d.narr('(식탁 위 노란 쪽지. 「일자리 센터 다녀옴. 점심은 냉장고에. 정전 오면 냉장고 문 열지 마. - 삼촌」)');
   await d.line('olivia', '…일자리 센터. 어제가 마지막 출근이었으니까.', { cam: 'close:olivia', anim: 'sad' });
   d.cam({ pos: V(-1.3, 1.75, 1.7), look: E.map.points.bills });
@@ -151,12 +152,12 @@ async function town(d) {
     d.cam({ pos: V(-21.6, 2.0, -1.2), look: V(-27, 1.3, 2.6) });
     await UI.fade(false, 900);
     await UI.caption('오전 11시. 옛 주거구역. 낮 최고 38도.', 2400);
-    await d.line('olivia', '…진짜 왔네. 안 올 줄 알았어.', { anim: 'look', cam: 'ots:riam:olivia' });
+    await d.line('olivia', '…진짜 왔네. 안 올 줄 알았어.', { cam: 'ots:riam:olivia' });
     await d.line('riam', '약속했으니까.', { cam: 'ots:olivia:riam' });
     await d.narr('(리암은 손등으로 이마를 쓱 닦았다. 그런데 손등이 하나도 젖지 않았다.)', { emph: true });
     await d.line('olivia', '(…땀이 안 나나? 이 날씨에?)', { cam: 'close:olivia', anim: 'think' });
     await d.line('olivia', '오늘은 동네 사람들 사진이랑 이야기를 모을 거야. 지도에 붙이게. 누가 어디서 얼마나 더운지, 불은 언제 꺼지는지.', { anim: 'talk' });
-    await d.line('olivia', '너는 사람들한테 말 걸어. 나는 찍을게. …나 원래 낯선 사람한테 말 잘 못 걸거든.', { anim: 'look' });
+    await d.line('olivia', '너는 사람들한테 말 걸어. 나는 찍을게. …나 원래 낯선 사람한테 말 잘 못 걸거든.');
     await d.line('riam', '나는 낯선 사람한테 말을 잘 걸어. 어제까지 모든 사람이 낯선 사람이었거든.', { cam: 'close:riam' });
     await d.line('olivia', '…그게 무슨 말이야. 됐어, 가자.', { anim: 'no', cam: 'close:olivia' });
     UI.sfx('whoosh');
@@ -204,7 +205,7 @@ async function town(d) {
       await d.line('olivia', '저기 봐. 타워 쪽 전광판은 그대로 켜져 있어. **꺼지는 건 늘 우리 동네야.**', { emph: true, anim: 'point', cam: 'close:olivia' });
       await d.narr('(리암이 고개를 살짝 돌리고 작게 중얼거렸다. 누구랑 이야기하는 것처럼.)');
       await d.line('riam', '(작게) …전력 배분은 누가 정합니까?', { cam: 'close:riam' });
-      await d.line('olivia', '응? 누구한테 묻는 거야?', { cam: 'close:olivia', anim: 'look' });
+      await d.line('olivia', '응? 누구한테 묻는 거야?', { cam: 'close:olivia' });
       await d.line('riam', '…혼잣말. 헬리오스라는 도시 관리 AI가 정한대. 기준은 "효율".', { cam: 'close:riam' });
       await d.line('olivia', '효율? 누구한테 효율인데. …찍어 둘 거야. 꺼진 간판, 멈춘 선풍기, 다. 지도에 넣을 거야.', { anim: 'talk', cam: 'close:olivia' });
       if (!iceDone()) await iceGame();
@@ -269,7 +270,7 @@ async function town(d) {
       await d.line('olivia', '잠깐 쉬자. 오늘 다닌 걸 기록문으로 적어 두려는데, 문장이 뒤죽박죽이야.', { anim: 'think' });
       await d.quiz('c2q4', '올리비아의 답사 수첩', { npc: '올리비아의 답사 수첩' });
       await d.line('riam', '정리하니까 보기 좋다. 너 이런 거 잘하네.', { cam: 'close:riam' });
-      await d.line('olivia', '…그건 내가 너한테 하려던 말인데.', { anim: 'look', cam: 'close:olivia' });
+      await d.line('olivia', '…그건 내가 너한테 하려던 말인데.', { cam: 'close:olivia' });
     }),
     spot('immigrant', 'immigrant', '폭염을 피해 온 이주민 아주머니', ['c2q7'], async () => {
       meet('immigrant', V(-14, 0, 4.4));
@@ -282,7 +283,7 @@ async function town(d) {
     spot('poster', 'poster', '세계 기후 여행 포스터', ['c2q8'], async () => {
       d.place('olivia', V(8, 0, 5.8), V(8, 2, 8)); d.cam({ pos: V(8, 1.7, 3.6), look: V(8, 2.2, 7.6) });
       { const p = O.root.position; d.place('riam', V(p.x + 1.1, 0, p.z - 0.6), 'olivia'); }
-      await d.line('olivia', '이 포스터, 엄마가 어릴 때부터 붙어 있었대. 색이 다 바랬어. 엄마는 여기 나온 데 다 가 보고 싶어 했대.', { anim: 'look' });
+      await d.line('olivia', '이 포스터, 엄마가 어릴 때부터 붙어 있었대. 색이 다 바랬어. 엄마는 여기 나온 데 다 가 보고 싶어 했대.', { anim: 'think' });
       await d.quiz('c2q8', '세계 기후 여행 포스터');
       await d.line('riam', '…언젠가 가 보면 되잖아. 사진 찍으러.', { cam: 'close:riam' });
       await shutter('(찰칵. 빛바랜 포스터. 엄마가 보던 것과 같은 포스터.)');
@@ -300,7 +301,7 @@ async function town(d) {
       d.place('olivia', V(20, 0, -4.2), 'caster'); d.face('caster', 'olivia', true); d.cam({ pos: V(18.6, 1.4, -3.2), look: V(20, 0.9, -5.8) });
       { const p = O.root.position; d.place('riam', V(p.x - 1.1, 0, p.z + 0.6), 'caster'); }
       await d.line('caster', '삐빅. 오늘의 날씨! 낮 최고 38도, 폭염 경보 7일째입니다! 태양은 12시 31분에 남중합니다!', { name: '기상 캐스터 로봇' });
-      await d.line('olivia', '로봇이 날씨 알려 주는 건 편한데… 저 로봇은 안 덥겠지.', { anim: 'look' });
+      await d.line('olivia', '로봇이 날씨 알려 주는 건 편한데… 저 로봇은 안 덥겠지.', { anim: 'think' });
       await d.quiz('c2q11', '기상 캐스터 로봇');
     }),
     spot('courier', 'courier', '나무 그늘의 배달 로봇', ['c2q12'], async () => {
@@ -309,7 +310,7 @@ async function town(d) {
       await d.line('courier', '삐빅… 배터리 과열 방지를 위해 그늘을 찾는 중. 그늘 밖 바닥이 너무 뜨겁습니다.', { name: '배달 로봇' });
       await d.quiz('c2q12', '배달 로봇');
       await d.line('riam', '(작게) …저 로봇도 쉬고 싶었을까.', { cam: 'close:riam' });
-      await d.line('olivia', '응? 로봇이 쉬고 싶은 게 어딨어. …근데 저렇게 그늘에 숨어 있으니까 좀 그렇게 보이긴 한다.', { anim: 'look', cam: 'close:olivia' });
+      await d.line('olivia', '응? 로봇이 쉬고 싶은 게 어딨어. …근데 저렇게 그늘에 숨어 있으니까 좀 그렇게 보이긴 한다.', { cam: 'close:olivia' });
     }),
     spot('repair', 'repair', '정전 복구 로봇', ['c2q13'], async () => {
       d.place('olivia', V(-26, 0, -4.6), 'repair'); d.face('repair', 'olivia', true); d.cam({ pos: V(-24.4, 1.5, -3.4), look: V(-26, 0.9, -6) });
@@ -338,7 +339,7 @@ async function town(d) {
   await d.line('tony', '근데 너, 신발이 왜 이렇게 깨끗해? 타워 동네 애냐?', { anim: 'think', cam: 'close:tony' });
   await d.line('riam', '…그건 비밀이에요. 대신 아저씨 수리점은 언제부터 하셨어요?', { cam: 'close:riam' });
   await d.line('tony', '허, 말 돌리는 거 봐라. …3년 됐다. 센터 일 끝나고 밤에만 하던 거지만.', { anim: 'talk', cam: 'close:tony' });
-  await d.line('olivia', '(신발. …그러고 보니 오늘 그렇게 걸었는데 먼지 하나 없네.)', { cam: 'close:olivia', anim: 'look' });
+  await d.line('olivia', '(신발. …그러고 보니 오늘 그렇게 걸었는데 먼지 하나 없네.)', { cam: 'close:olivia' });
   await d.line('tony', '됐다. 들어와. 정전이라 찬 건 없지만, 밥은 먹고 가.', { anim: 'talk', cam: 'close:tony' });
   d.hide(); await UI.fade(true, 900);
   d.save('ch2-dinner');
@@ -381,7 +382,7 @@ async function dinner(d) {
   await d.line('olivia', '삼촌 반찬 진짜 많이 했다. 손님 온다고.');
   await d.line('tony', '손님은 무슨. 먹어. 랜턴 건전지 아까우니까 빨리.');
   await d.narr('(리암은 숟가락을 입 근처까지만 가져갔다가 내렸다. 한 번, 두 번. 밥이 줄지 않는다.)');
-  await d.line('olivia', '(…얘 아까부터 한 숟가락도 안 먹었어. 입에 안 맞나?)', { cam: 'close:olivia', anim: 'look' });
+  await d.line('olivia', '(…얘 아까부터 한 숟가락도 안 먹었어. 입에 안 맞나?)', { cam: 'close:olivia' });
   playMusic('tension', { fade: 600 });
   await d.line('olivia', '리암네 동네는 로봇이 많아? 우리 동네엔 요즘 넥서스 로봇이 자꾸 와.', { cam: 'close:olivia' });
   T.setFace?.({ angry: 0.35 });
@@ -429,25 +430,25 @@ async function roof(d) {
   const done = () => QS.filter(q => s.quiz[q]?.done).length;
   const objective = () => UI.setObjective('옥상에서 오늘 기록 정리하기', `${done()} / 2${done() >= 2 ? ' · 리암에게 가기' : ''}`);
   const hs = [
-    { id: 'ad', at: V(-3.6, 0, -4.9), label: '멀리 보이는 헬리오스 광고판', after: objective, enabled: () => !s.quiz.c2q5?.done, run: async () => {
+    { id: 'ad', at: V(-3.6, 0, -4.9), label: '멀리 보이는 헬리오스 광고판', after: () => { objective(); if (done() >= 2) d.endExplore('all'); }, enabled: () => !s.quiz.c2q5?.done, run: async () => {
       d.place('olivia', V(-3.6, 0, -4.9), d.P.adLook); d.cam({ pos: V(-2.4, 1.7, -3.2), look: d.P.adLook });
       await d.narr('(타워 꼭대기의 거대한 광고판. "냉방을 줄이면 도시가 숨 쉽니다." 정전된 동네를 향해 환하게 빛나고 있다.)');
       await d.quiz('c2q5', '헬리오스 광고판', { npc: '헬리오스 에너지 공사 광고판' });
       await d.line('olivia', '불 꺼진 동네에 대고 전기 아끼라는 광고. …이것도 찍어 둬야지.', { anim: 'no', cam: 'close:olivia' });
       UI.sfx('tick');
       d.hide(); } },
-    { id: 'note', at: V(3.4, 0, 1.4), label: '탁자 위 내 수첩', after: objective, enabled: () => !s.quiz.c2q6?.done, run: async () => {
+    { id: 'note', at: V(3.4, 0, 1.4), label: '탁자 위 내 수첩', after: () => { objective(); if (done() >= 2) d.endExplore('all'); }, enabled: () => !s.quiz.c2q6?.done, run: async () => {
       d.place('olivia', V(3.4, 0, 1.4), d.P.notebook); d.cam({ pos: V(4.0, 1.7, 0.6), look: d.P.notebook });
       await d.narr('(랜턴 옆에 펼쳐 둔 수첩. 「우리 동네 하루 전기」 띠그래프 밑그림. 띠 길이를 아직 못 정했다.)');
       await d.quiz('c2q6', '올리비아의 수첩', { npc: '올리비아의 띠그래프 수첩' });
       await d.line('olivia', '됐다. 이걸 지도 옆에 붙이면, 누가 봐도 알겠지.', { anim: 'yes', cam: 'close:olivia' });
       d.hide(); } },
-    { id: 'liv', at: V(-0.4, 0, -4.4), label: '★ 난간 앞의 리암', main: true, radius: 1.8, after: objective, enabled: () => true, run: async () => {
-      if (done() < 2) { await d.line('riam', '천천히 해. 나는 여기서 불빛 세고 있을게.', { cam: 'close:riam' }); d.hide(); return; }
-      return 'end'; }, once: false },
   ];
   objective();
-  for (;;) { const r = await d.explore('옥상에서 오늘 기록 정리하기', hs.filter(h => h.enabled()), { count: `${done()} / 2` }); if (r === 'liv' && done() >= 2) break; if (done() >= 2 && r === 'all') break; }
+  // ① 기록 두 가지 정리 → ② 난간 앞 리암에게 (한 번만 말이 걸리게 따로 둠)
+  { const list = hs.filter(h => h.enabled()); if (list.length) await d.explore('옥상에서 오늘 기록 정리하기', list, { count: `${done()} / 2` }); }
+  UI.setObjective('난간 앞의 리암에게 가기', '');
+  await d.explore('난간 앞의 리암에게 가기', [{ id: 'liv', at: V(-0.4, 0, -4.4), label: '★ 난간 앞의 리암', main: true, run: async () => {}, after: () => d.endExplore('all') }]);
   UI.setExplore(false); UI.setObjective('');
   d.place('olivia', V(-1.3, 0, -4.9), V(-1.3, 1, -30)); d.place('riam', V(-0.2, 0, -4.7), V(-0.2, 1, -30));
   d.cam({ pos: V(-0.8, 1.5, -2.2), look: V(-1.0, 1.2, -6.5) });
@@ -456,7 +457,7 @@ async function roof(d) {
   await d.narr('(찰칵. 깜깜한 동네와 환한 타워를 한 장에 담았다.)');
   d.faceEach('olivia', 'riam');
   await d.line('olivia', '…아까 삼촌 말. 미안해. 삼촌 원래 그런 사람 아니야. 넥서스에서 잘리고 나서 그래.', { anim: 'sad', cam: { pos: V(1.0, 1.5, -3.4), look: V(-1.3, 1.35, -4.9) } });
-  await d.line('olivia', '너 아까 삼촌한테 그렇게 말해 준 거… 고마웠어. 근데 너, 손 떨렸어. 싫으면 싫다고 해도 돼.', { emph: true, anim: 'look' });
+  await d.line('olivia', '너 아까 삼촌한테 그렇게 말해 준 거… 고마웠어. 근데 너, 손 떨렸어. 싫으면 싫다고 해도 돼.', { emph: true });
   await d.line('riam', '…올리비아는 로봇을 어떻게 생각해?', { cam: 'close:riam' });
   await d.line('olivia', '나? …모르겠어. 9년 전 이맘때도 이렇게 더웠대. 그날 엄마가— 아, 됐다. 이건 나중에.', { anim: 'sad', cam: 'close:olivia' });
   await d.narr('(말을 삼키고 카메라를 들었다.)');
