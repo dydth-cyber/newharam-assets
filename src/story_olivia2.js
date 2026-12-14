@@ -24,7 +24,7 @@ export const OLIVIA2_FLOW = [
   { id: '2B', label: '"고철로 녹여 버려야 돼"', options: [{ label: '리암 편을 든다' }, { label: '삼촌 손을 잡고 말한다' }] },
   { id: '2C', label: '가게 문 앞의 낯선 목소리', options: [{ label: '수첩에 적어 둔다' }, { label: '내일 삼촌에게 묻기로 한다' }, { label: '못 들은 척한다' }] },
 ];
-export const OLIVIA2_SCENES = ['ch2-start', 'ch2-town', 'ch2-dinner', 'ch2-roof', 'ch2-summary', 'ch2-done'];
+export const OLIVIA2_SCENES = ['ch2-start', 'ch2-town', 'ch2-dinner', 'ch2-roof', 'ch2-summary'];
 
 export async function runOlivia2(d, scene) {
   const i = Math.max(0, OLIVIA2_SCENES.indexOf(scene));
@@ -511,8 +511,7 @@ async function summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow: OLIVIA2_FLOW, path: s.path, next: '3장 · 들켜버린 마음 (준비 중)',
+    flow: OLIVIA2_FLOW, path: s.path, next: '3장 · 들켜버린 마음',
   });
-  await UI.titleCard('들켜버린 마음', '올리비아 3장 · 준비 중', 2400);
-  s.chapterStart = { ...s.bonds }; d.save('ch2-done');
+  s.chapterStart = { ...s.bonds }; d.save('ch3-start');
 }

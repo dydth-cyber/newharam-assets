@@ -13,6 +13,7 @@ import { playMapQuest } from './mg_mapquest.js';
 import * as UI from './ui.js';
 import { playMusic, withMusic } from './audio.js';
 import { runOlivia2, OLIVIA2_FLOW, OLIVIA2_SCENES } from './story_olivia2.js';
+import { runOlivia3, OLIVIA3_FLOW, OLIVIA3_SCENES } from './story_olivia3.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -28,7 +29,7 @@ export const OLIVIA_FLOW = [
   { id: '1A', label: '노을 운동장의 전학생', options: [{ label: '먼저 말을 건다' }, { label: '모른 척 셔터만 누른다' }] },
   { id: '1B', label: '늦게 온 삼촌', options: [{ label: '"늦었잖아!"' }, { label: '말없이 팔짱을 낀다' }, { label: '사진 한 장' }] },
 ];
-export const OLIVIA_SCENES = ['opening', 'ch1-start', 'ch1-class', 'ch1-school', 'ch1-yard', 'ch1-gate', 'ch1-summary', ...OLIVIA2_SCENES];
+export const OLIVIA_SCENES = ['opening', 'ch1-start', 'ch1-class', 'ch1-school', 'ch1-yard', 'ch1-gate', 'ch1-summary', ...OLIVIA2_SCENES, ...OLIVIA3_SCENES];
 
 export async function runOlivia(d) {
   d.mainId = 'olivia';
@@ -37,8 +38,9 @@ export async function runOlivia(d) {
   s.bonds ??= { riam: 10, tony: 50 };
   s.bonds.riam ??= 10; s.bonds.tony ??= 50;
   s.chapterStart ??= { ...s.bonds };
-  if (s.scene === 'ch1-done') s.scene = 'ch2-start'; // 1장까지만 있던 때의 저장
-  d.flow = [...OLIVIA_FLOW, ...OLIVIA2_FLOW];
+  if (s.scene === 'ch1-done') s.scene = 'ch2-start'; // 예전 저장
+  if (s.scene === 'ch2-done') s.scene = 'ch3-start';
+  d.flow = [...OLIVIA_FLOW, ...OLIVIA2_FLOW, ...OLIVIA3_FLOW];
   const at = () => Math.max(0, OLIVIA_SCENES.indexOf(s.scene));
   const IDX = Object.fromEntries(OLIVIA_SCENES.map((k, i) => [k, i]));
   if (at() <= IDX.opening) await opening(d);
@@ -49,6 +51,7 @@ export async function runOlivia(d) {
   if (at() <= IDX['ch1-gate']) await gate(d);
   if (at() <= IDX['ch1-summary']) await summary(d);
   if (at() <= IDX['ch2-summary']) await runOlivia2(d, OLIVIA_SCENES[Math.max(at(), IDX['ch2-start'])]);
+  if (at() <= IDX['ch3-summary']) await runOlivia3(d, OLIVIA_SCENES[Math.max(at(), IDX['ch3-start'])]);
 }
 
 function addBills(map) {

@@ -179,7 +179,7 @@ export async function buildLab({ mode = 'night' } = {}) {
 }
 
 /* ================= 하람중학교 ================= */
-export async function buildSchool({ mode = 'day', debate = false } = {}) {
+export async function buildSchool({ mode = 'day', debate = false, emptyClass = false } = {}) {
   const [P] = await Promise.all([loadPhotos(['wood_floor', 'plaster', 'brick', 'paving', 'grass', 'concrete', 'seoul_landsat']), loadProps(), loadPack('school'), loadPack('ruins'), loadPack('furn')]);
   const B = new Builder();
   const dusk = mode === 'dusk';
@@ -270,7 +270,7 @@ export async function buildSchool({ mode = 'day', debate = false } = {}) {
   const LIAM_DESK = 13, OLIVIA_DESK = 12; // 3열의 3·4번째 (창가 쪽)
   const seated = desks.filter((_, i) => ![LIAM_DESK, OLIVIA_DESK, 4, 9, 17].includes(i)).map(([x, z]) => [x + 0.5, z]);
   // 반 친구들: 주인공들과 같은 그림체의 NPC 두 종류(남학생·여학생)를 앉은 자세로 굳혀 복사
-  const crowd = await addSeatedVRMCrowd(B.group, seated, ['npc2', 'npc3'], { face: -Math.PI / 2 });
+  const crowd = emptyClass ? null : await addSeatedVRMCrowd(B.group, seated, ['npc2', 'npc3'], { face: -Math.PI / 2 }); // 방과 후에는 빈 교실
   if (crowd) B.updaters.push(crowd.update);
   // 교실 뒤 사물함·게시판
   const lockerM = M(0xffffff, { map: lockerTex('#6f93b8', 1, 3), metalness: 0.35, roughness: 0.5 });
