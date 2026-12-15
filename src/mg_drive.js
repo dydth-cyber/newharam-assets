@@ -69,7 +69,7 @@ export function playDrive(d, { rider = 'olivia', driver = 'tony' } = {}) {
       if (st.win) { st.over = true; st.hits = 0; S.end('done'); return; }
       const k = S.stick();
       // 속력: 위 = 빠르게, 아래 = 천천히, 놓으면 보통
-      const want = st.stall > 0 ? 0.6 : k.y < -0.3 ? FAST : k.y > 0.3 ? SLOW : CRUISE;
+      const want = st.stall > 0 ? 0.6 : k.y > 0.3 ? FAST : k.y < -0.3 ? SLOW : CRUISE;
       st.stall = Math.max(0, st.stall - dt);
       st.v += (want - st.v) * Math.min(1, dt * 2.2);
       // 핸들: 화면 오른쪽 = 차의 오른쪽(-z)

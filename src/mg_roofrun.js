@@ -115,7 +115,7 @@ export function playRoofRun(d, { runner = 'olivia' } = {}) {
       // 이동 (화면 기준: 위 = 앞(-x), 오른쪽 = -z)
       const k = S.stick(), mag = Math.hypot(k.x, k.y);
       const p = st.p, prevY = p.y;
-      if (mag > 0.12) { const mx = k.y / mag, mz = -k.x / mag, sp = RUN * Math.min(1, mag); p.x += mx * sp * dt; p.z += mz * sp * dt; st.heading = Math.atan2(mx, mz); }
+      if (mag > 0.12) { const mx = -k.y / mag, mz = -k.x / mag, sp = RUN * Math.min(1, mag); p.x += mx * sp * dt; p.z += mz * sp * dt; st.heading = Math.atan2(mx, mz); }
       if (st.gust > 0) p.z += st.gustDir * GUST * dt;
       // 점프·중력
       if (wantJump && st.ground) { st.vy = JUMP; st.ground = null; sfx('ok'); }
