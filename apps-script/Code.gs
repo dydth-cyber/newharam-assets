@@ -14,7 +14,7 @@ const SH = {
   students: ['학생', ['학급 코드', '번호', '이름', '비밀번호(암호화)', '가입일', '마지막 접속']],
   saves: ['저장', ['학급 코드', '번호', '이름', '마지막 저장', '진행 상황', '미니게임 별', '해결 문항', '처음에 맞힌 문항', '저장 데이터(건드리지 마세요)']],
   chapters: ['챕터 정리', ['학급 코드', '학급 이름', '번호', '이름', '이야기', '챕터', '상태', '해결 문항', '처음에 맞힌 문항', '틀린 횟수', '미니게임 별', '마지막 갱신']],
-  wrongs: ['오답 기록', ['시각', '학급 코드', '학급 이름', '번호', '이름', '이야기', '챕터', '문항', '단원', '문제', '학생이 고른 답', '정답', '몇 번째 시도']],
+  wrongs: ['오답 기록', ['시각', '학급 코드', '학급 이름', '번호', '이름', '이야기', '챕터', '문항', '단원', '문제', '학생이 고른 답', '정답', '몇 번째 시도', '해설']],
 };
 
 function doGet() {
@@ -31,7 +31,10 @@ function sheet_(key) {
   let sh = ss.getSheetByName(name);
   if (sh && sh.getLastRow() >= 1) {
     const cur = sh.getRange(1, 1, 1, head.length).getValues()[0].map(String);
-    if (cur.join('|') !== head.join('|')) { sh.setName(name + '(이전 ' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'MMdd-HHmm') + ')'); sh = null; }
+    // 뒤에 칸만 새로 늘어난 경우(예: 오답 기록에 '해설' 칸 추가)는 기록을 그대로 두고 머리글만 채움
+    const used = cur.filter(String).length;
+    if (used < head.length && cur.slice(0, used).join('|') === head.slice(0, used).join('|')) sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#eef2f7');
+    else if (cur.join('|') !== head.join('|')) { sh.setName(name + '(이전 ' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'MMdd-HHmm') + ')'); sh = null; }
   }
   if (!sh) {
     sh = ss.insertSheet(name);
@@ -93,7 +96,7 @@ function classReport(tid, tpw, code) {
   const saves = {}; rows_('saves').filter(r => str(r[0]) === c.code).forEach(r => { saves[Number(r[1])] = { progress: str(r[4]), stars: str(r[5]), solved: r[6], first: r[7], at: r[3] ? new Date(r[3]).getTime() : 0 }; });
   const chapters = rows_('chapters').filter(r => str(r[0]) === c.code).map(r => ({ no: Number(r[2]), name: str(r[3]), char: str(r[4]), ch: str(r[5]), status: str(r[6]), solved: r[7], first: r[8], wrong: r[9], stars: str(r[10]) }));
   const wr = rows_('wrongs').filter(r => str(r[1]) === c.code);
-  const wrongs = wr.slice(-3000).map(r => ({ at: r[0] ? new Date(r[0]).getTime() : 0, no: Number(r[3]), name: str(r[4]), char: str(r[5]), ch: str(r[6]), q: str(r[7]), unit: str(r[8]), ask: str(r[9]), ans: str(r[10]), right: str(r[11]), n: Number(r[12]) }));
+  const wrongs = wr.slice(-3000).map(r => ({ at: r[0] ? new Date(r[0]).getTime() : 0, no: Number(r[3]), name: str(r[4]), char: str(r[5]), ch: str(r[6]), q: str(r[7]), unit: str(r[8]), ask: str(r[9]), ans: str(r[10]), right: str(r[11]), n: Number(r[12]), explain: str(r[13] || '') }));
   students.sort((a, b) => a.no - b.no);
   return { ok: true, cls: c, students: students, saves: saves, chapters: chapters, wrongs: wrongs };
 }
@@ -172,7 +175,7 @@ function saveGame(code, no, pw, json, outbox) {
     // 오답 기록 (장면 저장 때 함께 온 것)
     let list = []; try { list = JSON.parse(outbox || '[]') || []; } catch (e) {}
     if (list.length) {
-      const out = list.slice(0, 200).map(w => [w.at ? new Date(w.at) : now, s.code, c.name, s.no, s.name, CHAR_NAMES[w.char] || w.char || '', CH_LABEL(qChapter_(w.q)), w.q || '', w.unit || '', String(w.ask || '').slice(0, 400), String(w.ans || '').slice(0, 300), String(w.right || '').slice(0, 300), w.n || 1]);
+      const out = list.slice(0, 200).map(w => [w.at ? new Date(w.at) : now, s.code, c.name, s.no, s.name, CHAR_NAMES[w.char] || w.char || '', CH_LABEL(qChapter_(w.q)), w.q || '', w.unit || '', String(w.ask || '').slice(0, 400), String(w.ans || '').slice(0, 300), String(w.right || '').slice(0, 300), w.n || 1, String(w.explain || '').slice(0, 400)]);
       const ws = sheet_('wrongs'); ws.getRange(ws.getLastRow() + 1, 1, out.length, out[0].length).setValues(out);
     }
     // 챕터 정리 (학생 × 이야기 × 챕터 한 줄씩)

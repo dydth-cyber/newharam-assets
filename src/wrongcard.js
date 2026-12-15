@@ -1,6 +1,10 @@
 // 선생님 화면: 학생별 오답 노트를 그림(PNG)으로 만들기 — 한 학생 저장 / 반 전체 저장(ZIP)
 // 한 장에 문항 6개씩, 넘치면 여러 장. 같은 문항을 여러 번 틀렸으면 마지막에 고른 답과 틀린 횟수로 한 칸.
 import JSZip from 'jszip';
+import { staticExplain } from './quiz.js';
+import { ALT } from './quiz_alt.js';
+const CID = { '오드리': 'audrey', '리암': 'riam', '토니': 'tony', '올리비아': 'olivia' };
+const explainOf = w => strip(w.explain) || strip(staticExplain(CID[w.char] || w.char, w.q, ALT));
 
 const W = 1240, PAD = 56, PER = 6;
 const FONT = '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
@@ -30,11 +34,17 @@ function wrapLines(g, text, maxW) {
 }
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 
+// 세로로 두 칸: 왼쪽 = 문제·내가 고른 답·다시 풀기 칸 / 오른쪽 = 정답·해설
+const CW = W - PAD * 2, LW = 640, RX = PAD + LW, RW = CW - LW;
 function measureItem(g, w) {
-  const inner = W - PAD * 2 - 48;
-  g.font = `700 25px ${FONT}`; const q = wrapLines(g, w.ask, inner).slice(0, 6);
-  g.font = `500 22px ${FONT}`; const a = wrapLines(g, '내가 고른 답  ' + strip(w.ans), inner - 10).slice(0, 3); const r = wrapLines(g, '정답  ' + strip(w.right), inner - 10).slice(0, 3);
-  return { q, a, r, h: 58 + q.length * 36 + 14 + (a.length + r.length) * 31 + 24 + 90 };
+  const li = LW - 48, ri = RW - 44;
+  g.font = `700 24px ${FONT}`; const q = wrapLines(g, w.ask, li).slice(0, 7);
+  g.font = `500 21px ${FONT}`; const a = wrapLines(g, strip(w.ans), li - 30).slice(0, 3);
+  g.font = `700 22px ${FONT}`; const r = wrapLines(g, strip(w.right), ri - 30).slice(0, 5);
+  g.font = `500 20px ${FONT}`; const ex = explainOf(w); const e = ex ? wrapLines(g, ex, ri).slice(0, 8) : [];
+  const lh = 72 + q.length * 34 + 16 + 30 + a.length * 30 + 20 + 100;
+  const rh = 72 + 30 + r.length * 32 + (e.length ? 22 + 30 + e.length * 30 : 0) + 24;
+  return { q, a, r, e, h: Math.max(lh, rh) };
 }
 
 // 한 학생 → 캔버스 여러 장
@@ -45,7 +55,8 @@ export async function studentCards({ cls, student, wrongs }) {
   const meas = document.createElement('canvas').getContext('2d');
   return pages.map((page, pi) => {
     const ms = page.map(w => measureItem(meas, w));
-    const H = 210 + ms.reduce((s, m) => s + m.h + 22, 0) + (page.length ? 0 : 120) + 90;
+    const TOP = 222;
+    const H = TOP + ms.reduce((s, m) => s + m.h + 22, 0) + (page.length ? 0 : 120) + 80;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
     // 바탕: 공책 종이
     g.fillStyle = '#fbf7ee'; g.fillRect(0, 0, W, H);
@@ -58,32 +69,49 @@ export async function studentCards({ cls, student, wrongs }) {
     g.font = `500 22px ${FONT}`; g.fillStyle = '#b7c7d8'; g.textAlign = 'right';
     g.fillText(`${strip(cls.name)} · ${dstr()} 기준`, W - PAD, 62);
     g.fillText(`틀린 문항 ${items.length}개${pages.length > 1 ? ` · ${pi + 1}/${pages.length}쪽` : ''}`, W - PAD, 104); g.textAlign = 'left';
-    let y = 182;
-    if (!page.length) { g.fillStyle = '#2e7d32'; g.font = `800 30px ${FONT}`; g.fillText('아직 틀린 문항이 없어요. 멋져요!', PAD, y + 60); }
+    if (!page.length) { g.fillStyle = '#2e7d32'; g.font = `800 30px ${FONT}`; g.fillText('아직 틀린 문항이 없어요. 멋져요!', PAD, TOP + 40); return cv; }
+    // 칸 제목 + 가운데 접는 선
+    g.font = `900 22px ${FONT}`;
+    g.fillStyle = '#1d2b3a'; g.fillText('문제', PAD + 6, 190);
+    g.fillStyle = '#2e7d32'; g.fillText('정답 · 해설', RX + 24, 190);
+    g.fillStyle = '#9a8f78'; g.font = `500 16px ${FONT}`; g.textAlign = 'right'; g.fillText('✂ 가운데 선을 접어 정답을 가리고 다시 풀어 봐요', W - PAD, 190); g.textAlign = 'left';
+    let y = TOP;
     page.forEach((w, i) => {
-      const m = ms[i], x = PAD, cw = W - PAD * 2;
-      g.fillStyle = '#ffffff'; rr(g, x, y, cw, m.h, 16); g.fill(); g.strokeStyle = '#d9cdb5'; g.lineWidth = 2; g.stroke();
+      const m = ms[i], x = PAD;
+      g.fillStyle = '#ffffff'; rr(g, x, y, CW, m.h, 16); g.fill();
+      g.fillStyle = '#f1f8f1'; g.save(); rr(g, x, y, CW, m.h, 16); g.clip(); g.fillRect(RX, y, RW, m.h); g.restore();
+      g.strokeStyle = '#d9cdb5'; g.lineWidth = 2; rr(g, x, y, CW, m.h, 16); g.stroke();
       // 번호 동그라미 + 단원 띠
       const n = pi * PER + i + 1;
       g.fillStyle = '#e46a5a'; g.beginPath(); g.arc(x + 34, y + 34, 20, 0, 7); g.fill();
       g.fillStyle = '#fff'; g.font = `900 22px ${FONT}`; g.textAlign = 'center'; g.fillText(String(n), x + 34, y + 42); g.textAlign = 'left';
       const tag = [w.char, w.ch, strip(w.unit)].filter(Boolean).join(' · ');
-      g.font = `700 19px ${FONT}`; const tw = Math.min(cw - 120, g.measureText(tag).width + 28);
-      g.fillStyle = '#e8f1fb'; rr(g, x + 66, y + 16, tw, 36, 18); g.fill(); g.fillStyle = '#2b5c8a'; g.fillText(tag, x + 80, y + 41, cw - 150);
-      if (w.times > 1) { g.fillStyle = '#b4532a'; g.font = `800 19px ${FONT}`; g.textAlign = 'right'; g.fillText(`${w.times}번 틀림`, x + cw - 22, y + 41); g.textAlign = 'left'; }
-      let yy = y + 92;
-      g.fillStyle = '#1d2b3a'; g.font = `700 25px ${FONT}`; m.q.forEach(l => { g.fillText(l, x + 24, yy); yy += 36; });
-      yy += 8;
-      g.font = `500 22px ${FONT}`;
-      m.a.forEach((l, k) => { g.fillStyle = '#c62828'; if (k === 0) { g.fillText('✗', x + 24, yy); } g.fillText(l, x + 52, yy); yy += 31; });
-      m.r.forEach((l, k) => { g.fillStyle = '#2e7d32'; if (k === 0) { g.fillText('✓', x + 24, yy); } g.fillText(l, x + 52, yy); yy += 31; });
-      // 비계: 내 생각 칸
-      yy += 10;
-      g.fillStyle = '#8a7a5c'; g.font = `700 19px ${FONT}`; g.fillText('왜 틀렸을까? / 다시 풀어 보면', x + 24, yy + 18);
-      g.strokeStyle = '#c9bb9c'; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(x + 300, yy + 22); g.lineTo(x + cw - 24, yy + 22); g.moveTo(x + 24, yy + 54); g.lineTo(x + cw - 24, yy + 54); g.stroke(); g.setLineDash([]);
+      g.font = `700 18px ${FONT}`; const tw = Math.min(LW - 90, g.measureText(tag).width + 28);
+      g.fillStyle = '#e8f1fb'; rr(g, x + 66, y + 16, tw, 36, 18); g.fill(); g.fillStyle = '#2b5c8a'; g.fillText(tag, x + 80, y + 40, tw - 28);
+      // 왼쪽: 문제
+      let yy = y + 90;
+      g.fillStyle = '#1d2b3a'; g.font = `700 24px ${FONT}`; m.q.forEach(l => { g.fillText(l, x + 24, yy); yy += 34; });
+      yy += 16;
+      g.fillStyle = '#c62828'; g.font = `800 19px ${FONT}`; g.fillText(`✗ 내가 고른 답${w.times > 1 ? `  (${w.times}번 틀림)` : ''}`, x + 24, yy); yy += 30;
+      g.font = `500 21px ${FONT}`; m.a.forEach(l => { g.fillText(l, x + 54, yy); yy += 30; });
+      // 비계: 다시 풀기 칸 (카드 아래쪽에 붙임)
+      const sy = y + m.h - 92;
+      g.fillStyle = '#8a7a5c'; g.font = `700 18px ${FONT}`; g.fillText('왜 틀렸을까? / 다시 풀어 보면', x + 24, sy + 18);
+      g.strokeStyle = '#c9bb9c'; g.lineWidth = 2; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(x + 290, sy + 22); g.lineTo(RX - 24, sy + 22); g.moveTo(x + 24, sy + 58); g.lineTo(RX - 24, sy + 58); g.stroke(); g.setLineDash([]);
+      // 오른쪽: 정답·해설
+      let ry = y + 40;
+      g.fillStyle = '#2e7d32'; g.font = `900 20px ${FONT}`; g.fillText('✓ 정답', RX + 24, ry); ry += 34;
+      g.font = `700 22px ${FONT}`; m.r.forEach(l => { g.fillText(l, RX + 30, ry); ry += 32; });
+      if (m.e.length) {
+        ry += 10; g.strokeStyle = '#cfe3cf'; g.lineWidth = 1; g.beginPath(); g.moveTo(RX + 24, ry - 4); g.lineTo(RX + RW - 24, ry - 4); g.stroke();
+        ry += 24; g.fillStyle = '#5d6b4f'; g.font = `900 18px ${FONT}`; g.fillText('해설', RX + 24, ry); ry += 30;
+        g.fillStyle = '#33402b'; g.font = `500 20px ${FONT}`; m.e.forEach(l => { g.fillText(l, RX + 24, ry); ry += 30; });
+      }
       y += m.h + 22;
     });
-    g.fillStyle = '#9a8f78'; g.font = `500 17px ${FONT}`; g.fillText('문항은 풀 때마다 숫자가 바뀌어요. 여기 적힌 것은 학생이 그때 받은 문제예요.', PAD, H - 34);
+    // 가운데 접는 선 (페이지 위아래로)
+    g.strokeStyle = '#8a7a5c'; g.lineWidth = 2; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(RX, 166); g.lineTo(RX, H - 60); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#9a8f78'; g.font = `500 17px ${FONT}`; g.fillText('문항은 풀 때마다 숫자가 바뀌어요. 여기 적힌 것은 학생이 그때 받은 문제예요.', PAD, H - 30);
     return cv;
   });
 }

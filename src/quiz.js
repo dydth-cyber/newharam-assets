@@ -238,7 +238,7 @@ export function runQuiz(id, { npcName, ctx } = {}) {
     const ready = v => { ok.disabled = !v; };
     const finish = (correct) => {
       viewer?.dispose?.();
-      closeModal(); resolve({ correct, attempts, answerText: state.answerText, wrongs: state.wrongs || [], info: { ask: q.ask || '', unit: q.unit || '', right: rightText(q) } });
+      closeModal(); resolve({ correct, attempts, answerText: state.answerText, wrongs: state.wrongs || [], info: { ask: q.ask || '', unit: q.unit || '', right: rightText(q), explain: q.explain || '' } });
     };
     const showExplain = (good) => {
       sfx(good ? 'good' : 'bad');
@@ -1078,4 +1078,12 @@ export function prepareQuestion(base, id, ctx, isAlt = false) {
   if (q.type === 'order') { do q.start = shuffle(q.items.map((_, i) => i)); while (q.start.every((v, i) => v === i) || q.start.filter((v, i) => v === i).length > 1); }
   if (q.type === 'net' && !GEN[id]) { const idx = shuffle(q.nets.map((_, i) => i)); q.nets = idx.map(i => q.nets[i]); q.answer = idx.indexOf(q.answer); }
   return q;
+}
+
+// 선생님 화면 오답 노트용: 숫자가 고정된 문항이면 게임 속 해설을 돌려줌 (숫자가 바뀌는 문항은 빈칸)
+export function staticExplain(charId, id, ALT) {
+  const alt = ALT?.[charId]?.[id];
+  if (alt) return (alt.gen || alt.pool) ? '' : (alt.explain || '');
+  const b = QUESTIONS[id]; if (!b || GEN[id] || b.gen || b.pool) return '';
+  return b.explain || '';
 }
