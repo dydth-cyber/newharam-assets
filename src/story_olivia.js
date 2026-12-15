@@ -15,6 +15,7 @@ import { playMusic, withMusic } from './audio.js';
 import { runOlivia2, OLIVIA2_FLOW, OLIVIA2_SCENES } from './story_olivia2.js';
 import { runOlivia3, OLIVIA3_FLOW, OLIVIA3_SCENES } from './story_olivia3.js';
 import { runOlivia4, OLIVIA4_FLOW, OLIVIA4_SCENES } from './story_olivia4.js';
+import { runOlivia5, OLIVIA5_FLOW, OLIVIA5_SCENES } from './story_olivia5.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -30,7 +31,7 @@ export const OLIVIA_FLOW = [
   { id: '1A', label: '노을 운동장의 전학생', options: [{ label: '먼저 말을 건다' }, { label: '모른 척 셔터만 누른다' }] },
   { id: '1B', label: '늦게 온 삼촌', options: [{ label: '"늦었잖아!"' }, { label: '말없이 팔짱을 낀다' }, { label: '사진 한 장' }] },
 ];
-export const OLIVIA_SCENES = ['opening', 'ch1-start', 'ch1-class', 'ch1-school', 'ch1-yard', 'ch1-gate', 'ch1-summary', ...OLIVIA2_SCENES, ...OLIVIA3_SCENES, ...OLIVIA4_SCENES];
+export const OLIVIA_SCENES = ['opening', 'ch1-start', 'ch1-class', 'ch1-school', 'ch1-yard', 'ch1-gate', 'ch1-summary', ...OLIVIA2_SCENES, ...OLIVIA3_SCENES, ...OLIVIA4_SCENES, ...OLIVIA5_SCENES];
 
 export async function runOlivia(d) {
   d.mainId = 'olivia';
@@ -42,7 +43,8 @@ export async function runOlivia(d) {
   if (s.scene === 'ch1-done') s.scene = 'ch2-start'; // 예전 저장
   if (s.scene === 'ch2-done') s.scene = 'ch3-start';
   if (s.scene === 'ch3-done') s.scene = 'ch4-start';
-  d.flow = [...OLIVIA_FLOW, ...OLIVIA2_FLOW, ...OLIVIA3_FLOW, ...OLIVIA4_FLOW];
+  if (s.scene === 'ch4-done') s.scene = 'ch5-start';
+  d.flow = [...OLIVIA_FLOW, ...OLIVIA2_FLOW, ...OLIVIA3_FLOW, ...OLIVIA4_FLOW, ...OLIVIA5_FLOW];
   const at = () => Math.max(0, OLIVIA_SCENES.indexOf(s.scene));
   const IDX = Object.fromEntries(OLIVIA_SCENES.map((k, i) => [k, i]));
   if (at() <= IDX.opening) await opening(d);
@@ -55,6 +57,7 @@ export async function runOlivia(d) {
   if (at() <= IDX['ch2-summary']) await runOlivia2(d, OLIVIA_SCENES[Math.max(at(), IDX['ch2-start'])]);
   if (at() <= IDX['ch3-summary']) await runOlivia3(d, OLIVIA_SCENES[Math.max(at(), IDX['ch3-start'])]);
   if (at() <= IDX['ch4-summary']) await runOlivia4(d, OLIVIA_SCENES[Math.max(at(), IDX['ch4-start'])]);
+  if (at() <= IDX['ch5-summary']) await runOlivia5(d, OLIVIA_SCENES[Math.max(at(), IDX['ch5-start'])]);
 }
 
 function addBills(map) {

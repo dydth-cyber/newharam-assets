@@ -1782,11 +1782,11 @@ function plazaCast() {
     printer: { robot: 'bitty', name: '현수막 인쇄 로봇', tint: 0.75, at: 'printer', face: Math.PI / 2 },
     snack: { model: 'npc4', name: '시위 간식을 나누는 이웃', at: 'snack', face: 0, motions: PLAZA_NPC },
     election: { robot: 'bitty', name: '구청장 선거 홍보관 로봇', tint: 0.12, at: 'election', face: Math.PI / 2 },
-    voter: { model: 'npc4', name: '선거 공보를 보는 주민', at: 'voter', face: 0.6, motions: PLAZA_NPC },
+    voter: { model: 'npc1', name: '선거 공보를 보는 주민', at: 'voter', face: 0.6, motions: PLAZA_NPC },
     civic: { robot: 'bitty', name: '시민 상담 로봇', tint: 0.62, at: 'civic', face: -Math.PI / 2 },
     rep: { model: 'npc5', name: '이주에 반대하는 주민 대표', at: 'rep', face: 0, motions: PLAZA_NPC },
-    merchant: { model: 'npc6', name: '재래시장 상인', at: 'merchant', face: Math.PI, motions: PLAZA_NPC },
-    labor: { model: 'npc5', name: '노동 상담소 직원', at: 'labor', face: -Math.PI / 2, motions: PLAZA_NPC },
+    merchant: { model: 'npc2', name: '재래시장 상인', at: 'merchant', face: Math.PI, motions: PLAZA_NPC },
+    labor: { robot: 'bitty', name: '노동 상담 로봇', tint: 0.4, at: 'labor', face: -Math.PI / 2 },
     mechanic: { robot: 'bitty', name: '녹슨 배터리 단자를 닦는 정비 로봇', tint: 0.88, at: 'mechanic', face: Math.PI },
   };
 }
@@ -1832,7 +1832,7 @@ async function ch5Plaza(d) {
     spot('civic', 'civic', '시민 상담 로봇', 'c5q9', async () => { meet('civic'); await d.line('civic', '시민 상담소입니다. 오늘 문의 1위: "이주 명령, 누가 막을 수 있나요?"', { name: '시민 상담 로봇' }); await d.quiz('c5q9', '시민 상담 로봇'); }),
     spot('rep', 'rep', '이주에 반대하는 주민 대표', 'c5q10', async () => { meet('rep'); await d.line('rep', '토니 씨 조카 친구구나. 우리 대표단은 오늘 끝까지 버틸 거예요. 법으로도요.', { anim: 'talk' }); await d.quiz('c5q10', '이주에 반대하는 주민 대표'); }),
     spot('merchant', 'merchant', '재래시장 상인', 'c5q11', async () => { meet('merchant'); await d.line('merchant', '옛 동네 불이 꺼지면 우리 가게 손님도 다 떠나요. 시장은 서로 사고팔아야 돌아가는데.', { anim: 'sad' }); await d.quiz('c5q11', '재래시장 상인'); }),
-    spot('labor', 'labor', '노동 상담소 직원', 'c5q12', async () => { meet('labor'); await d.line('labor', '순환센터에서 해고된 분들이 상담하러 많이 와요. 일하는 사람에게도 지켜야 할 권리가 있죠.', { anim: 'talk' }); await d.quiz('c5q12', '노동 상담소 직원'); await d.line('riam', '(작게) 일하는 로봇에게는… 어떤 권리가 있을까요.', { cam: 'close:riam' }); }),
+    spot('labor', 'labor', '노동 상담 로봇', 'c5q12', async () => { meet('labor'); await d.line('labor', '삐빅. 순환센터에서 해고된 분들이 상담하러 많이 옵니다. 일하는 사람에게도 지켜야 할 권리가 있습니다.', { name: '노동 상담 로봇' }); await d.quiz('c5q12', '노동 상담 로봇'); await d.line('riam', '(작게) 일하는 로봇에게는… 어떤 권리가 있을까요.', { cam: 'close:riam' }); }),
     spot('mechanic', 'mechanic', '배터리 단자를 닦는 정비 로봇', 'c5q13', async () => { meet('mechanic'); await d.line('mechanic', '삐빅. 발전기 배터리 단자가 녹슬어 하얀 가루가 생겼습니다. 무엇으로 닦을까요?', { name: '정비 로봇' }); await d.quiz('c5q13', '녹슨 배터리 단자를 닦는 정비 로봇'); }),
     spot('stone', 'stoneWall', '빗물에 깎인 시청 머릿돌', 'c5q14', async () => { d.place('riam', 'stoneWall', 'stoneLook'); d.cam({ pos: V(-19.6, 1.6, -7.0), look: V(-21, 1.0, -8.9) }); await d.narr('(1972년에 세운 시청 머릿돌. 글자가 빗물에 깎여 흐릿하다.)'); await d.quiz('c5q14', '산성비에 깎인 머릿돌 앞'); }),
     { id: 'appeal', at: 'appeal', label: '★ 토니의 호소문 책상', main: true, radius: 1.8, after, enabled: () => !s.mg.appeal || (s.mg.appeal.stars || 0) < 2, run: async () => {

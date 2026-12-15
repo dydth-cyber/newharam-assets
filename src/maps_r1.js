@@ -271,7 +271,7 @@ export async function buildSchool({ mode = 'day', debate = false, emptyClass = f
   const seated = desks.filter((_, i) => ![LIAM_DESK, OLIVIA_DESK, 4, 9, 17].includes(i)).map(([x, z]) => [x + 0.5, z]);
   // 반 친구들: 주인공들과 같은 그림체의 NPC 두 종류(남학생·여학생)를 앉은 자세로 굳혀 복사
   const crowd = emptyClass ? null : await addSeatedVRMCrowd(B.group, seated, ['npc2', 'npc3'], { face: -Math.PI / 2 }); // 방과 후에는 빈 교실
-  if (crowd) B.updaters.push(crowd.update);
+  if (crowd) { B.updaters.push(crowd.update); }
   // 교실 뒤 사물함·게시판
   const lockerM = M(0xffffff, { map: lockerTex('#6f93b8', 1, 3), metalness: 0.35, roughness: 0.5 });
   for (let i = 0; i < 9; i++) { B.box(0.5, 1.6, 0.48, lockerM, -3.0, 0, -11.2 + i * 0.52 + 0.26, { cast: false }); }
@@ -386,7 +386,7 @@ export async function buildSchool({ mode = 'day', debate = false, emptyClass = f
     // 운동장
     yard: V(0, 0, 8), bench: V(-9, 0, 5.0), benchLook: V(-9, 0.6, 4.2), olivia: V(-12.1, 0, 11.4), parachute: V(7.5, 0, 9.4), paraLook: V(7.5, 1.6, 10.5), parcel: V(-6.5, 0, 6.6), garden: V(12.7, 0, 4.4),
   });
-  return B.finish({ music: 'school', ambience: 'library', bounds: [-15.7, 15.7, -11.7, 23.6], background: new THREE.Color(dusk ? 0xf2b48a : 0xbfdcf2), fog: new THREE.Fog(dusk ? 0xf2b48a : 0xcfe4f3, 40, 120), portraitBg: new THREE.Color(0x2b3a44), envIntensity: 0.6, exposure: dusk ? 0.9 : 0.9, drawSmart, tv });
+  return B.finish({ music: 'school', ambience: 'library', bounds: [-15.7, 15.7, -11.7, 23.6], background: new THREE.Color(dusk ? 0xf2b48a : 0xbfdcf2), fog: new THREE.Fog(dusk ? 0xf2b48a : 0xcfe4f3, 40, 120), portraitBg: new THREE.Color(0x2b3a44), envIntensity: 0.6, exposure: dusk ? 0.9 : 0.9, drawSmart, tv, crowd });
 }
 
 /* ================= 넥서스 본사 정비실 (밤, 차갑고 위압적인 공간) — 리암 3장 갈림길 ②
