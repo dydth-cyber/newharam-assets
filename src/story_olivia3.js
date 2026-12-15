@@ -30,7 +30,7 @@ export const OLIVIA3_FLOW = [
   { id: '3A', label: '하윤의 질문 "리암, 로봇 맞지?"', options: [{ label: '비밀을 지킨다' }, { label: '사실을 말한다' }, { label: '거리를 둔다' }] },
   { id: '3B', label: '새벽 3시 17분, 삼촌의 혼잣말', options: [{ label: '수첩에 적는다' }, { label: '내일 엄마 얘기를 묻기로' }, { label: '이불을 뒤집어쓴다' }] },
 ];
-export const OLIVIA3_SCENES = ['ch3-start', 'ch3-farm', 'ch3-exit', 'ch3-park', 'ch3-class', 'ch3-dawn', 'ch3-bench', 'ch3-summary', 'ch3-done'];
+export const OLIVIA3_SCENES = ['ch3-start', 'ch3-farm', 'ch3-exit', 'ch3-park', 'ch3-class', 'ch3-dawn', 'ch3-bench', 'ch3-summary'];
 
 export async function runOlivia3(d, scene) {
   const i = Math.max(0, OLIVIA3_SCENES.indexOf(scene));
@@ -474,8 +474,7 @@ async function summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow: OLIVIA3_FLOW, path: s.path, next: '4장 · 같은 꿈 (준비 중)',
+    flow: OLIVIA3_FLOW, path: s.path, next: '4장 · 같은 꿈',
   });
-  await UI.titleCard('같은 꿈', '올리비아 4장 · 준비 중', 2400);
-  s.chapterStart = { ...s.bonds }; d.save('ch3-done');
+  s.chapterStart = { ...s.bonds }; d.save('ch4-start');
 }
