@@ -319,8 +319,7 @@ async function summary(d) {
       { label: '복습 문항 해결', value: `${done} / ${qs.length}` },
       { label: '처음에 바로 맞힌 문항', value: `${first} / ${qs.length}` },
     ],
-    flow: OLIVIA7_FLOW, path: s.path, next: '8장 · 내일을 위한 선택 (준비 중)',
+    flow: OLIVIA7_FLOW, path: s.path, next: '8장 · 내일을 위한 선택',
   });
-  await UI.titleCard('내일을 위한 선택', '올리비아 8장 · 준비 중', 2400);
-  s.chapterStart = { ...s.bonds }; d.save('ch7-done');
+  s.chapterStart = { ...s.bonds }; d.save('ch8-start');
 }
