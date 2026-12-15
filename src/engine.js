@@ -116,7 +116,7 @@ export class Character {
     if (instant) Object.assign(this.expr, this.exprTarget);
   }
   lookAt(target) { this.lookTarget = target; }
-  resetPhysics() { this.root.updateMatrixWorld(true); this.vrm.springBoneManager?.reset(); }
+  resetPhysics() { this.root.updateMatrixWorld(true); this.vrm.springBoneManager?.reset(); this._rp = 3; } // 순간이동 뒤 머리카락이 튀지 않게 몇 프레임 더 되돌림
   faceTowards(p, instant = false) {
     const ang = Math.atan2(p.x - this.root.position.x, p.z - this.root.position.z);
     if (instant) { this.root.rotation.y = ang; this.turnGoal = undefined; } else this.turnGoal = ang; // 바로 돌릴 때는 남아 있던 회전 목표를 지움 (안 지우면 다시 돌아가 뒤통수가 찍힘)
@@ -165,6 +165,7 @@ export class Character {
     head.quaternion.multiply(_q);
     this.extraUpdate?.(dt);
     // 화면이 느려도 물리가 튀지 않게 1/60초 단위로 나눠 계산
+    if (this._rp > 0) { this._rp--; this.vrm.humanoid?.update?.(); this.root.updateMatrixWorld(true); this.vrm.springBoneManager?.reset(); }
     const n = Math.min(4, Math.ceil(dt * 60 - 0.01) || 1);
     for (let i = 0; i < n; i++) this.vrm.update(dt / n);
   }
