@@ -137,7 +137,7 @@ function studentLogin(code, no, pw) {
   const s = student_(code, no, pw); if (!s) return { ok: false, message: '번호나 비밀번호가 맞지 않아요. 처음이라면 [처음 왔어요]를 눌러 가입해 주세요.' };
   sheet_('students').getRange(s.row, 6).setValue(new Date());
   const row = saveRow_(s.code, s.no);
-  const save = row ? sheet_('saves').getRange(row, 9).getValue() : '';
+  const save = row ? sheet_('saves').getRange(row, 9, 1, 6).getValues()[0].map(String).join('') : '';
   return { ok: true, name: s.name, cls: c.name, save: save || '' };
 }
 
@@ -166,7 +166,9 @@ function saveGame(code, no, pw, json, outbox) {
       Object.keys(ch.mg || {}).forEach(k => mg.push((ch.mg[k].name || MG_NAMES[k] || k) + ' ★' + (ch.mg[k].stars || 0)));
       Object.keys(ch.quiz || {}).forEach(k => { if (ch.quiz[k].done) q[0]++; if (ch.quiz[k].correct) q[1]++; }); });
     const sv = sheet_('saves'); const row = saveRow_(s.code, s.no) || sv.getLastRow() + 1;
-    sv.getRange(row, 1, 1, 9).setValues([[s.code, s.no, s.name, now, prog.join(', '), mg.join(', '), q[0], q[1], json]]);
+    // 칸 하나에 5만 자까지만 들어가므로 저장 데이터는 4만 5천 자씩 나눠 9~14번째 칸에 넣음
+    const parts = []; for (let i = 0; i < 6; i++) parts.push(String(json).slice(i * 45000, (i + 1) * 45000));
+    sv.getRange(row, 1, 1, 14).setValues([[s.code, s.no, s.name, now, prog.join(', '), mg.join(', '), q[0], q[1]].concat(parts)]);
     // 오답 기록 (장면 저장 때 함께 온 것)
     let list = []; try { list = JSON.parse(outbox || '[]') || []; } catch (e) {}
     if (list.length) {
