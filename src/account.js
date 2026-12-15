@@ -1,4 +1,5 @@
 // 로그인(학생: 학급 코드 + 번호 + 비밀번호 / 선생님: 아이디 + 비밀번호, 가입 때 인증키) · 선생님 화면
+import { saveStudent, saveClass } from './wrongcard.js';
 import * as UI from './ui.js';
 
 const B = window.NH_BRIDGE || null;
@@ -97,7 +98,7 @@ export function teacherDash(t) {
       try { data = await call('classReport', t.id, t.pw, cur); } catch (x) { M.innerHTML = `<p class="lerr">불러오지 못했어요. [새로고침]을 눌러 주세요.</p><button class="btn ghost" id="rl">새로고침</button>`; M.querySelector('#rl').onclick = load; return; }
       draw();
     };
-    const CHS = ['오프닝·1장', '2장', '3장', '4장'];
+    const CHS = ['오프닝·1장', '2장', '3장', '4장', '5장', '6장', '7장', '8장'];
     const draw = () => {
       const M = W.querySelector('#cmain'), c = data.cls;
       const tabs = [['progress', '진행 상황'], ['wrongq', '오답 모아 보기'], ['wrongs', '학생별 오답'], ['students', '학생 관리']];
@@ -109,7 +110,7 @@ export function teacherDash(t) {
       const V = M.querySelector('#tv');
       if (!data.students.length) { V.innerHTML = `<div class="tdempty"><p>아직 가입한 학생이 없어요. 학생들에게 학급 코드 <b>${c.code}</b>를 알려 주세요.</p></div>`; return; }
       if (view === 'progress') {
-        const cell = (no, ch) => { const r = data.chapters.filter(x => x.no === no && x.ch === ch); if (!r.length) return '<td class="nil">-</td>'; const x = r[0]; return `<td class="${x.status === '완료' ? 'fin' : 'ing'}"><b>${x.status}</b><span>해결 ${x.solved} · 바로 ${x.first} · 오답 ${x.wrong}</span>${x.stars ? `<i>${esc(x.stars)}</i>` : ''}</td>`; };
+        const cell = (no, ch) => { const r = data.chapters.filter(x => x.no === no && x.ch === ch); if (!r.length) return '<td class="nil">-</td>'; const fin = r.every(x => x.status === '완료'); return `<td class="${fin ? 'fin' : 'ing'}">${r.map(x => `<div class="cc"><b>${x.char ? esc(x.char) + ' ' : ''}${x.status}</b><span>해결 ${x.solved} · 바로 ${x.first} · 오답 ${x.wrong}</span>${x.stars ? `<i>${esc(x.stars)}</i>` : ''}</div>`).join('')}</td>`; };
         V.innerHTML = `<div class="tscroll"><table class="ttab"><thead><tr><th>번호</th><th>이름</th><th>지금 위치</th><th>마지막 저장</th>${CHS.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
           ${data.students.map(s => { const sv = data.saves[s.no] || {}; return `<tr><td>${s.no}</td><td>${esc(s.name)}</td><td class="sm">${esc(sv.progress || '아직 시작 전')}</td><td class="sm">${fmt(sv.at)}</td>${CHS.map(ch => cell(s.no, ch)).join('')}</tr>`; }).join('')}</tbody></table></div>
           <p class="tdnote">해결 = 푼 문항 수, 바로 = 처음에 바로 맞힌 문항 수, 오답 = 틀린 횟수</p>`;
@@ -126,7 +127,12 @@ export function teacherDash(t) {
         const mine = data.wrongs.filter(w => w.no === pickNo).sort((a, b) => b.at - a.at);
         V.innerHTML = `<div class="spick">${data.students.map(s => { const n = data.wrongs.filter(w => w.no === s.no).length; return `<button class="${s.no === pickNo ? 'on' : ''}" data-n="${s.no}">${s.no} ${esc(s.name)}<em>${n}</em></button>`; }).join('')}</div>
           ${mine.length ? `<div class="tscroll"><table class="ttab sm"><thead><tr><th>시각</th><th>챕터</th><th>단원</th><th>문제</th><th>고른 답</th><th>정답</th><th>시도</th></tr></thead><tbody>${mine.map(w => `<tr><td>${fmt(w.at)}</td><td>${esc(w.ch)}</td><td>${esc(w.unit)}</td><td>${esc(w.ask)}</td><td class="bad">${esc(w.ans)}</td><td class="good">${esc(w.right)}</td><td>${w.n}번째</td></tr>`).join('')}</tbody></table></div>` : '<div class="tdempty"><p>이 학생은 아직 틀린 문항이 없어요.</p></div>'}`;
+        V.insertAdjacentHTML('afterbegin', `<div class="wcbar"><button class="btn" id="wcOne">🖼 ${pickNo}번 오답 노트 그림으로 저장</button><button class="btn ghost" id="wcAll">🗂 반 전체 오답 노트 저장 (학생마다 한 장 · ZIP)</button><span class="wcmsg" id="wcMsg"></span></div>`);
         V.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { pickNo = +b.dataset.n; draw(); });
+        V.querySelector('#wcOne').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await saveStudent(UI, { cls: c, student: data.students.find(s => s.no === pickNo), wrongs: data.wrongs.filter(w => w.no === pickNo) }); } catch (x) { console.error(x); UI.toast('그림을 만들지 못했어요.', 'down'); } b.disabled = false; };
+        V.querySelector('#wcAll').onclick = async e => { const b = e.currentTarget, msg = V.querySelector('#wcMsg'); b.disabled = true;
+          try { await saveClass(UI, { cls: c, students: data.students, wrongs: data.wrongs }, (n, all) => { msg.textContent = `만드는 중… ${n} / ${all}명`; }); msg.textContent = `${data.students.length}명 저장 완료 (ZIP 파일)`; }
+          catch (x) { console.error(x); msg.textContent = ''; UI.toast('저장하지 못했어요.', 'down'); } b.disabled = false; };
       } else {
         V.innerHTML = `<div class="tscroll"><table class="ttab"><thead><tr><th>번호</th><th>이름</th><th>가입한 날</th><th>마지막 접속</th><th>비밀번호</th></tr></thead><tbody>
           ${data.students.map(s => `<tr><td>${s.no}</td><td>${esc(s.name)}</td><td class="sm">${fmt(s.joined)}</td><td class="sm">${fmt(s.last)}</td><td><button class="btn ghost sm" data-r="${s.no}">초기화</button></td></tr>`).join('')}</tbody></table></div>
