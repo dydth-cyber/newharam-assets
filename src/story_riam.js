@@ -2856,3 +2856,4 @@ async function ch8Summary(d) {
   await UI.titleCard('리암의 이야기', '끝 · 감사합니다', 3000);
   s.chapterStart = { ...s.bonds }; d.save('ch8-done');
 }
+export { ch8Ending as replayEnding };

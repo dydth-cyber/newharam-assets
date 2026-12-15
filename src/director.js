@@ -167,3 +167,16 @@ export class Director {
   }
   save(scene) { if (scene) this.state.scene = scene; this.saveFn?.(this.state); }
 }
+
+// 「저장하고 나가기」로 이야기를 빠져나온 뒤에는 그 이야기의 남은 진행이 화면을 건드리지 않도록 멈춰 둠
+{
+  const never = () => new Promise(() => {});
+  for (const k of ['setMap', 'walk', 'line', 'narr', 'choice', 'quiz', 'explore']) {
+    const f = Director.prototype[k];
+    Director.prototype[k] = function (...a) { return this.dead ? never() : f.apply(this, a); };
+  }
+  for (const k of ['place', 'show', 'face', 'faceEach', 'look', 'cam', 'hide', 'bond', 'save', 'marker']) {
+    const f = Director.prototype[k];
+    Director.prototype[k] = function (...a) { return this.dead ? undefined : f.apply(this, a); };
+  }
+}

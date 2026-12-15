@@ -101,6 +101,18 @@ export function toast(text, kind = '', ms = 2600) {
   requestAnimationFrame(() => t.classList.add('show'));
   setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, ms);
 }
+// 처음 움직일 때 한 번 보여 주는 조작 안내
+export function moveHint() {
+  document.querySelector('.movehint')?.remove();
+  const rows = IS_MOBILE
+    ? [['🕹️', '왼쪽 조이스틱으로 <b>이동</b>'], ['💨', '조이스틱을 끝까지 밀면 <b>달리기</b>'], ['👆', '오른쪽 화면을 손가락으로 끌면 <b>화면이 돌아가요</b>'], ['💬', '가까이 가서 <b>[조사]</b> 버튼으로 말 걸기']]
+    : [['⌨️', 'WASD·방향키로 <b>이동</b>'], ['💨', '<b>Shift</b>를 누른 채 움직이면 <b>달리기</b>'], ['🖱️', '마우스로 화면을 끌거나 <b>Q·R</b>로 <b>화면 돌리기</b> — 돌린 방향 기준으로 걸어요'], ['💬', '가까이 가서 <b>E</b>로 말 걸기·조사']];
+  const box = h('div', 'movehint', `<b class="mht">움직이는 방법</b>${rows.map(([i, t]) => `<p><span>${i}</span><span>${t}</span></p>`).join('')}<button class="btn mhok">알겠어요</button>`);
+  document.body.appendChild(box); requestAnimationFrame(() => box.classList.add('show'));
+  const close = () => { box.classList.remove('show'); setTimeout(() => box.remove(), 400); };
+  box.querySelector('.mhok').onclick = e => { e.stopPropagation(); close(); };
+  setTimeout(close, 9000);
+}
 export function bondToast(name, delta) {
   if (!delta) return;
   sfx(delta > 0 ? 'up' : 'down');
@@ -328,6 +340,7 @@ function openMenu() {
       <p class="mhint">그래픽 품질은 다시 접속하면 적용돼요.</p>
       <button class="btn ghost" id="fsOpen">전체 화면 켜기·끄기</button>
       <button class="btn ghost" id="logOpen">대화 기록 보기</button>
+      ${window.__NH?.exitStory ? '<button class="btn ghost msave" id="saveExit">💾 저장하고 나가기</button><p class="mhint">지금까지 진행한 곳까지 저장하고 인물 고르기 화면으로 돌아가요. 다음에 마지막 장면부터 이어서 할 수 있어요.</p>' : ''}
       <button class="btn" id="mClose">닫기</button>
     </div>`, 'small');
   $('#qual', s).value = QUALITY.level;
@@ -336,7 +349,8 @@ function openMenu() {
   $('#vsfx', s).oninput = e => { setVolumes({ sfx: +e.target.value }); sfx('ok'); };
   $('#fsz', s).oninput = e => { settings.fontScale = +e.target.value; document.documentElement.style.setProperty('--fs', settings.fontScale); saveSettings(); };
   $('#qual', s).onchange = e => { try { localStorage.setItem('nh-quality', e.target.value); } catch {} };
-  $('#logOpen', s).onclick = openLog; $('#mClose', s).onclick = closeModal; $('#fsOpen', s).onclick = () => { closeModal(); toggleFullscreen(); };
+  $('#logOpen', s).onclick = openLog; $('#mClose', s).onclick = closeModal;
+  const se = $('#saveExit', s); if (se) se.onclick = async () => { se.disabled = true; closeModal(); const ok = await window.__NH.saveExit?.(); if (!ok) se.disabled = false; }; $('#fsOpen', s).onclick = () => { closeModal(); toggleFullscreen(); };
 }
 function openLog() {
   const s = openModal(`<h2>대화 기록</h2><div class="log">${log.slice(-80).map(l => `<p${l.emph ? ' style="color:#ffd98a;font-weight:700"' : ''}>${l.speaker ? `<b>${esc(l.speaker)}</b> ` : ''}${esc(l.text)}</p>`).join('') || '<p>아직 대화가 없어요.</p>'}</div><button class="btn" id="lClose">닫기</button>`, 'small');
