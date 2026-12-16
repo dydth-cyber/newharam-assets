@@ -484,7 +484,7 @@ async function ch1Yard(d) {
     const r = await playDodgeball(d, { center: V(6.4, 0, 15), throwers: ['dogyeom', 'hayun', 'jiho'] });
     s.mg.dodgeball = { stars: Math.max(s.mg.dodgeball?.stars || 0, r.stars), catches: r.catches }; d.save();
     d.place('riam', V(6.4, 0, 15), 'dogyeom'); d.place('dogyeom', V(6.4, 0, 13.1), 'riam'); d.faceEach('dogyeom', 'riam'); d.cam('two:riam:dogyeom');
-    await d.line('dogyeom', r.catches >= 2 ? '와, 공을 받았어?! 너 피구 처음 맞아?' : '끝까지 살아남았네! 다음엔 받는 것도 해 보자.', { anim: 'yes' });
+    await d.line('dogyeom', r.catches >= 2 ? '와, 공을 받았어?! 너 피구 처음 맞아?' : (r.hearts > 0 ? '끝까지 살아남았네! 다음엔 받는 것도 해 보자.' : '아깝다, 마지막에 맞았네! 그래도 진짜 오래 버텼어.'), { anim: 'yes' });
     await d.line('riam', '…재미있었어. 이게 "재미있다"인 것 같아.', { cam: 'close:riam' });
     d.bond('classmates', 3);
     d.hide(); await UI.fade(true, 800);
