@@ -71,6 +71,9 @@ export function playAlleyRun(d) {
       for (const ob of st.obs) { if (ob.leg !== st.leg || ob.hit) continue; if (Math.abs(ob.x - st.x) < 0.5 && ob.lane === st.lane && !(ob.low && st.jy > 0.35)) { ob.hit = true; st.hits++; st.stun = 0.9; sfx('bad'); S.shake = 7; P.add(R.root.position.clone().add(V3(0, 2, 0)), '쿵!', '#ff8a80'); } }
       for (const b of st.bats) { b.b.rotation.y += dt * 3; if (b.got || b.leg !== st.leg) continue; if (Math.abs(b.x - st.x) < 0.55 && b.lane === st.lane && st.jy < 1.0) { b.got = true; b.b.visible = false; st.got++; sfx('ok'); P.add(b.b.position.clone().add(V3(0, 1, 0)), '+1', '#69f0ae'); } }
       const [cp, cl] = camFor(); S.cam(cp, cl, 1 - Math.pow(st.t < 0.1 ? 0 : 0.01, dt));
+      // 카메라와 리암 사이에 낀 장애물(이미 지나친 것)은 잠깐 숨겨 화면을 가리지 않게
+      const camX = E.camera.position.x;
+      for (const ob of st.obs) { const behind = (ob.x - st.x) * st.dir < -0.6 && (ob.x - camX) * st.dir > -1.5; ob.o.visible = !behind; }
     };
     let lastT = performance.now();
     const total = (X1 - X0) * 2;
