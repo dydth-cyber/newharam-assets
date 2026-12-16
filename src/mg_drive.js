@@ -105,7 +105,7 @@ export function playDrive(d, { rider = 'olivia', driver = 'tony' } = {}) {
       const left = Math.max(0, Math.round(st.x - X1));
       S.hud(g, '빗길 우회로', `부딪힘 ${st.hits || 0}/${MAXHIT} · 다리 앞까지 ${left} m`);
       // 속력계
-      const bw = Math.min(220, W * 0.3), bx = 16, by = H - 40;
+      const bw = Math.min(220, W * 0.3), bx = S.mobile ? Math.round(W / 2 - bw / 2 - 8) : 16, by = H - 40; // 터치 기기는 왼쪽 아래 조이스틱과 겹치지 않게 가운데로
       g.fillStyle = 'rgba(10,16,22,.7)'; g.fillRect(bx, by - 26, bw + 16, 40);
       g.fillStyle = '#fff'; g.font = '800 13px "Noto Sans KR",sans-serif'; g.fillText('속력', bx + 8, by - 10);
       const f = clamp((st.v || 0) / FAST, 0, 1), sf = SAFE / FAST;

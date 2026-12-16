@@ -1,5 +1,5 @@
 // 시작 화면 → 로그인 → 캐릭터 선택 → 이야기
-import { Engine, IS_MOBILE, characterInfo, THREE } from './engine.js';
+import { Engine, IS_MOBILE, TOUCH, characterInfo, THREE } from './engine.js';
 import * as UI from './ui.js';
 import { Director } from './director.js';
 import { runAudrey } from './story_audrey.js';
@@ -96,27 +96,42 @@ const obKey = () => 'nh-outbox-' + profile.id;
 // 미니게임 이름·장 정보를 저장 기록에 함께 실어 보냄 (새 장이 생겨도 Apps Script를 고칠 필요 없음)
 const MG_META = { icepush: ['녹기 전에! (올리비아)', 2], shadow: ['한낮의 그림자 기록 (올리비아)', 2], catch: ['토마토를 받아라! (올리비아)', 3], plant: ['수직농장 관찰 도감 (올리비아)', 3], flash: ['번쩍! 드론의 눈을 가려라 (올리비아)', 4], timeline: ['동네 기억 연표 (올리비아)', 4], plane: ['종이비행기 작전 (올리비아)', 5], debate: ['반론 카드 준비 (올리비아)', 5], media: ['리암의 위치 찾기 (올리비아)', 6], drive: ['빗길 우회로 (올리비아)', 6], roofrun: ['옥상 건너기 (올리비아)', 6], vent: ['환풍 통로 (올리비아)', 7], memory: ['도담의 기억 복원 (올리비아)', 7], speech: ['발언문 만들기 (올리비아)', 8], photo: ['공청회 기록 사진 (올리비아)', 8], sortline: ['분류 라인', 1], graph: ['그래프 조립', 2], heatrun: ['폭염 수거 달리기', 2], ratio: ['부품 추적', 3], dodge: ['흔들리는 온실', 3], interview: ['마음을 여는 면담', 4], rhythm: ['라디오 리듬 수리', 4], power: ['전력 분배기', 5], firewall: ['기억 방화벽', 5], drone: ['구조 드론', 6], memnet: ['기억 조각 전개도', 7], memrun: ['기억 터널', 7], testimony: ['증언 준비', 8], bookclub: ['도서관 독서 토의 (리암)', 1], idiom: ['저녁 식탁의 관용어 (리암)', 2], cardnews: ['카드 뉴스 만들기 (리암)', 3], poem: ['엘라의 시와 9년 전 기사 (리암)', 4], dodgeball: ['체육 시간 피구 (리암)', 1], alleyrun: ['골목 달리기 시합 (리암)', 2], pestguard: ['스마트팜 지키기 (리암)', 3], lanterns: ['불빛 하나 켜 두기 (리암)', 4], appeal: ['토니의 호소문 (리암)', 5], stealth: ['광장 빠져나가기 (리암)', 5], floodcross: ['흙탕물 건너기 (리암)', 6], circle6: ['원의 둘레와 넓이 (리암)', 6], firestop: ['불길 차단 (리암)', 7], loading: ['적재 퍼즐 (토니)', 1], forklift: ['마지막 지게차 운행 (토니)', 1], circuit: ['회로 수리 (토니)', 2], scooter: ['폭염 출장 수리 (토니)', 2], factcheck: ['진짜와 가짜 가려내기 (토니)', 3], battery: ['야간 분류 라인 (토니)', 3], handcar: ['폐선 터널 탈출 (토니)', 3], tower: ['하람 타워 모형 다시 쌓기 (토니)', 4], chase: ['드론보다 먼저 (토니)', 4], recorder: ['엘라의 녹음기 살리기 (토니)', 5], breaker: ['꺼지지 마 (토니)', 5], boat: ['고무보트 구조대 (토니)', 6], generator: ['대피소 발전기 살리기 (토니)', 6], laser: ['레이저 경비망 (토니)', 7], shred: ['파쇄 로봇보다 먼저 (토니)', 7], customs: ['송장·세관 서류 맞추기 (토니)', 7], proposal: ['모두의 제안서 (토니)', 8], snap: ['등굣길 사진 수첩 (올리비아)', 1], mapquest: ['지속가능 지도 첫 장 (올리비아)', 1], blackout: ['어둠 속 배전반 (토니)', 8], career: ['나는 무엇이 될 수 있을까 (리암)', 8], planes: ['응원 비행기 받기 (리암)', 8] };
 function tagMg(o) { if (!o || typeof o !== 'object') return; if (o.mg && typeof o.mg === 'object') for (const k in o.mg) { const m = MG_META[k]; if (m && o.mg[k] && typeof o.mg[k] === 'object') { o.mg[k].name = m[0]; o.mg[k].ch = m[1]; } } for (const k in o) if (o[k] && typeof o[k] === 'object' && k !== 'mg') tagMg(o[k]); }
-async function doSave() {
-  tagMg(saveData);
+// 저장: 기기에는 바로, 구글 시트에는 학생 한 명당 20초에 한 번까지만 보냄 (한 반이 동시에 해도 시트가 버티게)
+// 실패하면 잠시 뒤 저절로 다시 보냄. 장 끝·저장하고 나가기 때는 바로 보냄(flushSave).
+const SEND_GAP = 20000; let lastSent = 0, sendFails = 0;
+async function doSave(force = false) {
+  tagMg(saveData); saveData.savedAt = Date.now();
   const json = JSON.stringify(saveData);
   try { localStorage.setItem(profile.id ? LOCAL_KEY + '-' + profile.id : LOCAL_KEY, json); if (profile.id) localStorage.setItem(obKey(), JSON.stringify(outbox)); } catch {}
   if (!(B && profile.kind === 'student')) return true;
+  const wait = lastSent + SEND_GAP - Date.now();
+  if (!force && wait > 0) { clearTimeout(saveTimer); saveTimer = setTimeout(() => doSave(), wait + Math.random() * 3000); return true; }
   if (sending) { persist(); return false; }
   sending = true; const n = Math.min(outbox.length, 150);
-  try { await B.call('saveGame', profile.code, profile.no, profile.pw, json, JSON.stringify(outbox.slice(0, n))); outbox.splice(0, n); try { localStorage.setItem(obKey(), JSON.stringify(outbox)); } catch {} return true; }
-  catch { UI.toast('저장이 잠시 늦어지고 있어요. 인터넷 연결을 확인해 주세요.', 'down', 3500); return false; }
+  try {
+    await B.call('saveGame', profile.code, profile.no, profile.pw, json, JSON.stringify(outbox.slice(0, n)));
+    outbox.splice(0, n); try { localStorage.setItem(obKey(), JSON.stringify(outbox)); } catch {}
+    lastSent = Date.now(); sendFails = 0; return true;
+  } catch {
+    sendFails++; clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => doSave(true), Math.min(90000, 12000 * sendFails) + Math.random() * 8000);
+    if (sendFails >= 2) UI.toast('저장이 잠시 늦어지고 있어요. 기기에는 저장돼 있고, 곧 다시 보낼게요.', 'down', 3500);
+    return false;
+  }
   finally { sending = false; }
 }
 function persist() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(doSave, 400);
+  saveTimer = setTimeout(() => doSave(), 400);
 }
 // 지금 바로 저장 (보내는 중이면 끝날 때까지 기다렸다가 한 번 더)
 async function flushSave() {
   clearTimeout(saveTimer);
-  for (let i = 0; i < 40 && sending; i++) await new Promise(r => setTimeout(r, 150));
-  return doSave();
+  for (let i = 0; i < 60 && sending; i++) await new Promise(r => setTimeout(r, 150));
+  return doSave(true);
 }
+// 창을 닫거나 다른 앱으로 갈 때 아직 안 보낸 기록이 있으면 보내 봄
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && B && profile.kind === 'student' && saveData.savedAt > lastSent) doSave(true); });
 
 import { playMusic } from './audio.js';
 function titleScreen() {
@@ -131,13 +146,15 @@ function titleScreen() {
         <p class="tsub">2070년대, 사람과 휴머노이드가 함께 사는 도시.<br>당신의 선택이 네 사람의 내일을 바꿉니다.</p>
         <div id="lhost"></div>
         <button class="tlink" id="worldBtn">뉴하람 시는 어떤 곳일까? (세계관 보기)</button>
-        <p class="tkeys">${IS_MOBILE ? '왼쪽 조이스틱으로 이동 · 오른쪽 화면을 끌어 시점 돌리기 · [조사] 버튼' : 'WASD·방향키 이동 · Shift 달리기 · 마우스 끌기 시점 · E/스페이스 조사·대사 넘기기'}</p>
+        <p class="tkeys">${TOUCH.on ? '왼쪽 조이스틱으로 이동 · 오른쪽 화면을 끌어 시점 돌리기 · [조사] 버튼' : 'WASD·방향키 이동 · Shift 달리기 · 마우스 끌기 시점 · E/스페이스 조사·대사 넘기기'}</p>
       </div>`;
     t.querySelector('#worldBtn').onclick = () => playIntro();
     loginPanel(t.querySelector('#lhost')).then(async r => {
       if (r.kind === 'student') {
         profile = { kind: 'student', id: r.code + '-' + r.no, code: r.code, no: r.no, pw: r.pw, name: r.name };
         try { saveData = r.save ? JSON.parse(r.save) : blank(); } catch { saveData = blank(); }
+        // 시트로 미처 못 보낸 더 새로운 기록이 이 기기에 있으면 그걸 이어서 씀 (다음 저장 때 시트로 감)
+        try { const loc = JSON.parse(localStorage.getItem(LOCAL_KEY + '-' + profile.id) || 'null'); if (loc && (loc.savedAt || 0) > (saveData.savedAt || 0)) { saveData = loc; setTimeout(() => doSave(true), 3000); } } catch {}
         try { outbox = JSON.parse(localStorage.getItem(obKey()) || '[]'); } catch { outbox = []; }
         t.remove(); res(); return;
       }

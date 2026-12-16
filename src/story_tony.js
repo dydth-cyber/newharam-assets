@@ -2,7 +2,7 @@
 // 오프닝: 9년째 같은 악몽(기억 조각) → 새벽의 수리점 둘러보기(이동 연습) → 올리비아와 아침, 과학 숙제(문항 2) → ▶O1 "오늘 왜 일찍 나가?"
 // 1장: 순환센터 마지막 출근 — 신입 AD-7(오드리) 인수인계 ▶1A, 분류장(문항 2), 낡은 라디오 ▶1B,
 //      주요 퀘스트 「적재 퍼즐」(직육면체 겉넓이·부피) → 작별 인사 겸 센터 둘러보기(문항 10) → 액션 「마지막 지게차 운행」 → 노을의 정문 ▶1C 공구 상자 → 결산
-import { THREE } from './engine.js';
+import { THREE, TOUCH } from './engine.js';
 import { buildRecycleCenter, buildOldTown } from './maps.js';
 import { buildJobCenter } from './maps9.js';
 import { playCircuit } from './mg_circuit.js';
@@ -184,7 +184,7 @@ async function opening(d) {
   d.hide(); await UI.fade(true, 700);
   d.save('ch1-start');
 }
-const IS_TOUCH = () => matchMedia('(pointer:coarse)').matches;
+const IS_TOUCH = () => TOUCH.on;
 
 /* ================= 1장 「순환하는 도시」 ================= */
 const CENTER_CAST = () => ({

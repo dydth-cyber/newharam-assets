@@ -1,6 +1,6 @@
 import { setGate, applyGate } from './arcade.js';
 // 미니게임 「분류 라인」 — 수학 6-1-2 각기둥과 각뿔
-import { THREE, IS_MOBILE, QUALITY } from './engine.js';
+import { THREE, IS_MOBILE, TOUCH, QUALITY } from './engine.js';
 import { h, esc, sfx } from './ui.js';
 import { svgPrismNet } from './quiz.js';
 import { foldViewer, makePrism, makePyramid } from './net3d.js';
@@ -78,7 +78,7 @@ export function playSortLine({ onExit } = {}) {
         const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 1.2), new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.6 }));
         m.position.set(x, -0.45, 3.4); binGroup.add(m); bins3d.push(m);
       });
-      $('#mgBins').innerHTML = list.map((b, i) => `<button class="mgbin" data-i="${i}" style="--c:#${b.color.toString(16).padStart(6, '0')}"><span class="k">${IS_MOBILE ? '' : b.key}</span>${esc(b.label)}</button>`).join('');
+      $('#mgBins').innerHTML = list.map((b, i) => `<button class="mgbin" data-i="${i}" style="--c:#${b.color.toString(16).padStart(6, '0')}"><span class="k">${TOUCH.on ? '' : b.key}</span>${esc(b.label)}</button>`).join('');
       wrap.querySelectorAll('.mgbin').forEach(btn => btn.addEventListener('pointerdown', e => { e.preventDefault(); send(+btn.dataset.i); }));
     }
     const resize = () => { const w = innerWidth, hh = innerHeight; R.setSize(w, hh, false); cam.aspect = w / hh; cam.fov = w / hh < 1.3 ? 58 : 45; cam.updateProjectionMatrix(); };
@@ -203,7 +203,7 @@ export function playSortLine({ onExit } = {}) {
     }
     loop();
 
-    const RULES = `<ul class="rules"><li><b>1단계</b> 컨베이어로 오는 입체를 <b>각기둥</b> / <b>각뿔</b> 상자로 보내요. ${IS_MOBILE ? '아래 버튼을 누르거나 화면을 좌우로 쓸어요.' : '← → 키나 아래 버튼을 써요.'}</li><li><b>2단계</b> 이번엔 <b>밑면 모양</b>(삼각·사각·오각·육각)으로 나눠요. ${IS_MOBILE ? '' : '<b>Z X C V</b> 키나 숫자 <b>3 4 5 6</b> 키(밑면의 변 수)도 돼요.'}</li><li>노란 선이 <b>밑면</b>이에요. 뒤에 숨은 모서리는 <b>점선</b>으로 보여요.</li><li><b>3단계</b> 보너스 판! 상자를 포장할 수 있는 <b>전개도</b>를 골라요.</li><li>점점 빨라져요. 파란 줄에 들어온 입체부터 보내세요.</li></ul>`;
+    const RULES = `<ul class="rules"><li><b>1단계</b> 컨베이어로 오는 입체를 <b>각기둥</b> / <b>각뿔</b> 상자로 보내요. ${TOUCH.on ? '아래 버튼을 누르거나 화면을 좌우로 쓸어요.' : '← → 키나 아래 버튼을 써요.'}</li><li><b>2단계</b> 이번엔 <b>밑면 모양</b>(삼각·사각·오각·육각)으로 나눠요. ${IS_MOBILE ? '' : '<b>Z X C V</b> 키나 숫자 <b>3 4 5 6</b> 키(밑면의 변 수)도 돼요.'}</li><li>노란 선이 <b>밑면</b>이에요. 뒤에 숨은 모서리는 <b>점선</b>으로 보여요.</li><li><b>3단계</b> 보너스 판! 상자를 포장할 수 있는 <b>전개도</b>를 골라요.</li><li>점점 빨라져요. 파란 줄에 들어온 입체부터 보내세요.</li></ul>`;
 
     (async () => {
       let mode = await panel(`<small>미니게임 · 수학 각기둥과 각뿔</small><h1>분류 라인</h1><p>순환센터 컨베이어 1번 라인. 오늘의 할당량을 처리하세요!</p>${RULES}<div class="mgbtns"><button class="btn ghost" data-o="0">연습해 보기</button><button class="btn" data-o="1">시작하기</button></div>`);

@@ -1,5 +1,5 @@
 // 화면 위 인터페이스: 대화창, 선택지, 알림, 조이스틱, 결산, 메뉴
-import { input, IS_MOBILE, QUALITY } from './engine.js';
+import { input, IS_MOBILE, TOUCH, QUALITY } from './engine.js';
 import { playSfx, playMusic, currentMusic, duckMusic, audioSettings, setVolumes } from './audio.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -40,7 +40,7 @@ export function mountUI(engine) {
       <button class="mbtn" id="menuBtn" aria-label="메뉴">☰</button>
     </div>
     <div class="toasts" id="toasts"></div>
-    <div class="prompt" id="prompt"><b>${IS_MOBILE ? '' : 'E'}</b><span></span></div>
+    <div class="prompt" id="prompt"><b>${TOUCH.on ? '' : 'E'}</b><span></span></div>
     <div class="joy" id="joy"><i></i></div>
     <button class="actbtn" id="actBtn">조사</button>
     <div class="dlg" id="dlg">
@@ -90,7 +90,7 @@ function setupJoystick() {
 }
 function setupCameraDrag() {
   const cv = ui.engine.canvas; let id = null, lx = 0;
-  cv.addEventListener('pointerdown', e => { if (!ui.root.classList.contains('exploring')) return; if (IS_MOBILE && e.clientX < innerWidth * 0.4) return; id = e.pointerId; lx = e.clientX; });
+  cv.addEventListener('pointerdown', e => { if (!ui.root.classList.contains('exploring')) return; if (TOUCH.on && e.clientX < innerWidth * 0.4) return; id = e.pointerId; lx = e.clientX; });
   addEventListener('pointermove', e => { if (e.pointerId !== id) return; input.camDrag -= (e.clientX - lx) * 0.006; lx = e.clientX; });
   addEventListener('pointerup', e => { if (e.pointerId === id) id = null; });
 }
@@ -104,7 +104,7 @@ export function toast(text, kind = '', ms = 2600) {
 // 처음 움직일 때 한 번 보여 주는 조작 안내
 export function moveHint() {
   document.querySelector('.movehint')?.remove();
-  const rows = IS_MOBILE
+  const rows = TOUCH.on
     ? [['🕹️', '왼쪽 조이스틱으로 <b>이동</b>'], ['💨', '조이스틱을 끝까지 밀면 <b>달리기</b>'], ['👆', '오른쪽 화면을 손가락으로 끌면 <b>화면이 돌아가요</b>'], ['💬', '가까이 가서 <b>[조사]</b> 버튼으로 말 걸기']]
     : [['⌨️', 'WASD·방향키로 <b>이동</b>'], ['💨', '<b>Shift</b>를 누른 채 움직이면 <b>달리기</b>'], ['🖱️', '마우스로 화면을 끌거나 <b>Q·R</b>로 <b>화면 돌리기</b> — 돌린 방향 기준으로 걸어요'], ['💬', '가까이 가서 <b>E</b>로 말 걸기·조사']];
   const box = h('div', 'movehint', `<b class="mht">움직이는 방법</b>${rows.map(([i, t]) => `<p><span>${i}</span><span>${t}</span></p>`).join('')}<button class="btn mhok">알겠어요</button>`);

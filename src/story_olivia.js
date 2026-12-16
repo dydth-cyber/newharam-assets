@@ -4,7 +4,7 @@
 //   등굣길(옛 주거구역 아침, 문항 2) → 액션 「등굣길 사진 수첩」 → 교실: 전학생 리암이 짝꿍이 됨
 //   → 쉬는 시간·점심 둘러보기(문항 10) → 5교시 주요 퀘스트 「지속가능 지도 첫 장」 → 6교시 체육(피구를 지켜봄)
 //   → 노을 운동장 ▶1A 리암이 다가올 때 → 교문에서 삼촌을 기다림 ▶1B → 밤의 일기 → 결산
-import { THREE } from './engine.js';
+import { THREE, TOUCH } from './engine.js';
 import { buildOldTown } from './maps.js';
 import { buildWorkshop } from './maps4.js';
 import { buildSchool } from './maps_r1.js';
@@ -27,7 +27,7 @@ const TONY = ['idle', 'walk', 'talk', 'talk2', 'argue', 'point', 'think', 'no', 
 const LIAM = ['idle', 'walk', 'talk', 'yes', 'no', 'think', 'look', 'wave', 'sit', 'point'];
 const NPC = ['idle', 'talk', 'think', 'yes', 'no', 'wave', 'look', 'point', 'argue', 'sit'];
 const stars = n => '★'.repeat(n || 0) + '☆'.repeat(3 - (n || 0));
-const IS_TOUCH = () => matchMedia('(pointer: coarse)').matches;
+const IS_TOUCH = () => TOUCH.on;
 
 export const OLIVIA_FLOW = [
   { id: 'O1', label: '"오늘 왜 일찍 나가?"', options: [{ label: '숨기지 말라고 한다' }, { label: '모른 척한다' }, { label: '사진 한 장 찍자고 한다' }] },

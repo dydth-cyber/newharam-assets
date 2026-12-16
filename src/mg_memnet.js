@@ -4,7 +4,7 @@ import { setGate, applyGate } from './arcade.js';
 // 1단계 탱크 펼치기: 원기둥 옆면(직사각형) 조각을 골라 말면 3D로 접혀 탱크가 됨. 가로가 밑면의 둘레와 다르면 틈·겹침이 보임
 // 2단계 원뿔 지붕과 구: 3D 도형에서 꼭짓점·모선·높이·밑면, 구의 중심·반지름을 눌러 찾기
 // 3단계 장면 되살리기: 단서(앞·위에서 본 모양, 면·꼭짓점)에 맞는 입체를 빈자리에 끼우기 (각기둥·각뿔 섞임)
-import { THREE } from './engine.js';
+import { THREE, TOUCH } from './engine.js';
 import { h, esc, sfx } from './ui.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -25,7 +25,7 @@ export function playMemNet(E) {
       <div class="mghud"><div class="mgstage" id="mStage"></div><div class="mgscore">틀림 <b id="mMiss">0</b></div><div class="mgprog"><i id="mProg"></i></div></div>
       <div class="mmq" id="mQ"></div><div class="mmui" id="mUI"></div><div class="mgflash" id="mFlash"></div><div class="mgpanel show" id="mPanel"></div>`;
     const $ = s => wrap.querySelector(s);
-    const mobile = matchMedia('(pointer:coarse)').matches || innerWidth < 900;
+    const mobile = TOUCH.on || innerWidth < 900;
     let mistakes = 0, steps = 0; const TOTAL = 3;
     const hud = s => { if (s) $('#mStage').textContent = s; $('#mMiss').textContent = mistakes; $('#mProg').style.width = (steps / TOTAL * 100) + '%'; };
     const flash = (k, t) => { const f = $('#mFlash'); f.className = 'mgflash ' + k; f.textContent = t; void f.offsetWidth; f.classList.add('show'); };

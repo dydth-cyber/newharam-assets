@@ -26,8 +26,16 @@ function doGet() {
 function appUrl() { return ScriptApp.getService().getUrl(); }
 
 /* ---------- 시트 준비 ---------- */
+const SHEET_MEMO = {};
 function sheet_(key) {
+  if (SHEET_MEMO[key]) return SHEET_MEMO[key];
   const ss = SpreadsheetApp.getActive(); const [name, head] = SH[key];
+  let sh = ss.getSheetByName(name);
+  if (sh && sh.getLastRow() >= 1 && sh.getRange(1, 1, 1, head.length).getValues()[0].map(String).join('|') === head.join('|')) return (SHEET_MEMO[key] = sh);
+  return (SHEET_MEMO[key] = lock_(() => sheetPrep_(ss, key)));
+}
+function sheetPrep_(ss, key) {
+  const [name, head] = SH[key];
   let sh = ss.getSheetByName(name);
   if (sh && sh.getLastRow() >= 1) {
     const cur = sh.getRange(1, 1, 1, head.length).getValues()[0].map(String);
@@ -36,6 +44,7 @@ function sheet_(key) {
     if (used < head.length && cur.slice(0, used).join('|') === head.slice(0, used).join('|')) sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#eef2f7');
     else if (cur.join('|') !== head.join('|')) { sh.setName(name + '(이전 ' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'MMdd-HHmm') + ')'); sh = null; }
   }
+  if (sh && sh.getLastRow() === 0) { sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#eef2f7'); sh.setFrozenRows(1); }
   if (!sh) {
     sh = ss.insertSheet(name);
     sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#eef2f7');
@@ -48,7 +57,15 @@ function sheet_(key) {
 function setup() { Object.keys(SH).forEach(sheet_); }
 function rows_(key) { const sh = sheet_(key); const n = sh.getLastRow(); return n < 2 ? [] : sh.getRange(2, 1, n - 1, SH[key][1].length).getValues(); }
 function hash_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'nh::' + s, Utilities.Charset.UTF_8)); }
-function lock_(fn) { const l = LockService.getScriptLock(); l.waitLock(20000); try { return fn(); } finally { l.releaseLock(); } }
+let LOCKED_ = false;
+function lock_(fn) {
+  if (LOCKED_) return fn(); // 이미 잠근 상태에서 또 부르는 경우
+  const l = LockService.getScriptLock();
+  if (!l.tryLock(25000)) throw new Error('BUSY: 지금 접속한 사람이 많아요. 잠시 뒤 다시 해 주세요.');
+  LOCKED_ = true; try { return fn(); } finally { LOCKED_ = false; SpreadsheetApp.flush(); l.releaseLock(); }
+}
+// 많이 읽는 표에서 필요한 칸만 읽기
+function cols_(key, n) { const sh = sheet_(key); const last = sh.getLastRow(); return last < 2 ? [] : sh.getRange(2, 1, last - 1, n).getValues(); }
 const str = v => String(v == null ? '' : v).trim();
 
 /* ---------- 선생님 ---------- */
@@ -124,7 +141,9 @@ function studentSignup(code, no, name, pw) {
   if (!str(name)) return { ok: false, message: '이름을 적어 주세요.' };
   if (!/^\d{4}$/.test(str(pw))) return { ok: false, message: '비밀번호는 숫자 4자리로 만들어 주세요.' };
   return lock_(() => {
-    if (rows_('students').some(r => str(r[0]) === c.code && Number(r[1]) === no)) return { ok: false, message: no + '번은 이미 가입했어요. 비밀번호를 잊었다면 선생님께 초기화를 부탁하세요.' };
+    const ex = rows_('students').find(r => str(r[0]) === c.code && Number(r[1]) === no);
+    if (ex && str(ex[2]) === str(name) && str(ex[3]) === hash_(pw)) return { ok: true, name: str(name), cls: c.name, save: '' }; // 같은 가입을 두 번 보낸 경우
+    if (ex) return { ok: false, message: no + '번은 이미 가입했어요. 비밀번호를 잊었다면 선생님께 초기화를 부탁하세요.' };
     sheet_('students').appendRow([c.code, no, str(name), hash_(pw), new Date(), new Date()]);
     return { ok: true, name: str(name), cls: c.name, save: '' };
   });
@@ -134,7 +153,7 @@ function student_(code, no, pw) {
   if (i < 0 || str(rs[i][3]) !== hash_(pw)) return null;
   return { code: str(rs[i][0]), no: Number(rs[i][1]), name: str(rs[i][2]), row: i + 2 };
 }
-function saveRow_(code, no) { const rs = rows_('saves'); const i = rs.findIndex(r => str(r[0]) === str(code) && Number(r[1]) === Number(no)); return i < 0 ? 0 : i + 2; }
+function saveRow_(code, no) { const rs = cols_('saves', 2); const i = rs.findIndex(r => str(r[0]) === str(code) && Number(r[1]) === Number(no)); return i < 0 ? 0 : i + 2; }
 function studentLogin(code, no, pw) {
   const c = class_(code); if (!c) return { ok: false, message: '학급 코드가 맞지 않아요.' };
   const s = student_(code, no, pw); if (!s) return { ok: false, message: '번호나 비밀번호가 맞지 않아요. 처음이라면 [처음 왔어요]를 눌러 가입해 주세요.' };
@@ -160,7 +179,7 @@ function sceneChapter_(sc) { if (!sc || sc === 'opening') return 0; if (sc === '
 function saveGame(code, no, pw, json, outbox) {
   const s = student_(code, no, pw); if (!s) throw new Error('로그인 정보가 맞지 않아요.');
   const c = class_(code) || { code: code, name: '' };
-  return lock_(() => {
+  {
     const now = new Date();
     let data = {}; try { data = JSON.parse(json) || {}; } catch (e) {}
     const chars = data.chars || {}; const prog = [], mg = [], q = [0, 0];
@@ -168,7 +187,8 @@ function saveGame(code, no, pw, json, outbox) {
       prog.push((CHAR_NAMES[id] || id) + ' ' + sceneLabel_(ch.scene));
       Object.keys(ch.mg || {}).forEach(k => mg.push((ch.mg[k].name || MG_NAMES[k] || k) + ' ★' + (ch.mg[k].stars || 0)));
       Object.keys(ch.quiz || {}).forEach(k => { if (ch.quiz[k].done) q[0]++; if (ch.quiz[k].correct) q[1]++; }); });
-    const sv = sheet_('saves'); const row = saveRow_(s.code, s.no) || sv.getLastRow() + 1;
+    const sv = sheet_('saves'); let row = saveRow_(s.code, s.no);
+    if (!row) row = lock_(() => saveRow_(s.code, s.no) || (sv.appendRow([s.code, s.no, s.name, now]), sv.getLastRow()));
     // 칸 하나에 5만 자까지만 들어가므로 저장 데이터는 4만 5천 자씩 나눠 9~14번째 칸에 넣음
     const parts = []; for (let i = 0; i < 6; i++) parts.push(String(json).slice(i * 45000, (i + 1) * 45000));
     sv.getRange(row, 1, 1, 14).setValues([[s.code, s.no, s.name, now, prog.join(', '), mg.join(', '), q[0], q[1]].concat(parts)]);
@@ -176,7 +196,7 @@ function saveGame(code, no, pw, json, outbox) {
     let list = []; try { list = JSON.parse(outbox || '[]') || []; } catch (e) {}
     if (list.length) {
       const out = list.slice(0, 200).map(w => [w.at ? new Date(w.at) : now, s.code, c.name, s.no, s.name, CHAR_NAMES[w.char] || w.char || '', CH_LABEL(qChapter_(w.q)), w.q || '', w.unit || '', String(w.ask || '').slice(0, 400), String(w.ans || '').slice(0, 300), String(w.right || '').slice(0, 300), w.n || 1, String(w.explain || '').slice(0, 400)]);
-      const ws = sheet_('wrongs'); ws.getRange(ws.getLastRow() + 1, 1, out.length, out[0].length).setValues(out);
+      const ws = sheet_('wrongs'); lock_(() => ws.getRange(ws.getLastRow() + 1, 1, out.length, out[0].length).setValues(out));
     }
     // 챕터 정리 (학생 × 이야기 × 챕터 한 줄씩)
     const cs = sheet_('chapters'); const crow = rows_('chapters');
@@ -192,5 +212,5 @@ function saveGame(code, no, pw, json, outbox) {
       });
     });
     return { ok: true, sent: list.length };
-  });
+  }
 }

@@ -2,7 +2,7 @@
 // 오프닝: 밤의 서지안 박사 연구소 — 기동, 기본 원칙과 ③번 예외, ▶O1, 연구소 둘러보기(이동 연습), 거울 앞 웃음 연습, 임무 「친구 1명 사귀기」
 // 1장: 2학기 첫날 하람중학교 — 전학 인사, 짝꿍 올리비아, 지도 과제 / 쉬는 시간·점심 학교 둘러보기(문항 14) + 주요 퀘스트 「도서관 독서 토의」
 //      ▶1A "어디서 전학 왔어?" (거짓말 · 둘러대기 · 사실에 가깝게) → 방과 후 운동장의 올리비아 ▶1B → 밤의 연구소 보고 ▶1C → 결산
-import { THREE, IS_MOBILE } from './engine.js';
+import { THREE, IS_MOBILE, TOUCH } from './engine.js';
 import { buildLab, buildSchool, buildNexusLab, buildVault } from './maps_r1.js';
 import { buildFarmHall } from './maps3.js';
 import { playCardNews } from './mg_cardnews.js';
@@ -166,7 +166,7 @@ async function labTour(d) {
   const s = d.state, R = d.cast.riam;
   d.place('seo', 'seo', V(3.6, 1, -3.5)); d.cast.seo.play('typing');
   await d.line('seo', '내일이 첫 등교야. 자기 전에 연구소를 한 바퀴 둘러봐. **걷는 연습**도 할 겸.', { cam: 'ots:riam:seo', anim: 'talk' });
-  await UI.caption(IS_MOBILE ? '왼쪽 아래를 끌어 걷고, 가까이 가서 [조사] 버튼을 눌러요.' : 'W A S D(또는 방향키)로 걷고, 가까이 가서 E 키로 조사해요.', 3200);
+  await UI.caption(TOUCH.on ? '왼쪽 아래를 끌어 걷고, 가까이 가서 [조사] 버튼을 눌러요.' : 'W A S D(또는 방향키)로 걷고, 가까이 가서 E 키로 조사해요.', 3200);
   d.hide();
   const need = ['mirror', 'uniform'];
   const done = () => ['mirror', 'uniform', 'board', 'window', 'monitor'].filter(k => s.flags['lab_' + k]).length;

@@ -1,6 +1,6 @@
 // 액션 미니게임 공통 틀: 캔버스, 입력(키보드·터치), 시작 안내, 카운트다운, 결과 화면
 import { h, sfx, esc } from './ui.js';
-import { IS_MOBILE } from './engine.js';
+import { TOUCH } from './engine.js';
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -19,9 +19,11 @@ export function stage(cls = '') {
   const ku = e => S.keys.delete(e.key.toLowerCase());
   window.addEventListener('keydown', kd, true); window.addEventListener('keyup', ku, true);
   const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const p = pt(e); S.touches.set(e.pointerId, { x0: p.x, y0: p.y, x: p.x, y: p.y, t0: performance.now(), used: false }); S.onDown?.(p, e); });
-  cv.addEventListener('pointermove', e => { const t = S.touches.get(e.pointerId); if (!t) return; const p = pt(e); t.x = p.x; t.y = p.y; S.onMove?.(t, e); });
-  const up = e => { const t = S.touches.get(e.pointerId); if (!t) return; S.touches.delete(e.pointerId); S.onUp?.(t, e); };
+  // 조이스틱을 잡은 손가락이 아닌 다른 손가락의 움직임·떼기는 조이스틱에 영향 없게
+  S._other = (e, fn) => { const j = S.joy; const other = j && j.id !== undefined && j.id !== e.pointerId; if (other) S.joy = null; fn(); if (other && S.joy === null) S.joy = j; };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const p = pt(e); S.touches.set(e.pointerId, { x0: p.x, y0: p.y, x: p.x, y: p.y, t0: performance.now(), used: false }); const j0 = S.joy; S.onDown?.(p, e); if (S.joy && S.joy !== j0 && S.joy.id === undefined) S.joy.id = e.pointerId; });
+  cv.addEventListener('pointermove', e => { const t = S.touches.get(e.pointerId); if (!t) return; const p = pt(e); t.x = p.x; t.y = p.y; S._other(e, () => S.onMove?.(t, e)); });
+  const up = e => { const t = S.touches.get(e.pointerId); if (!t) return; S.touches.delete(e.pointerId); S._other(e, () => S.onUp?.(t, e)); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   S.hit = k => { const v = S.pressed.has(k); S.pressed.delete(k); return v; };
   S.any = (...ks) => ks.some(k => S.hit(k));
@@ -36,7 +38,7 @@ export function stage(cls = '') {
     requestAnimationFrame(f);
   });
   S.countdown = async drawBg => { for (const n of ['3', '2', '1', '시작!']) { sfx(n === '시작!' ? 'good' : 'tick'); const t0 = performance.now(); await new Promise(r => { const f = () => { if (S.dead) return r(); const k = (performance.now() - t0) / 650; g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); drawBg(g, S.W, S.H); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, S.W, S.H); g.save(); g.translate(S.W / 2, S.H / 2); g.scale(1.6 - 0.6 * ease(Math.min(1, k * 2)), 1.6 - 0.6 * ease(Math.min(1, k * 2))); g.globalAlpha = 1 - Math.max(0, k - 0.7) / 0.3; g.fillStyle = '#fff'; g.font = `900 ${Math.min(120, S.W / 6)}px "Noto Sans KR",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 0, 0); g.restore(); if (k < 1) requestAnimationFrame(f); else r(); }; f(); }); } };
-  S.mobile = IS_MOBILE || matchMedia('(pointer:coarse)').matches;
+  Object.defineProperty(S, 'mobile', { get: () => TOUCH.on, set() {} });
   return S;
 }
 

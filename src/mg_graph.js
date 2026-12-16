@@ -1,7 +1,7 @@
 import { setGate, applyGate } from './arcade.js';
 // 미니게임 「그래프 조립」 — 수학 6-1-6 여러 가지 그래프 (띠그래프·원그래프)
 import { h, esc, sfx } from './ui.js';
-import { IS_MOBILE } from './engine.js';
+import { IS_MOBILE, TOUCH } from './engine.js';
 
 const COL = ['#ff8a65', '#4fc3f7', '#ffd54f', '#81c784', '#ba68c8'];
 const ROUNDS = {
@@ -46,7 +46,7 @@ export function playGraph() {
           <svg class="gstrip" viewBox="0 0 620 90" id="gStrip">${cells.map((_, k) => `<rect class="cell" data-k="${k}" x="${10 + k * 30}" y="10" width="30" height="52"/>`).join('')}
             ${Array.from({ length: 11 }, (_, k) => `<line x1="${10 + k * 60}" y1="64" x2="${10 + k * 60}" y2="72" class="tk"/><text x="${10 + k * 60}" y="86" class="tkl">${k * 10}</text>`).join('')}</svg>
           <div class="gbtns"><button class="btn ghost" id="gClear">모두 지우기</button><button class="btn" id="gCheck">확인</button></div>
-          <p class="ghint" id="gHint">${IS_MOBILE ? '항목을 고른 뒤 칸을 손가락으로 쓸어서 칠해요. 칠한 칸을 다시 누르면 지워져요.' : '항목을 고른 뒤 칸을 끌어서 칠해요. 칠한 칸을 다시 누르면 지워져요. (숫자키 1~4로 항목 선택)'}</p></div>`;
+          <p class="ghint" id="gHint">${TOUCH.on ? '항목을 고른 뒤 칸을 손가락으로 쓸어서 칠해요. 칠한 칸을 다시 누르면 지워져요.' : '항목을 고른 뒤 칸을 끌어서 칠해요. 칠한 칸을 다시 누르면 지워져요. (숫자키 1~4로 항목 선택)'}</p></div>`;
         const svg = $('#gStrip');
         const draw = () => { svg.querySelectorAll('.cell').forEach((c, k) => { c.style.fill = cells[k] < 0 ? '' : COL[cells[k]]; c.classList.toggle('filled', cells[k] >= 0); }); P.forEach((_, i) => { $('#gc' + i).textContent = cells.filter(x => x === i).length * 5 + '%'; }); };
         const pick = i => { cur = i; A.querySelectorAll('.gchip').forEach((b, j) => b.classList.toggle('on', j === i)); };

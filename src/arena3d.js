@@ -21,18 +21,29 @@ export function arena(d, cls = '') {
   S.ray = (x, y) => { rc.setFromCamera(new THREE.Vector2(x / S.W * 2 - 1, -(y / S.H) * 2 + 1), cam); return rc; };
   // 이동 입력: 키보드 + 화면 왼쪽 가상 조이스틱
   S.joy = null;
+  // 기본 터치: 화면 왼쪽(오른쪽 버튼 자리 제외)을 누르면 그 자리에 조이스틱. 게임이 따로 정하면 그 처리로 바뀜
+  S.onDown = p => { if (p.x < S.W * 0.62) S.joy = { x0: p.x, y0: p.y, x: p.x, y: p.y }; };
+  S.onMove = t => { if (S.joy) { S.joy.x = t.x; S.joy.y = t.y; } };
+  S.onUp = () => { S.joy = null; };
   S.stick = () => {
+    S._usesStick = true;
     let x = 0, y = 0;
     if (S.down('arrowleft', 'a')) x -= 1; if (S.down('arrowright', 'd')) x += 1; if (S.down('arrowup', 'w')) y += 1; if (S.down('arrowdown', 's')) y -= 1;
     if (S.joy) { const dx = S.joy.x - S.joy.x0, dy = S.joy.y - S.joy.y0, L = Math.hypot(dx, dy); if (L > 6) { const k = Math.min(1, L / 60); x = dx / L * k; y = -dy / L * k; } }
     const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; } return { x, y };
   };
-  S.drawStick = g => { if (!S.joy) return; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 3; g.beginPath(); g.arc(S.joy.x0, S.joy.y0, 56, 0, 7); g.stroke();
+  // 모바일: 손을 대기 전에도 왼쪽 아래에 조이스틱 자리를 흐리게 보여 줌
+  S.restJoy = () => ({ x: 96, y: S.H - 96 });
+  S.drawStick = g => { if (!S.joy) { if (!S.mobile) return; const r = S.restJoy(), a = 0.55 + 0.25 * Math.sin(performance.now() / 420);
+      g.fillStyle = 'rgba(8,14,22,.35)'; g.beginPath(); g.arc(r.x, r.y, 56, 0, 7); g.fill();
+      g.strokeStyle = `rgba(255,255,255,${0.45 * a})`; g.lineWidth = 3; g.beginPath(); g.arc(r.x, r.y, 56, 0, 7); g.stroke();
+      g.fillStyle = `rgba(255,255,255,${0.5 * a})`; g.beginPath(); g.arc(r.x, r.y, 24, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `800 13px "Noto Sans KR",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('끌어서 이동', r.x, r.y - 72); g.textAlign = 'left'; return; } g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 3; g.beginPath(); g.arc(S.joy.x0, S.joy.y0, 56, 0, 7); g.stroke();
     const dx = S.joy.x - S.joy.x0, dy = S.joy.y - S.joy.y0, L = Math.hypot(dx, dy), k = L > 56 ? 56 / L : 1; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(S.joy.x0 + dx * k, S.joy.y0 + dy * k, 24, 0, 7); g.fill(); };
   // 화면 위 상단 띠 (제목 · 남은 시간 · 점수)
-  S.hud = (g, title, right) => { const W = S.W; g.fillStyle = 'rgba(8,14,22,.62)'; rrect(g, 10, 10, Math.min(W - 20, 560), 44, 12); g.fill();
+  S.hud = (g, title, right) => { const W = S.W; g.fillStyle = 'rgba(8,14,22,.62)'; rrect(g, 10, 10, Math.min(W - 130, 560), 44, 12); g.fill();
     g.fillStyle = '#ffd54f'; g.font = `900 17px "Noto Sans KR",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(title, 24, 32);
-    g.fillStyle = '#fff'; g.font = `800 16px "Noto Sans KR",sans-serif`; g.textAlign = 'right'; g.fillText(right, Math.min(W - 20, 560) - 4, 32); g.textAlign = 'left'; };
+    g.fillStyle = '#fff'; g.font = `800 16px "Noto Sans KR",sans-serif`; g.textAlign = 'right'; g.fillText(right, Math.min(W - 130, 560) - 4, 32); g.textAlign = 'left'; };
   S.finish = () => { E.mode = 'shot'; E.frozenPlayer = prev.frozen; delete window.__ARC; S.close(); };
   S.E = E;
   return S;

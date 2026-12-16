@@ -9,6 +9,15 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 export { THREE };
 export const ASSET_BASE = (window.NH_ASSET_BASE || './').replace(/\/?$/, '/');
 export const IS_MOBILE = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+// 조작 방식(조이스틱·터치 버튼)은 '터치가 되는 기기'면 켬. 펜 태블릿·PC 버전 사이트로 열린 태블릿·터치 노트북도 포함.
+// 처음엔 꺼져 있던 기기라도 화면을 손가락으로 누르는 순간 켜짐.
+const HAS_TOUCH = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window || matchMedia('(any-pointer:coarse)').matches;
+export const TOUCH = { on: false };
+export const isTouch = () => TOUCH.on;
+const setTouch = v => { TOUCH.on = v; document.documentElement.classList.toggle('touch', v); };
+setTouch(IS_MOBILE || HAS_TOUCH);
+window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !TOUCH.on) setTouch(true); }, true);
+window.addEventListener('touchstart', () => { if (!TOUCH.on) setTouch(true); }, { capture: true, passive: true });
 
 // 품질: 휴대폰은 가볍게
 const savedQ = (() => { try { return localStorage.getItem('nh-quality'); } catch { return null; } })();
@@ -349,7 +358,7 @@ export class Engine {
     if (k.has('KeyA') || k.has('ArrowLeft')) mx -= 1; if (k.has('KeyD') || k.has('ArrowRight')) mx += 1;
     if (k.has('KeyQ')) this.camYaw += dt * 2; if (k.has('KeyR')) this.camYaw -= dt * 2;
     const len = Math.hypot(mx, mz);
-    const running = (k.has('ShiftLeft') || k.has('ShiftRight') || len > 0.92 && IS_MOBILE && input.joy.run);
+    const running = (k.has('ShiftLeft') || k.has('ShiftRight') || len > 0.92 && TOUCH.on && input.joy.run);
     if (len > 0.08) {
       const n = Math.min(1, len); mx /= len; mz /= len;
       // 카메라 기준 방향

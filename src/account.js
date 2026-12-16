@@ -5,6 +5,17 @@ import * as UI from './ui.js';
 const B = window.NH_BRIDGE || null;
 const esc = UI.esc;
 const call = (fn, ...a) => B.call(fn, ...a);
+// 로그인·가입: 접속이 몰려 통신이 실패하면 잠깐 기다렸다가 저절로 다시 시도 (같은 요청을 두 번 보내도 안전하게 만들어 둠)
+const busyMsg = x => /BUSY|too many|simultaneous|invoked too many|timed out|Lock|NetworkError|Failed to fetch|^$/i.test(String(x && x.message || x || ''));
+async function callRetry(fn, args, onWait, tries = 5) {
+  for (let i = 1; ; i++) {
+    try { return await B.call(fn, ...args); }
+    catch (x) {
+      if (i >= tries || (x && x.message && !busyMsg(x) && !/^Exception/.test(x.message) && !/서비스|Service|오류가 발생|error occurred/i.test(x.message))) throw x;
+      onWait?.(i); await new Promise(r => setTimeout(r, 1200 * i + Math.random() * 1500));
+    }
+  }
+}
 const LS = { get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const fmt = t => { if (!t) return '-'; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
@@ -39,22 +50,26 @@ export function loginPanel(host) {
       host.querySelector('#toLogin')?.addEventListener('click', () => { mode = 'login'; draw(); });
       const v = id => host.querySelector('#' + id)?.value.trim() || '';
       host.querySelector('#login').onsubmit = async e => {
-        e.preventDefault(); const err = host.querySelector('#lerr'); err.textContent = '확인 중…';
+        e.preventDefault(); const err = host.querySelector('#lerr');
+        const sub = e.target.querySelector('button[type="submit"], .btn:not(.ghost)'); if (sub?.disabled) return; if (sub) sub.disabled = true;
+        err.textContent = '확인 중…';
+        const wait = i => { err.textContent = `접속한 친구가 많아 잠시 기다리는 중… (${i + 1}번째 시도)`; };
         try {
           if (tab === 'student') {
             const code = v('fCode'), no = v('fNo'), pw = v('fPw');
             if (!/^\d{5}$/.test(code)) { err.textContent = '학급 코드는 숫자 5자리예요.'; return; }
             if (mode === 'join' && pw !== v('fPw2')) { err.textContent = '비밀번호 두 칸이 서로 달라요.'; return; }
-            const r = mode === 'join' ? await call('studentSignup', code, no, v('fName'), pw) : await call('studentLogin', code, no, pw);
+            const r = mode === 'join' ? await callRetry('studentSignup', [code, no, v('fName'), pw], wait) : await callRetry('studentLogin', [code, no, pw], wait);
             if (!r.ok) { err.textContent = r.message; return; }
             LS.set('nh-class', code); UI.sfx('ok');
             resolve({ kind: 'student', code, no: Number(no), pw, name: r.name, cls: r.cls, save: r.save });
           } else {
-            const r = mode === 'join' ? await call('teacherSignup', v('tKey'), v('tId'), v('tPw'), v('tName')) : await call('teacherLogin', v('tId'), v('tPw'));
+            const r = mode === 'join' ? await callRetry('teacherSignup', [v('tKey'), v('tId'), v('tPw'), v('tName')], wait) : await callRetry('teacherLogin', [v('tId'), v('tPw')], wait);
             if (!r.ok) { err.textContent = r.message; return; }
             UI.sfx('ok'); resolve({ kind: 'teacher', id: v('tId'), pw: v('tPw'), name: r.name, classes: r.classes });
           }
-        } catch (x) { err.textContent = (x && x.message && !/^Exception/.test(x.message) ? x.message.replace(/^Error: /, '') : '') || '연결에 실패했어요. 잠시 뒤 다시 해 주세요.'; }
+        } catch (x) { err.textContent = (x && x.message && !/^Exception/.test(x.message) && !busyMsg(x) ? x.message.replace(/^Error: /, '') : '') || '접속이 몰려 연결하지 못했어요. 10초쯤 뒤에 다시 눌러 주세요.'; }
+        finally { if (sub) sub.disabled = false; }
       };
     };
     draw();
@@ -95,7 +110,7 @@ export function teacherDash(t) {
       const M = W.querySelector('#cmain');
       if (!cur) { M.innerHTML = '<div class="tdempty"><h2>학급을 먼저 만들어 주세요</h2><p>왼쪽에 학급 이름을 적고 [학급 만들기]를 누르면 학급 코드가 나와요.</p></div>'; return; }
       M.innerHTML = '<p class="tdnote">불러오는 중…</p>';
-      try { data = await call('classReport', t.id, t.pw, cur); } catch (x) { M.innerHTML = `<p class="lerr">불러오지 못했어요. [새로고침]을 눌러 주세요.</p><button class="btn ghost" id="rl">새로고침</button>`; M.querySelector('#rl').onclick = load; return; }
+      try { data = await callRetry('classReport', [t.id, t.pw, cur], () => { M.innerHTML = '<p class="lerr">접속이 많아 다시 불러오는 중…</p>'; }); } catch (x) { M.innerHTML = `<p class="lerr">불러오지 못했어요. [새로고침]을 눌러 주세요.</p><button class="btn ghost" id="rl">새로고침</button>`; M.querySelector('#rl').onclick = load; return; }
       draw();
     };
     const CHS = ['오프닝·1장', '2장', '3장', '4장', '5장', '6장', '7장', '8장'];
