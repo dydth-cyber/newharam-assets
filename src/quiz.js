@@ -1081,9 +1081,16 @@ export function prepareQuestion(base, id, ctx, isAlt = false) {
 }
 
 // 선생님 화면 오답 노트용: 숫자가 고정된 문항이면 게임 속 해설을 돌려줌 (숫자가 바뀌는 문항은 빈칸)
-export function staticExplain(charId, id, ALT) {
+export function staticExplain(charId, id, ALT, rec = null) {
   const alt = ALT?.[charId]?.[id];
-  if (alt) return (alt.gen || alt.pool) ? '' : (alt.explain || '');
-  const b = QUESTIONS[id]; if (!b || GEN[id] || b.gen || b.pool) return '';
-  return b.explain || '';
+  const src = alt || QUESTIONS[id];
+  if (!src || src.gen || src.pool || (!alt && GEN[id])) return '';
+  // 기록된 문제와 지금 문항이 같은 문제인지 확인 (단원·질문이 다르면 해설을 붙이지 않음 — 엉뚱한 해설보다 빈칸이 나음)
+  if (rec) {
+    const norm = t => String(t || '').replace(/<[^>]*>/g, '').replace(/[\s"'“”‘’.,!?…·:()\[\]]/g, '');
+    if (norm(rec.unit) && norm(src.unit) && norm(rec.unit) !== norm(src.unit)) return '';
+    const a = norm(src.ask), r = norm(rec.ask);
+    if (a && r && !(r.includes(a.slice(0, 12)) || a.includes(r.slice(0, 12)))) return '';
+  }
+  return src.explain || '';
 }

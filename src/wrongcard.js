@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { staticExplain } from './quiz.js';
 import { ALT } from './quiz_alt.js';
 const CID = { '오드리': 'audrey', '리암': 'riam', '토니': 'tony', '올리비아': 'olivia' };
-const explainOf = w => strip(w.explain) || strip(staticExplain(CID[w.char] || w.char, w.q, ALT));
+const explainOf = w => strip(w.explain) || strip(staticExplain(CID[w.char] || w.char, w.q, ALT, w));
 
 const W = 1240, PAD = 56, PER = 6;
 const FONT = '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
